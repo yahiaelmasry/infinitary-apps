@@ -272,6 +272,11 @@ test("a signed-in Antigravity connects with no Google page, and its row signs in
       const accounts = await page.evaluate(() => window.infinitary.accounts.list());
       accountId = accounts.find((each) => each.providerId === ANTIGRAVITY_PROVIDER_ID)?.id;
       const row = list.locator(`[data-account-row="${accountId}"]`);
+      // A new account opens its rename field in place of the line that names
+      // its plan; the person keeps the offered name.
+      const keep = row.getByRole("button", { name: m.settingsSubscriptionsRenameCancel() });
+      await focusOn(keep);
+      await pressKey(keep, "Enter");
       // The row names the plan tier the program reported, never a Google address.
       await expect(row).toContainText(TIER);
       expect(await opened()).toEqual([]);
