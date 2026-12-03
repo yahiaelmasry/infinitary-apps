@@ -280,6 +280,14 @@ export const automationSaveSchema = z.strictObject({
 });
 export type AutomationSave = z.infer<typeof automationSaveSchema>;
 
+/**
+ * What a preview is asked about beyond its schedule: the saved rule it
+ * previews, whose own next run an interval it keeps unchanged starts from
+ * (`automation-preview-rule.md`).
+ */
+export const automationPreviewOptionsSchema = z.strictObject({ rule: z.string().min(1) });
+export type AutomationPreviewOptions = z.infer<typeof automationPreviewOptionsSchema>;
+
 export const automationPreviewSchema = z.strictObject({ dates: z.array(z.number()) });
 export type AutomationPreview = z.infer<typeof automationPreviewSchema>;
 

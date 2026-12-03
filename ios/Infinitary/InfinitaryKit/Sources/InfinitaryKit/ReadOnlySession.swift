@@ -21,33 +21,6 @@ extension ActivityLine {
     }
 }
 
-/// Which side a reads-only phone updates (INF-1649): the older one, named in the line under the message box.
-public enum PhoneUpdate: Equatable, Sendable {
-    case phone, computer
-
-    /// The computer is older when its contract's major is below the phone's; otherwise the phone updates.
-    public static func side(phone: String, computer: String?) -> PhoneUpdate {
-        func major(_ version: String?) -> Int? { version?.split(separator: ".").first.flatMap { Int($0) } }
-        guard let mine = major(phone), let theirs = major(computer) else { return .phone }
-        return theirs < mine ? .computer : .phone
-    }
-
-    public var words: String {
-        switch self {
-        case .phone: return PhoneMessages.phoneSessionUpdatePhone()
-        case .computer: return PhoneMessages.phoneSessionUpdateComputer()
-        }
-    }
-
-    /// The line under the message box while the computer still hears this phone's words (`messages-while-reading`).
-    public var hearsWords: String {
-        switch self {
-        case .phone: return PhoneMessages.phoneSessionHearsThisPhone()
-        case .computer: return PhoneMessages.phoneSessionHearsComputer()
-        }
-    }
-}
-
 /// One card's arrival: a new card, or its author's answer to the captain's reply.
 public struct PhoneNotice: Equatable, Sendable {
     public let cardID: String
@@ -178,6 +151,9 @@ public struct PhoneNotice: Equatable, Sendable {
     public private(set) var crewGrouping = "computer"
     /// Whether the computer reads and sets the grouping, so the phone's Appearance offers its switch.
     public private(set) var homeGroupsCrew = false
+    /// Whether the computer counts a saved interval rule's preview from that rule's own next run when the phone names
+    /// the rule beside its schedule (`automation-preview-rule`); a computer without it refuses the rule's id.
+    public private(set) var homePreviewsRule = false
     /// The Mac's stage rule: a new card waits for its author's close-out, but a replied-under card stays.
     /// A minimized card leaves the phone's stack and count too (INF-944 item 3).
     public var openStack: [PhoneCard] { cards.filter { ($0.awaiting == nil || $0.sentBackAt != nil) && !$0.minimized } }
@@ -1459,6 +1435,7 @@ public struct PhoneNotice: Equatable, Sendable {
             homeHearsShown = homeChanges.contains(PhoneContract.catchUpShown)
             homeTakesBack = homeChanges.contains(PhoneContract.takeBackMessage)
             homeGroupsCrew = homeChanges.contains(PhoneContract.crewGrouping)
+            homePreviewsRule = homeChanges.contains(PhoneContract.automationPreviewRule)
             if !homeGroupsCrew { crewGrouping = "computer" }
             homeWorksOutOwnThemes = homeChanges.contains(PhoneContract.ownThemesWorked)
             homeTakesPushes = homeChanges.contains(PhoneContract.phonePush)

@@ -140,7 +140,9 @@ import Observation
 
     private func readRule(_ id: String) async {
         guard let saved = savedRule(id) else { return }
-        async let dates = ask(.automationPreview, [(try? saved["spec"].foundation) ?? [:]])
+        // The rule's id beside its schedule, so an hourly rule's dates start at its own next run, as its Next run says.
+        let named = session.homePreviewsRule
+        async let dates = ask(.automationPreview, [(try? saved["spec"].foundation) ?? [:]] + (named ? [["rule": id]] : []))
         async let runs = ask(.automationHistory, [id])
         // Only a rule that listens to an integration names one.
         let integrations: Answer = saved["spec"]["kind"].text == "event" ? await ask(.integrations) : .value(.null)

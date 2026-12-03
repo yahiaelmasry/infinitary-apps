@@ -214,7 +214,10 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
     },
     automation: {
       list: () => invoke("inf:automation:list"),
-      preview: (spec) => invoke("inf:automation:preview", spec),
+      preview: (spec, options) =>
+        options
+          ? invoke("inf:automation:preview", spec, options)
+          : invoke("inf:automation:preview", spec),
       save: (rule) =>
         readableRequest("inf:automation:save", () => invoke("inf:automation:save", rule)),
       setState: (id, change) =>

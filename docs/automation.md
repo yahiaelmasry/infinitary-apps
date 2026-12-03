@@ -182,6 +182,7 @@ History keeps the prompt as it was sent.
 - Pause all pauses enabled rules only.
 - Setup's When caption and Preview list the next three dates.
   They send nothing and change no due time.
+  A running or paused interval rule whose interval is left as it is lists them from its own next run, the one Save keeps and Resume finds, so they match the header's Next run; a draft, a new rule and an edited interval count from now, as their save does (`inf:automation:preview` with `{ rule }`, `Scheduler.preview`).
 - Delivery stays at least once through the inbox ("Deliveries").
 
 ## Deliveries

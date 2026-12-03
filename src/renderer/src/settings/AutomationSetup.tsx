@@ -147,11 +147,16 @@ export function AutomationSetup({
   // The schedule as text, so an edit elsewhere in the form reads no dates again.
   const schedule = typeof spec === "string" || spec.kind === "event" ? null : JSON.stringify(spec);
   const [dates, setDates] = useState<Dates | null>(null);
+  // An unchanged interval runs from the saved rule's own next run, so the
+  // dates are read again whenever that run moves: a run, a pause or a resume
+  // with the same schedule.
+  const saved = rule ? JSON.stringify([rule.id, rule.state, rule.nextFire]) : null;
   useEffect(() => {
     if (schedule === null) return;
     let live = true;
+    const [ruleId] = saved === null ? [] : (JSON.parse(saved) as [string]);
     window.infinitary.automation
-      .preview(JSON.parse(schedule) as AutomationSpec)
+      .preview(JSON.parse(schedule) as AutomationSpec, ruleId ? { rule: ruleId } : undefined)
       .then(({ dates: next }) => live && setDates({ key: schedule, dates: next }))
       .catch(
         (caught) => live && setDates({ key: schedule, dates: [], refused: messageOf(caught) }),
@@ -159,7 +164,7 @@ export function AutomationSetup({
     return () => {
       live = false;
     };
-  }, [schedule]);
+  }, [schedule, saved]);
   const shown = dates !== null && dates.key === schedule ? dates : null;
   const shownDates = shown ? shown.dates : null;
 
@@ -191,7 +196,10 @@ export function AutomationSetup({
     run(async () => {
       const request = saveOf(form, true);
       if (typeof request === "string") throw new Error(request);
-      const { dates: next } = await window.infinitary.automation.preview(request.spec);
+      const { dates: next } = await window.infinitary.automation.preview(
+        request.spec,
+        rule ? { rule: rule.id } : undefined,
+      );
       setReview({
         save: request,
         spec: request.spec,

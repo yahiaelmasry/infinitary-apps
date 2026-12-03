@@ -6509,6 +6509,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
      */
     reconnect: boolean().optional()
   });
+  strictObject({ rule: string().min(1) });
   strictObject({ dates: array(number()) });
   const SCHEDULE_DETAILS = [
     { id: "time", label: "Scheduled time", token: "{{scheduled time}}" },

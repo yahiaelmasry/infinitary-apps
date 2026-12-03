@@ -1473,20 +1473,24 @@ export class Scheduler {
     return count;
   }
 
-  /** The next dates a schedule would run, for the preview: no effect at all; it throws for times a save refuses. */
-  preview(spec: ScheduleSpec, count = PREVIEW_COUNT): number[] {
+  /**
+   * The next dates a schedule would run, for the preview: no effect at all; it throws for times a save
+   * refuses. A running or paused interval `rule` whose schedule this keeps (`update`'s `rescheduled`)
+   * starts at its own next run, the one a save keeps and Resume finds; the rest count from now, as saved.
+   */
+  preview(spec: ScheduleSpec, options: { rule?: string } = {}): number[] {
     const now = this.now();
     if (spec.kind === "event") return [];
     if (spec.kind === "once") return spec.at > now ? [spec.at] : [];
     // Times a save would refuse are refused here with the same words, so
     // Setup says what to fix instead of showing no dates.
     if (spec.kind === "daily" || spec.kind === "weekly") checkTimes(spec);
-    const dates: number[] = [];
-    let from = now;
-    for (let i = 0; i < count; i++) {
-      from = computeNextFire(spec, from);
-      dates.push(from);
-    }
+    const kept =
+      spec.kind === "every" && options.rule ? this.options.store.get(options.rule) : null;
+    const keeps = kept && kept.state !== "draft" && kept.state !== "completed";
+    const same = keeps && specKey(unscreened(spec)) === specKey(unscreened(kept.spec));
+    const dates = [same ? resumeFire(spec, kept.nextFire, now) : computeNextFire(spec, now)];
+    while (dates.length < PREVIEW_COUNT) dates.push(computeNextFire(spec, dates.at(-1) ?? now));
     return dates;
   }
 

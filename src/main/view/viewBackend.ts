@@ -1,6 +1,6 @@
 import { createServer, type Server } from "node:http";
 import type { BrowserViewer } from "@core/browser/browserViews";
-import { AUTOMATION_SEVERAL_TIMES } from "@core/connection/automationCompatibility";
+import { AUTOMATION_SEVERAL_TIMES, previewArgsFor } from "@core/connection/automationCompatibility";
 import { contractChange, listsChange } from "@core/connection/contractChanges";
 import {
   BROWSER_FROM_ANY_VIEW,
@@ -772,7 +772,7 @@ export class ViewBackend {
         ) as InvokeResponse<C>;
       const args = skippedAnswersFor(
         channel,
-        pressInputFor(channel, forwarded, homeChanges),
+        pressInputFor(channel, previewArgsFor(channel, forwarded, homeChanges), homeChanges),
         homeChanges,
       );
       const signedRemovals = listsChange(homeChanges, SIGNED_SECRET_REMOVALS);

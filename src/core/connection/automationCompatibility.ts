@@ -57,3 +57,22 @@ export function keepSeveralTimes(
   const rule = id === undefined ? undefined : saved(id);
   if (rule && severalTimes(rule)) throw new Error(m.settingsAutomationUpdateForTimes());
 }
+
+/**
+ * A preview asked about a saved rule (`automation-preview-rule.md`). A home
+ * from before the change reads the request strictly and would refuse the
+ * rule beside the schedule, so a view asks that home with the schedule alone,
+ * and an interval's dates count from now there as they always did.
+ */
+export const AUTOMATION_PREVIEW_RULE = contractChange("automation-preview-rule");
+
+/** A preview's arguments as `homeChanges`' home reads them. */
+export function previewArgsFor(
+  channel: string,
+  args: unknown[],
+  homeChanges: readonly string[] | null | undefined,
+): unknown[] {
+  if (channel !== "inf:automation:preview" || listsChange(homeChanges, AUTOMATION_PREVIEW_RULE))
+    return args;
+  return args.slice(0, 1);
+}

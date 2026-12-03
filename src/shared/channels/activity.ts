@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   automationListSchema,
   automationNotesSchema,
+  automationPreviewOptionsSchema,
   automationPreviewSchema,
   automationRuleSchema,
   automationRunSchema,
@@ -76,7 +77,7 @@ export const activityChannels = {
     effect: "read",
     surface: "core",
     reach: "views",
-    request: z.tuple([automationSpecSchema]),
+    request: z.tuple([automationSpecSchema, automationPreviewOptionsSchema.optional()]),
     response: automationPreviewSchema,
   },
   "inf:automation:save": {

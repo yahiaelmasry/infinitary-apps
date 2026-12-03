@@ -1452,7 +1452,9 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
       }
     },
     "inf:automation:history": (id) => automationHistoryOf(services, id),
-    "inf:automation:preview": (spec) => ({ dates: services.scheduler.preview(spec) }),
+    "inf:automation:preview": (spec, options) => ({
+      dates: services.scheduler.preview(spec, options),
+    }),
     // A new rule is a draft until the review's Turn on (`enable`).
     // A linked rule taking its place in an event again answers once its
     // first look did, as it stands then (docs/automation.md, "A rule that

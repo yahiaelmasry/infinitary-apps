@@ -1,0 +1,21 @@
+{
+  "entries": [
+    {
+      "id": "interval-preview-next-run",
+      "kind": "fix",
+      "area": "settings",
+      "title": "A repeating automation's preview starts at its next run",
+      "body": "When you open an automation that repeats every so many minutes, its next times, its Preview and the prompt filled in for its first run now start at the next run its header shows, on your computer and your phone. A paused one shows where Resume would pick up. Before, they counted from the moment you opened it.",
+      "picture": {
+        "dark": "interval-preview-next-run-dark.webp",
+        "light": "interval-preview-next-run-light.webp",
+        "alt": "An hourly automation's sheet: the header's next run and the first of the next three times under When are the same time."
+      },
+      "noDocsSite": "The automation page already says Preview shows the next three times and the prompt as sent; this fix makes the app do that.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

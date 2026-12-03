@@ -9,6 +9,7 @@ import { z } from "zod";
 import { connectClient } from "../../../tests/helpers/connectionClient";
 import { home } from "../../../tests/helpers/connectionHome";
 import type { CoreDispatch } from "../dispatcher";
+import { previewArgsFor } from "./automationCompatibility";
 
 // The captain's choice for older devices (`automation-several-times`): a view
 // from before the change keeps every other automation rule, and a rule that
@@ -86,4 +87,21 @@ it("leaves a rule with several times out of the rules last read, when the list c
     rules: [morning],
   });
   await older.close();
+});
+
+// A preview names the saved rule beside its schedule (`automation-preview-rule`)
+// so an unchanged interval starts at the rule's own next run. A home from
+// before the change reads the request as one schedule and refuses anything
+// more, so a view asks it with the schedule alone and still gets dates.
+it("asks a home without the preview's rule with the schedule alone, and one with it with both", () => {
+  const hourly = { kind: "every", minutes: 60 } as const;
+  const asked = [hourly, { rule: "intake" }];
+  const olderRequest = z.tuple([automationSpecSchema]);
+  expect(olderRequest.safeParse(asked).success).toBe(false);
+  const toOlder = previewArgsFor("inf:automation:preview", asked, ["automation-several-times"]);
+  expect(toOlder).toEqual([hourly]);
+  expect(olderRequest.safeParse(toOlder).success).toBe(true);
+  expect(previewArgsFor("inf:automation:preview", asked, ["automation-preview-rule"])).toEqual(
+    asked,
+  );
 });

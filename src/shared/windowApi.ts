@@ -3,6 +3,7 @@ import type { ChosenFile, DroppedPath, SentPictureOwner, SentPictureRead } from 
 import type {
   AutomationList,
   AutomationNotes,
+  AutomationPreviewOptions,
   AutomationRule,
   AutomationSave,
   AutomationSpec,
@@ -387,7 +388,10 @@ export type FirstmateApi = {
   automation: {
     list: () => Promise<AutomationList>;
     /** The next dates a schedule would run; nothing is sent or changed. */
-    preview: (spec: AutomationSpec) => Promise<{ dates: number[] }>;
+    preview: (
+      spec: AutomationSpec,
+      options?: AutomationPreviewOptions,
+    ) => Promise<{ dates: number[] }>;
     /** Save a new rule (no id) or an edit; refused with a readable reason. */
     save: (rule: AutomationSave) => Promise<AutomationRule>;
     /** Pause, or resume at the next future occurrence. */
