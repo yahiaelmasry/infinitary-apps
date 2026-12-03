@@ -60,6 +60,19 @@ describe("a conversation held on a computer that runs work", () => {
     expect(at.home.events.filter((record) => record.event.type === "turn_ended")).toHaveLength(1);
   });
 
+  // The claude-midtask answer "stay": a conversation reopens on the computer's
+  // own account it ran on, so that account outlives a restart there.
+  it("names in its roster the account a conversation was last bound to, after this computer restarts", async () => {
+    const at = await placed({ accounts: { of: () => "acct_e4845125", noteCutOff: () => {} } });
+    await at.open();
+    await at.stopComputer();
+    await at.restartComputer();
+    const roster = await at.order("inf:session:roster", []);
+    expect(roster.tasks).toEqual([
+      expect.objectContaining({ task: TASK, open: false, accountId: "acct_e4845125" }),
+    ]);
+  });
+
   // Finding 1: a shutdown or crash must not turn a known provider failure into a generic interruption.
   it.each(["capable welcome", "upgrade before delivery"])(
     "recovers the failed order before welcome (%s)",

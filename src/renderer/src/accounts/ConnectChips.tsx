@@ -129,7 +129,8 @@ function ProviderChip({
 
 /**
  * The providers whose program keeps one login for the whole computer
- * (`MACHINE_LOGINS`): Antigravity everywhere, Claude on a computer that runs work.
+ * (`MACHINE_LOGINS`): Antigravity everywhere, and Claude on a computer that
+ * runs work built before its Claude accounts had folders of their own.
  */
 const ONE_LOGIN_PROVIDERS = new Set([CLAUDE_PROVIDER_ID, ANTIGRAVITY_PROVIDER_ID]);
 
@@ -224,13 +225,21 @@ export function ProviderChips({
       );
     }
     // Antigravity runs on the one login its program keeps on the computer,
-    // and so does Claude on a computer that runs work, so a second account
-    // cannot be added there. Each Claude account here keeps its login in a
-    // folder of its own (docs/claude-client.md).
+    // and so does Claude on a computer that runs work from before its Claude
+    // accounts had folders, so a second account cannot be added there. Each
+    // Claude account here, and on a newer computer, keeps its login in a
+    // folder of its own (docs/claude-client.md); a newer computer names
+    // which login each of its Claude subscription rows uses, signed in or
+    // not (`claudeLogin`), and an older one never does, so its rows tell
+    // them apart.
     const loginTaken =
       ONE_LOGIN_PROVIDERS.has(provider.id) &&
       account !== undefined &&
-      (provider.id !== CLAUDE_PROVIDER_ID || place === "there");
+      (provider.id !== CLAUDE_PROVIDER_ID ||
+        (place === "there" &&
+          !accounts.some(
+            (row) => row.providerId === CLAUDE_PROVIDER_ID && row.claudeLogin !== undefined,
+          )));
     // There, Claude's chip says in place why it is off; its rest label names
     // the account the sign-in holds and how to change it, since signing in to
     // another account in a terminal there is the one way to another Claude

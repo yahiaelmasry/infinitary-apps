@@ -10,8 +10,8 @@ import { scratchDir } from "./scratchDirs";
 /**
  * The backend runs against a fake client that behaves like the real one:
  * `auth login` writes a credential marker into the config folder it is
- * pointed at (an account's own folder on this computer, the default one on a
- * computer that runs work), and `auth status --json` reports on that folder.
+ * pointed at (an account's own folder, here or on a computer that runs
+ * work), and `auth status --json` reports on that folder.
  */
 
 export type FakeClient = {

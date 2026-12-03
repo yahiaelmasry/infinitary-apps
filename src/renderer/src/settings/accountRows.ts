@@ -236,7 +236,10 @@ export function rowView(
     : [
         plan ?? kindCopy(account.kind),
         identity,
-        account.claudeLogin ? CLAUDE_LOGIN_WORDS[account.claudeLogin]() : undefined,
+        // A row signed out names no login; its state says what to do instead.
+        account.claudeLogin && account.connected
+          ? CLAUDE_LOGIN_WORDS[account.claudeLogin]()
+          : undefined,
         account.gateway ? CLAUDE_GATEWAY_LABEL[account.gateway] : undefined,
         account.sentThrough
           ? m.settingsSubscriptionsSentThrough({ host: account.sentThrough })

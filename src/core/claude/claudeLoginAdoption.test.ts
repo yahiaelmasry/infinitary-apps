@@ -13,26 +13,39 @@ import {
   ClaudeAuthBackend,
 } from "./claudeAuth";
 import type { RunClaude } from "./claudeCli";
-import { keychainAccountName, readClaudeStore } from "./claudeQuota";
+import { keychainAccountName, keychainServiceFor, readClaudeStore } from "./claudeQuota";
 import { resetStoreLeasesForTest, runExclusiveStoreTask } from "./claudeStoreLease";
 
 /**
- * Connecting Claude adopts a usable default login and starts a replacement
- * only from current, consistent evidence. These cases exercise that decision
- * through the account backend and the evidence reader, with injected clients
- * and Keychain answers under a scratch home. They never touch a real
- * credential or Keychain. Only a computer that runs work (`pasteCode`) still
- * stands its accounts on the default login; on this computer each account
- * signs in into a new folder of its own, so there is nothing to adopt.
+ * Signing a Claude account in again into its own folder uses a login Claude
+ * says is there and starts a replacement only from current, consistent
+ * evidence. These cases exercise that decision through the account backend
+ * and the evidence reader on a computer that runs work (`pasteCode`), with
+ * injected clients and Keychain answers under a scratch home. They never
+ * touch a real credential or Keychain.
  */
 
 const ENV = { HOME: "", USER: "kun" };
 
-function home(): { home: string; dir: string; env: NodeJS.ProcessEnv } {
+/**
+ * A scratch home whose account `acct_adopt` already signed in into its own
+ * folder (`dir`) beside the terminal's (`terminal`).
+ */
+function home(): {
+  home: string;
+  terminal: string;
+  dir: string;
+  vault: string;
+  env: NodeJS.ProcessEnv;
+} {
   const root = scratchDir("infinitary-claude-adopt-");
-  const dir = join(root, ".claude");
+  const terminal = join(root, ".claude");
+  mkdirSync(terminal, { mode: 0o700 });
+  const dir = join(root, ".claude-infinitary-adopt");
   mkdirSync(dir, { mode: 0o700 });
-  return { home: root, dir, env: { ...ENV, HOME: root } };
+  const vault = scratchDir("infinitary-claude-adopt-vault-");
+  writeFileSync(join(vault, "claude-folder.json"), JSON.stringify({ version: 1, configDir: dir }));
+  return { home: root, terminal, dir, vault, env: { ...ENV, HOME: root } };
 }
 
 function bridge(): AuthInteractionBridge & { notices: AuthNotice[] } {
@@ -47,13 +60,14 @@ function bridge(): AuthInteractionBridge & { notices: AuthNotice[] } {
   };
 }
 
-function loginOf(backend: ClaudeAuthBackend, relay: AuthInteractionBridge) {
+function loginOf(backend: ClaudeAuthBackend, relay: AuthInteractionBridge, vault: string) {
   return backend.login({
     providerId: CLAUDE_PROVIDER_ID,
     accountId: "acct_adopt",
-    dir: scratchDir("infinitary-claude-adopt-vault-"),
+    dir: vault,
     type: "oauth",
     bridge: relay,
+    again: true,
   });
 }
 
@@ -109,7 +123,7 @@ function client(signedIn: boolean): { run: RunClaude; calls: string[][] } {
 }
 
 function backendFor(
-  dir: string,
+  terminal: string,
   env: NodeJS.ProcessEnv,
   passwords: HostKeychain,
   run: RunClaude,
@@ -118,85 +132,56 @@ function backendFor(
     run,
     available: () => true,
     keychain: passwords,
-    configDir: () => dir,
+    configDir: () => terminal,
     pasteCode: true,
     readStore: (configDir, options) =>
       readClaudeStore(configDir, { ...options, keychain: passwords, env }),
   });
 }
 
-describe("Claude connect on a computer that runs work adopts a usable default login", () => {
+describe("Claude sign-in again into an account's own folder on a computer that runs work", () => {
   it("asks Claude before a lookup miss and adopts a signed-in answer", async () => {
-    const { dir, env } = home();
+    const { terminal, dir, vault, env } = home();
     const passwords = keychain({ kind: "absent" });
     const claude = client(true);
     const relay = bridge();
 
-    await loginOf(backendFor(dir, env, passwords, claude.run), relay);
+    await loginOf(backendFor(terminal, env, passwords, claude.run), relay, vault);
 
     expect(claude.calls.some((args) => args[1] === "login")).toBe(false);
     expect(claude.calls[0]).toEqual(["auth", "status", "--json"]);
     expect(relay.notices.map((notice) => notice.message).join(" ")).toMatch(
       /login on this computer/i,
     );
-    // The miss is definite: this USER's name, then any account of the service.
-    expect(passwords.finds).toEqual([
-      { service: "Claude Code-credentials", account: keychainAccountName(env) },
-      { service: "Claude Code-credentials" },
-    ]);
+    // Each miss is definite: this USER's name, then any account of the
+    // folder's own service, before Claude's answer and again after it.
+    const miss = [
+      { service: keychainServiceFor(dir, env), account: keychainAccountName(env) },
+      { service: keychainServiceFor(dir, env) },
+    ];
+    expect(passwords.finds).toEqual([...miss, ...miss]);
     expect(passwords.reads).toBe(0);
   });
 
-  it("adopts a present Keychain item hidden by a lapsed credential file", async () => {
-    const { dir, env } = home();
+  it("reads a present Keychain item hidden by a lapsed credential file as signed in", async () => {
+    const { terminal, dir, vault, env } = home();
     lapsedFile(dir);
     const passwords = keychain({ kind: "found" });
-    const claude = client(false);
-    const relay = bridge();
-    const backend = backendFor(dir, env, passwords, claude.run);
+    const backend = backendFor(terminal, env, passwords, client(false).run);
 
     expect(await readClaudeStore(dir, { keychain: passwords, env })).toMatchObject({
       state: "present",
     });
-    await loginOf(backend, relay);
-
-    expect(claude.calls).toEqual([]);
-    expect(relay.notices.map((notice) => notice.message).join(" ")).toMatch(
-      /login on this computer/i,
-    );
-    expect(passwords.finds.every((query) => query.service === "Claude Code-credentials")).toBe(
+    expect(passwords.finds.every((query) => query.service === keychainServiceFor(dir, env))).toBe(
       true,
     );
     expect(passwords.finds.every((query) => query.account === "kun")).toBe(true);
-    expect(passwords.reads).toBe(2);
     const health = await backend.health({
       providerId: CLAUDE_PROVIDER_ID,
       accountId: "acct_adopt",
-      dir,
+      dir: vault,
     });
     expect(health.state).not.toBe("needs_reauth");
-  });
-
-  it("does not replace a login whose file cannot be read", async () => {
-    const { dir, env } = home();
-    writeFileSync(join(dir, ".credentials.json"), "{not json");
-    expect(await readClaudeStore(dir, { keychain: keychain({ kind: "absent" }), env })).toEqual({
-      state: "unreadable",
-    });
-
-    const signedIn = client(true);
-    const relay = bridge();
-    await loginOf(backendFor(dir, env, keychain({ kind: "absent" }), signedIn.run), relay);
-    expect(signedIn.calls.some((args) => args[1] === "login")).toBe(false);
-    expect(relay.notices.map((notice) => notice.message).join(" ")).toMatch(
-      /login on this computer/i,
-    );
-
-    const signedOut = client(false);
-    await expect(
-      loginOf(backendFor(dir, env, keychain({ kind: "absent" }), signedOut.run), bridge()),
-    ).rejects.toThrow(CLAUDE_LOGIN_UNREADABLE_THERE_TEXT);
-    expect(signedOut.calls.some((args) => args[1] === "login")).toBe(false);
   });
 
   // INF-6214 reproduced the refusal on Windows 11 with Claude Code's own
@@ -206,7 +191,7 @@ describe("Claude connect on a computer that runs work adopts a usable default lo
   // its login beside the entries already in the file.
   for (const [shape, leftover] of CLAUDE_LEFTOVERS) {
     it(`starts Claude's sign-in over a file holding ${shape}`, async () => {
-      const { dir, env } = home();
+      const { terminal, dir, vault, env } = home();
       const file = join(dir, ".credentials.json");
       writeFileSync(file, JSON.stringify(leftover));
       expect(await readClaudeStore(dir, { keychain: keychain({ kind: "absent" }), env })).toEqual({
@@ -226,7 +211,7 @@ describe("Claude connect on a computer that runs work adopts a usable default lo
         }
         return claude.run(args, configDir, options);
       };
-      await loginOf(backendFor(dir, env, keychain({ kind: "absent" }), run), bridge());
+      await loginOf(backendFor(terminal, env, keychain({ kind: "absent" }), run), bridge(), vault);
       expect(claude.calls[0]).toEqual(["auth", "status", "--json"]);
       expect(claude.calls.some((args) => args[1] === "login")).toBe(true);
     });
@@ -236,7 +221,7 @@ describe("Claude connect on a computer that runs work adopts a usable default lo
   // Keychain item instead.
   for (const [shape, leftover] of CLAUDE_LEFTOVERS) {
     it(`starts Claude's sign-in over a Keychain item holding ${shape}`, async () => {
-      const { dir, env } = home();
+      const { terminal, dir, vault, env } = home();
       let stored: object = leftover;
       let modifiedAt = "20261123090000Z";
       const passwords: HostKeychain = {
@@ -258,7 +243,7 @@ describe("Claude connect on a computer that runs work adopts a usable default lo
         }
         return claude.run(args, configDir, options);
       };
-      await loginOf(backendFor(dir, env, passwords, run), bridge());
+      await loginOf(backendFor(terminal, env, passwords, run), bridge(), vault);
       expect(claude.calls[0]).toEqual(["auth", "status", "--json"]);
       expect(claude.calls.some((args) => args[1] === "login")).toBe(true);
       expect(await readClaudeStore(dir, { keychain: passwords, env })).toMatchObject({
@@ -276,38 +261,27 @@ describe("Claude connect on a computer that runs work adopts a usable default lo
     });
   });
 
-  it("INF-2317: adopts the saved sign-in despite its passed refresh date", async () => {
-    const { dir, env } = home();
+  it("INF-2317: reads the saved sign-in as signed in despite its passed refresh date", async () => {
+    const { terminal, dir, vault, env } = home();
     lapsedFile(dir);
-    const calls: string[][] = [];
-    const run: RunClaude = async (args, configDir) => {
-      calls.push(args);
-      if (args[1] === "login") {
-        writeFileSync(
-          join(configDir, ".credentials.json"),
-          JSON.stringify({
-            claudeAiOauth: { accessToken: "fresh", refreshTokenExpiresAt: 9e15 },
-          }),
-        );
-        return { code: 0, stdout: "", stderr: "" };
-      }
-      return { code: 1, stdout: JSON.stringify({ loggedIn: false }), stderr: "" };
-    };
     expect(
       await readClaudeStore(dir, { keychain: keychain({ kind: "absent" }), env }),
     ).toMatchObject({ state: "present" });
-
-    await loginOf(backendFor(dir, env, keychain({ kind: "absent" }), run), bridge());
-    expect(calls.some((args) => args[1] === "login")).toBe(false);
-    expect(calls).toEqual([]);
+    const health = await backendFor(
+      terminal,
+      env,
+      keychain({ kind: "absent" }),
+      client(false).run,
+    ).health({ providerId: CLAUDE_PROVIDER_ID, accountId: "acct_adopt", dir: vault });
+    expect(health.state).not.toBe("needs_reauth");
   });
 
   it("INF-2319: the row's Sign in over that saved sign-in runs Claude's login, and the fresh one counts", async () => {
-    // Connect adopts it (above); the row offers Sign in only once Anthropic
-    // refused it, and using it once more would change nothing.
+    // The row offers Sign in only once Anthropic refused the saved sign-in,
+    // and using it once more would change nothing.
     // INF-2400: reproduce a rewrite within the file date's resolution without
     // depending on how quickly this host finishes the stand-in login.
-    const { dir, env } = home();
+    const { terminal, dir, vault, env } = home();
     lapsedFile(dir);
     const file = join(dir, ".credentials.json");
     const writtenSeconds = 2000;
@@ -329,14 +303,7 @@ describe("Claude connect on a computer that runs work adopts a usable default lo
       return { code: 0, stdout: JSON.stringify({ loggedIn: true }), stderr: "" };
     };
     const relay = bridge();
-    await backendFor(dir, env, keychain({ kind: "absent" }), run).login({
-      providerId: CLAUDE_PROVIDER_ID,
-      accountId: "acct_adopt",
-      dir: scratchDir("infinitary-claude-adopt-vault-"),
-      type: "oauth",
-      bridge: relay,
-      again: true,
-    });
+    await loginOf(backendFor(terminal, env, keychain({ kind: "absent" }), run), relay, vault);
     expect(calls).toEqual([["auth", "login", "--claudeai"]]);
     expect(
       await readClaudeStore(dir, { keychain: keychain({ kind: "absent" }), env }),
@@ -346,24 +313,15 @@ describe("Claude connect on a computer that runs work adopts a usable default lo
     );
   });
 
-  // On this computer the account's Sign in runs in its own folder; on a
-  // computer that runs work, in the default one.
+  // The account's Sign in runs in its own folder, from the browser on this
+  // computer and from a pasted code on a computer that runs work.
   describe.each([false, true])(
     "INF-2400: current login evidence in the account's folder (pasteCode=%s)",
     (pasteCode) => {
       it.each([false, true])(
         "compares the actual Keychain credentials across login when its date stays equal (changed=%s)",
         async (changed) => {
-          const { home: root, dir: terminal, env } = home();
-          const vault = scratchDir("infinitary-claude-adopt-vault-");
-          const dir = pasteCode ? terminal : join(root, ".claude-infinitary-adopt");
-          if (!pasteCode) {
-            mkdirSync(dir, { mode: 0o700 });
-            writeFileSync(
-              join(vault, "claude-folder.json"),
-              JSON.stringify({ version: 1, configDir: dir }),
-            );
-          }
+          const { terminal, dir, vault, env } = home();
           let token = "cached-before-sign-in";
           const passwords: HostKeychain = {
             findGenericPassword: async () => ({
@@ -419,9 +377,9 @@ describe("Claude connect on a computer that runs work adopts a usable default lo
     },
   );
 
-  it("does not start a sign-in when the store becomes unreadable while it waits", async () => {
+  it("does not start a sign-in when the empty store turns unreadable while Claude answers", async () => {
     resetStoreLeasesForTest();
-    const { dir } = home();
+    const { terminal, dir, vault } = home();
     let release: () => void = () => {};
     const held = new Promise<void>((resolve) => {
       release = resolve;
@@ -430,14 +388,16 @@ describe("Claude connect on a computer that runs work adopts a usable default lo
     let unreadable = false;
     const claude = client(false);
     const backend = new ClaudeAuthBackend({
-      run: claude.run,
+      run: async (args, configDir, options) => {
+        if (args[1] === "status") unreadable = true;
+        return claude.run(args, configDir, options);
+      },
       available: () => true,
-      configDir: () => dir,
+      configDir: () => terminal,
       pasteCode: true,
       readStore: async () => (unreadable ? { state: "unreadable" } : { state: "absent" }),
     });
-    const pending = loginOf(backend, bridge());
-    unreadable = true;
+    const pending = loginOf(backend, bridge(), vault);
     release();
     await expect(pending).rejects.toThrow(CLAUDE_LOGIN_UNREADABLE_THERE_TEXT);
     expect(claude.calls.some((args) => args[1] === "login")).toBe(false);

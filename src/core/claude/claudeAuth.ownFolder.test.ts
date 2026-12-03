@@ -297,6 +297,20 @@ describe("ClaudeAuthBackend on this computer: each account's own folder", () => 
     );
   });
 
+  // Review finding F4: a signed-out account in a folder of its own still
+  // says so, so its computer's home knows that computer takes another.
+  it("names a signed-out account's own folder as its login", async () => {
+    const terminal = accountDir("login-kind-unsigned");
+    const backend = new ClaudeAuthBackend({
+      run: unspawnableClient,
+      available: () => true,
+      readStore: fakeStore,
+      configDir: () => terminal,
+    });
+    const own = ownFolderAccount(terminal, "unsigned");
+    expect(await backend.health(own.ref)).toEqual({ state: "unsigned", claudeLogin: "own-folder" });
+  });
+
   it("gives health a work side for team and enterprise and a personal side for max and pro", async () => {
     const sides: Record<string, string | undefined> = {};
     for (const plan of ["team", "enterprise", "max", "pro"]) {

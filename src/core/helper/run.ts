@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, rmSync } from "node:fs";
+import { appendFileSync, existsSync } from "node:fs";
 import { homedir, type NetworkInterfaceInfo } from "node:os";
 import { dirname, join } from "node:path";
 import type { MachineLoginOutcome } from "@shared/accounts";
@@ -103,7 +103,7 @@ import {
   retireStrays,
   separateMac,
 } from "./background";
-import { type CleanUpResult, LEFT_CLAUDE_LOGIN } from "./cleanUp";
+import { type CleanUpResult, LEFT_CLAUDE_ACCOUNTS, signOutLeftClaude } from "./cleanUp";
 import type { ComputerBrowserParts, Conversations } from "./conversations";
 import { configureComputerGit, holdsForgeSignIn } from "./forges";
 import { homePlace } from "./homePlace";
@@ -304,6 +304,7 @@ export type StartHelperOptions = {
     tell: (channel: "inf:work:sign-in" | "inf:work:sign-ins", args: unknown) => Promise<unknown>;
     log: (line: string) => void;
     keychain?: HostKeychain;
+    homeChanges?: () => readonly string[] | null | undefined;
   }) => Promise<HeldSignIns>;
   /**
    * This computer's own lock for the first mate's secrets kept with its copy
@@ -363,12 +364,12 @@ export type StartHelperOptions = {
    */
   background?: { context: BackgroundContext; env: Readonly<Record<string, string>> } | null;
   /**
-   * Signs out a Claude login Firstmate made here, as its record names it
-   * (`ClaudeAuthBackend.signOutMadeLogin`): one a join that left a home
-   * kept for this run (`LEFT_CLAUDE_LOGIN`) goes before anything else here
-   * can use it. Nothing is signed out when absent.
+   * Signs out the Claude logins Firstmate made for one account here, as its
+   * records name them (`ClaudeAuthBackend.logout`): those a join that left a
+   * home kept for this run (`LEFT_CLAUDE_ACCOUNTS`) go before anything else
+   * here can use them. Nothing is signed out when absent.
    */
-  signOutClaude?: (record: string) => Promise<MachineLoginOutcome>;
+  signOutClaude?: (accountDir: string) => Promise<MachineLoginOutcome>;
   /**
    * Starts the first mate here in the background once its home moves here
    * (docs/devices.md, "Moving the first mate"), answering whether it
@@ -560,24 +561,21 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   // published download fetch with too: it follows the home's routes.
   let dialing: DeviceGrant = grant;
 
-  // A Claude login Firstmate made for a home this user left, which the join
-  // kept for this run: signed out here, in this user's login session, before
-  // a sign-in or a conversation could use it (docs/helper.md, "Removed").
-  const leftLogin = join(dataDir, LEFT_CLAUDE_LOGIN);
+  // The Claude logins Firstmate made for a home this user left, which the
+  // join kept for this run: signed out here, in this user's login session,
+  // before a sign-in or a conversation could use them (docs/helper.md,
+  // "Removed").
   const signOutClaude = options.signOutClaude;
-  const leftSignedOut: Promise<void> =
-    signOutClaude && existsSync(leftLogin)
-      ? signOutClaude(leftLogin)
-          .catch((): MachineLoginOutcome => "not-signed-out")
-          .then((outcome) => {
-            try {
-              rmSync(leftLogin, { force: true });
-            } catch (error) {
-              log(`could not remove ${leftLogin}: ${String(error)}`);
-            }
-            say(helperWords.claudeLogin(outcome));
-          })
-      : Promise.resolve();
+  const leftSignedOut: Promise<void> = signOutClaude
+    ? signOutLeftClaude(dataDir, signOutClaude)
+        .catch((error: unknown): undefined => {
+          log(`could not sign out the Claude logins a removal kept: ${String(error)}`);
+          return undefined;
+        })
+        .then((outcome) => {
+          if (outcome) say(helperWords.claudeLogin(outcome));
+        })
+    : Promise.resolve();
   // This computer's own sign-ins, loaded with the first order about them or
   // the first conversation: a computer that signs in to nothing never loads
   // a model's code.
@@ -594,6 +592,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
           log,
           ...(options.keychain ? { keychain: options.keychain } : {}),
           ...(options.appVersion ? { appVersion: options.appVersion } : {}),
+          homeChanges: () => link.state().homeChanges,
         }),
       )
       .then((held) => {
@@ -1393,9 +1392,9 @@ export function helperStatus(
 }
 
 /**
- * What a removal left, in words: the Claude login Firstmate made here, which
- * the note keeps beside the paths for the work's own run, said as that and
- * never as a path.
+ * What a removal left, in words: the Claude logins Firstmate made here, whose
+ * records the note keeps beside the paths for the work's own run, said as
+ * that and never as a path.
  */
 function leftWords(
   dataDir: string,
@@ -1403,7 +1402,7 @@ function leftWords(
   unfinished: readonly string[] | null,
   reason: Parameters<typeof helperWords.left>[2],
 ): readonly string[] {
-  const record = join(dataDir, LEFT_CLAUDE_LOGIN);
+  const record = join(dataDir, LEFT_CLAUDE_ACCOUNTS);
   const paths = unfinished?.filter((path) => path !== record) ?? null;
   return helperWords.left(name, paths, reason, paths?.length !== unfinished?.length);
 }

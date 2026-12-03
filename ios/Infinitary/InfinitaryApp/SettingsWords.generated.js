@@ -20008,7 +20008,8 @@ ${events}` : prompt;
     const sub = account.access ? CLAUDE_ACCESS_LABEL[account.access] : [
       plan ?? kindCopy(account.kind),
       identity,
-      account.claudeLogin ? CLAUDE_LOGIN_WORDS[account.claudeLogin]() : void 0,
+      // A row signed out names no login; its state says what to do instead.
+      account.claudeLogin && account.connected ? CLAUDE_LOGIN_WORDS[account.claudeLogin]() : void 0,
       account.gateway ? CLAUDE_GATEWAY_LABEL[account.gateway] : void 0,
       account.sentThrough ? settingsSubscriptionsSentThrough({ host: account.sentThrough }) : void 0
     ].filter(Boolean).join(" · ");

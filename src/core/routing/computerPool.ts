@@ -2,7 +2,7 @@ import { type AccountView, standingCutOff } from "@shared/accounts";
 import { isCustomApiProvider } from "@shared/customApi";
 import type { ReasoningCapabilities } from "@shared/modelSlots";
 import { servedModelKey } from "@shared/quota";
-import { allowanceSpent } from "@shared/quotaSignals";
+import { allowanceSpent, compareBandRank } from "@shared/quotaSignals";
 import { type ComputerSignIns, type DeviceSignIns, signInPlace } from "@shared/signIns";
 import { type QuotaCatalogModel, quotaEntryForPiProvider } from "../quota/auth";
 import { buildModelsCatalog, effectiveFromProvider } from "../quota/catalog";
@@ -82,6 +82,35 @@ export function servingNow(
 }
 
 /**
+ * The accounts a computer listed, in the order a task there takes them, as
+ * this Mac ranks its own (docs/quota.md; docs/claude-client.md, "Moving work
+ * between Claude accounts"): the pin first, then the allowance band and the
+ * spend priority of that computer's own reading. The first mate never runs
+ * there, so no account is kept for it, and a computer says nothing of when
+ * it last picked each account, so equal ranks keep the order it listed.
+ */
+function rankedThere(
+  accounts: readonly AccountView[],
+  readings: ComputerSignIns["quota"] | undefined,
+  nowMs: number,
+): AccountView[] {
+  const facts = new Map(
+    accounts.map((account) => {
+      const quotaId = quotaEntryForPiProvider(account.providerId)?.quotaId;
+      const reading = readings?.providers.find(
+        (row) => row.accountId === account.id && row.provider === quotaId,
+      );
+      return [account.id, effectiveFromProvider(reading, nowMs)] as const;
+    }),
+  );
+  return [...accounts].sort(
+    (a, b) =>
+      Number(b.pinned) - Number(a.pinned) ||
+      compareBandRank(facts.get(a.id) ?? {}, facts.get(b.id) ?? {}),
+  );
+}
+
+/**
  * Whether an account a computer listed can serve a task there: enabled,
  * signed in, needing no new sign-in, and withheld by nothing there (no
  * Claude Code, one too old, or a typed cut-off standing on it - a lost
@@ -91,6 +120,34 @@ export function servingNow(
  */
 function servesThere(account: AccountView, nowMs: number): boolean {
   return !withheldThere(account) && standingCutOff(account, nowMs) === undefined;
+}
+
+/**
+ * Whether a conversation that ran on `accountId` there resumes on it again
+ * on `model` (docs/claude-client.md, "Moving work between Claude accounts";
+ * docs/helper.md, "Its own sign-ins"): as a resume here keeps a healthy
+ * account, one still listed for the model's provider, enabled, signed in,
+ * withheld by nothing but a cut-off and still listing the model is kept, so
+ * a spent allowance waits for its reset rather than moving by itself. The
+ * computer's own list is read, not the pool's, which leaves out an account
+ * a cut-off withholds; an account that lists no models (a computer on
+ * protocol 2.6.0 through 8.1.0) serves its provider's catalog
+ * (`catalogWhereUnlisted`).
+ */
+export function keepsThere(
+  signIns: ComputerSignIns | null | undefined,
+  accountId: string,
+  model: { provider: string; id: string },
+): boolean {
+  const account = signIns?.accounts.find((row) => row.id === accountId);
+  if (!account || account.providerId !== model.provider || withheldThere(account)) return false;
+  if (!signIns?.served) return true;
+  const listed = signIns.served.find((row) => row.accountId === accountId)?.models;
+  return (
+    listed !== undefined &&
+    (listed.length === 0 ||
+      listed.some((each) => each.provider === model.provider && each.id === model.id))
+  );
 }
 
 /** Whether an account a computer listed serves nothing for a reason other than a cut-off. */
@@ -220,7 +277,7 @@ export function computerPool(
 ): ComputerPool {
   const accounts = new Map<string, string>();
   const serving = signIns?.accounts.filter((account) => servesThere(account, nowMs)) ?? [];
-  for (const account of [...serving].sort((a, b) => Number(b.pinned) - Number(a.pinned)))
+  for (const account of rankedThere(serving, signIns?.quota, nowMs))
     if (!accounts.has(account.providerId)) accounts.set(account.providerId, account.id);
   const catalogProviders = new Set(models.map((model) => model.provider));
   const extra: QuotaCatalogModel[] = [];
@@ -324,9 +381,11 @@ export function actualComputerPool(
   const described = models.filter((model) => actual.has(`${model.provider}/${model.id}`));
   const modelAccounts = new Map<string, string>();
   const servedBy = new Map<string, Set<string>>();
-  for (const account of [...signIns.accounts]
-    .filter((row) => serving.has(row.id))
-    .sort((a, b) => Number(b.pinned) - Number(a.pinned)))
+  for (const account of rankedThere(
+    signIns.accounts.filter((row) => serving.has(row.id)),
+    signIns.quota,
+    nowMs,
+  ))
     for (const model of signIns.served.find((row) => row.accountId === account.id)?.models ?? []) {
       const key = `${model.provider}/${model.id}`;
       if (!modelAccounts.has(key)) modelAccounts.set(key, account.id);

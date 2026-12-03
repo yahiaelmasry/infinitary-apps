@@ -1,5 +1,5 @@
 ---
-source: 996f9f592355964e
+source: c42ca3bca496d713
 title: Suscripciones y asignación
 description: Cómo agregar tus suscripciones de IA, leer cuánto queda de la asignación de tu plan y qué hace tu tripulación cuando se agota.
 ---
@@ -41,14 +41,15 @@ Un puesto de trabajo, como un plan Team o Enterprise de Claude, y un plan person
 
 En esta computadora, agrega una cuenta de Claude por cada suscripción de Claude que tengas: cada una inicia sesión en una carpeta propia, como se explica arriba, así tu tripulación puede usarlas a la vez.
 
-Una computadora que hace trabajo para ti usa una cuenta de Claude: aquella con la que Claude Code tiene la sesión iniciada ahí, el mismo inicio de sesión que usa una terminal ahí.
-Su fila de Claude lo dice, con **inicio de sesión de Claude de** y el nombre de esa computadora bajo su nombre.
-Una vez conectada, el botón **Claude** de esa computadora en **Agregar cuenta** aparece atenuado y dice **un inicio de sesión por computadora**.
-Deja el puntero sobre él, o llega a él con Tab, para ver qué cuenta se está usando.
+Una computadora que hace trabajo para ti guarda sus cuentas de Claude de la misma manera.
+Bajo esa computadora en **Configuración → Inteligencia**, pulsa **Claude** en **Agregar cuenta**, abre el enlace, inicia sesión en Claude en tu navegador y pega en el cuadro el código que muestra Claude: va a esa computadora una sola vez.
+Cada cuenta guarda su inicio de sesión en una carpeta propia ahí, así el inicio de sesión de Claude que usa una terminal ahí se queda como está.
+Para agregar otra suscripción de Claude ahí, pulsa **Agregar otra cuenta de Claude** e inicia sesión de la misma manera.
+El trabajo que se ejecuta en esa computadora usa sus propias cuentas de Claude: primero la cuenta marcada con **Preferir para el trabajo de la tripulación**, luego la que tenga más asignación por gastar.
+**Desconectar** cierra la sesión de la carpeta de esa cuenta ahí.
 
-Para cambiar esa computadora a otra cuenta de Claude, inicia sesión con ella en Claude Code con `/login` en una terminal ahí.
-Infinitary la sigue: la fila de Claude nombra la nueva cuenta en su siguiente lectura, o al instante cuando pulsas **Actualizar**.
-No necesitas desconectar Claude y volver a conectarlo.
+Una cuenta de Claude conectada ahí antes de esto conserva el inicio de sesión de la terminal, con **inicio de sesión de Claude de** y el nombre de esa computadora bajo su nombre.
+Para darle una carpeta propia, pulsa **Desconectar** y vuelve a agregarla.
 Consulta [Una computadora que hace trabajo](/es/your-other-computers/#a-computer-that-runs-work).
 
 Cada cuenta de Claude debe ser tu propia suscripción.

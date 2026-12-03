@@ -90,3 +90,34 @@ describe("a Claude account's models keep their names", () => {
     expect(servedNames(store)?.every((model) => model.name && model.name !== model.id)).toBe(true);
   });
 });
+
+// The claude-folder answer "always": each Claude account uses only its own
+// login, so its model list is read in its own folder.
+describe("a Claude account's model list", () => {
+  it("is read in the account's own folder, never the default login's", async () => {
+    const dir = scratchDir("infinitary-account-store-");
+    const ownFolder = join(dir, ".claude-infinitary-a1b2c3d4");
+    const readIn: string[] = [];
+    const store = createAccountStore(
+      { accountsDir: join(dir, "accounts") },
+      {
+        backends: [
+          { ...claudeCredential, binding: () => ({ via: "own-folder", configDir: ownFolder }) },
+        ],
+        packaged: false,
+        claudeConfigDir: () => join(dir, ".claude"),
+        claudeList: {
+          read: async (configDir) => {
+            readIn.push(configDir);
+            return CLIENT_ROWS;
+          },
+          clientVersion: async () => CLAUDE_HAIKU_CATALOG_VERSION,
+        },
+        rail: { protectedIds: () => [] },
+      },
+    );
+    const account = await store.vault.add(CLAUDE_PROVIDER_ID, "oauth", bridge);
+    await store.served.refresh(account.id);
+    expect(readIn).toEqual([ownFolder]);
+  });
+});

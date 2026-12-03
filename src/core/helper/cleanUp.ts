@@ -1,8 +1,8 @@
-import { existsSync, readdirSync, renameSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, renameSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import type { MachineLoginOutcome } from "@shared/accounts";
 import { CLAUDE_PROVIDER_ID } from "@shared/providers";
-import { MADE_LOGIN_FILE } from "../claude/claudeAuth";
+import { CLAUDE_FOLDER_FILE, MADE_LOGIN_FILE } from "../claude/claudeAuth";
 import { HOME_ADDRESSES_FILE, JoinedHome } from "../devices/joinedHome";
 import { HOME_ARRIVING_DIR } from "../homeMove/arriving";
 import { removeAll } from "../removeWhole";
@@ -39,14 +39,17 @@ import { WorkingCopies } from "./workingCopies";
  * agent and the copy it starts stay with it, so the agent's next run finishes
  * the removal (`finishRemoval`, `./run.ts`).
  *
- * The Claude login Firstmate made here from a code the captain pasted is
- * part of what it set up: it is signed out with the vendor's own client, and
- * a login that was here before Firstmate stays. That client keeps the login
- * in this user's login session, so only the work's own run, which the
- * service manager starts there, signs it out (`signOutClaude`). A removal begun outside it -
- * a command over Remote Login, or a join that leaves a home - keeps the
- * record at the folder's root (`LEFT_CLAUDE_LOGIN`) for the run: until then
- * the removal has not finished, and the agent stays to finish it.
+ * The Claude logins Firstmate made here from codes the captain pasted are
+ * part of what it set up: each Claude account's own folder, and the
+ * terminal's login one made before accounts had folders here, are signed
+ * out with the vendor's own client, and a login that was here before
+ * Firstmate stays. That client keeps the logins in this user's login
+ * session, so only the work's own run, which the service manager starts
+ * there, signs them out (`signOutClaude`). A removal begun outside it - a
+ * command over Remote Login, or a join that leaves a home - keeps the
+ * accounts' records in a folder at the data folder's root
+ * (`LEFT_CLAUDE_ACCOUNTS`) for the run: until then the removal has not
+ * finished, and the agent stays to finish it.
  *
  * What stays in the folder while a removal has not finished, or while
  * unmerged work is kept: the note of which home removed it (`left.json`,
@@ -56,10 +59,19 @@ import { WorkingCopies } from "./workingCopies";
  */
 
 /**
- * The record of a Claude login Firstmate made here, kept past its account's
- * folder for the work's run to sign out (`MADE_LOGIN_FILE`).
+ * The record of a Claude login Firstmate made here, which a removal before
+ * accounts had folders here kept past its account's folder for the work's
+ * run (`MADE_LOGIN_FILE`). A removal now keeps `LEFT_CLAUDE_ACCOUNTS`; one of
+ * these an earlier version left joins it.
  */
 export const LEFT_CLAUDE_LOGIN = "claude-login.json";
+
+/**
+ * The Claude accounts' records a removal kept past their vault for the
+ * work's run to sign out: one folder per account, shaped as its vault
+ * directory (`MADE_LOGIN_FILE`, `CLAUDE_FOLDER_FILE`).
+ */
+export const LEFT_CLAUDE_ACCOUNTS = "claude-accounts";
 
 /**
  * Folders that hold sign-ins, conversations, the pieces of work in flight,
@@ -105,19 +117,20 @@ export type CleanUpOptions = {
   /** Where the agent was set up; null leaves launchd alone, as a test that set none up does. */
   background: BackgroundContext | null;
   /**
-   * Signs out the Claude login Firstmate made here, as the record names it
-   * (`ClaudeAuthBackend.signOutMadeLogin`). Only the work's own run passes
-   * it; without it the sign-out is left for that run.
+   * Signs out the Claude logins Firstmate made for one account here, as its
+   * vault directory's records name them (`ClaudeAuthBackend.logout`). Only
+   * the work's own run passes it; without it the sign-out is left for that
+   * run.
    */
-  signOutClaude?: (record: string) => Promise<MachineLoginOutcome>;
+  signOutClaude?: (accountDir: string) => Promise<MachineLoginOutcome>;
 };
 
 /**
  * What a removal left: `kept` the working copies kept for their unmerged work
  * or unreadable history, `unreadable` the latter, and `unremoved` what it
  * meant to remove and could not yet, which its next try removes. `claude`
- * is what became of this user's Claude login when Firstmate signed in to
- * Claude here, `later` when the work's run signs it out.
+ * is what became of the Claude logins Firstmate made here, `later` when the
+ * work's run signs them out.
  */
 export type CleanUpResult = {
   kept: string[];
@@ -230,37 +243,104 @@ export async function cleanUp(options: CleanUpOptions): Promise<CleanUpResult> {
 }
 
 /**
- * The Claude login Firstmate made here, signed out with `signOut`, or with
- * none its record kept at the folder's root (`left`) for the work's run.
- * Nothing when this user never signed in to Claude here; `kept` when the
- * login was here before Firstmate.
+ * The Claude logins Firstmate made here, each account's signed out with
+ * `signOut`, or with none their records kept at the folder's root (`left`)
+ * for the work's run. Nothing when this user never signed in to Claude here;
+ * `kept` when every login was here before Firstmate.
  */
 async function claudeLogin(
   dataDir: string,
   signOut: CleanUpOptions["signOutClaude"],
 ): Promise<{ outcome?: CleanUpResult["claude"]; left?: string }> {
-  const left = join(dataDir, LEFT_CLAUDE_LOGIN);
-  let accounts: string[] = [];
-  try {
-    accounts = readdirSync(join(dataDir, "accounts", CLAUDE_PROVIDER_ID)).map((account) =>
-      join(dataDir, "accounts", CLAUDE_PROVIDER_ID, account, MADE_LOGIN_FILE),
-    );
-  } catch {
-    // No Claude account here.
-  }
-  const record = [left, ...accounts].find((file) => existsSync(file));
-  if (!record) return accounts.length > 0 ? { outcome: "kept" } : {};
+  const left = join(dataDir, LEFT_CLAUDE_ACCOUNTS);
+  const vault = join(dataDir, "accounts", CLAUDE_PROVIDER_ID);
+  const ids = namesIn(vault);
+  // Keyed by account: a removal tried before kept the same account's records.
+  const accounts = leftClaudeAccounts(dataDir);
+  for (const dir of ids.map((id) => join(vault, id)))
+    if (holdsRecords(dir)) accounts.set(basename(dir), dir);
+  if (accounts.size === 0) return ids.length > 0 ? { outcome: "kept" } : {};
   if (!signOut) {
     try {
-      if (record !== left) renameSync(record, left);
+      for (const [id, dir] of accounts) {
+        if (dir === join(left, id)) continue;
+        mkdirSync(join(left, id), { recursive: true, mode: 0o700 });
+        for (const record of RECORDS)
+          if (existsSync(join(dir, record)))
+            copyFileSync(join(dir, record), join(left, id, record));
+      }
       return { outcome: "later", left };
     } catch {
-      // Not kept: it can only be signed out here.
+      // Not kept: they can only be signed out here.
     }
   }
-  const outcome = signOut
-    ? await signOut(record).catch((): MachineLoginOutcome => "not-signed-out")
-    : "not-signed-out";
-  removeAll(left);
-  return { outcome };
+  return { outcome: await signOutEach([...accounts.values()], dataDir, signOut) };
+}
+
+/**
+ * Signs out the Claude logins a removal kept for this run (`LEFT_CLAUDE_ACCOUNTS`,
+ * and an earlier version's `LEFT_CLAUDE_LOGIN`) and removes their records:
+ * nothing when it kept none.
+ */
+export async function signOutLeftClaude(
+  dataDir: string,
+  signOut: (accountDir: string) => Promise<MachineLoginOutcome>,
+): Promise<MachineLoginOutcome | undefined> {
+  const accounts = leftClaudeAccounts(dataDir);
+  if (accounts.size === 0) return undefined;
+  return signOutEach([...accounts.values()], dataDir, signOut);
+}
+
+/** The accounts' records a removal kept, by account, with an earlier version's record among them. */
+function leftClaudeAccounts(dataDir: string): Map<string, string> {
+  const left = join(dataDir, LEFT_CLAUDE_ACCOUNTS);
+  const earlier = join(dataDir, LEFT_CLAUDE_LOGIN);
+  try {
+    if (existsSync(earlier)) {
+      mkdirSync(join(left, "earlier"), { recursive: true, mode: 0o700 });
+      renameSync(earlier, join(left, "earlier", MADE_LOGIN_FILE));
+    }
+  } catch {
+    // Kept where it is, for the next try.
+  }
+  const accounts = new Map<string, string>();
+  for (const id of namesIn(left))
+    if (holdsRecords(join(left, id))) accounts.set(id, join(left, id));
+  return accounts;
+}
+
+/** One outcome for every account's sign-out: any not signed out says so, then any signed out. */
+async function signOutEach(
+  dirs: readonly string[],
+  dataDir: string,
+  signOut: CleanUpOptions["signOutClaude"],
+): Promise<MachineLoginOutcome> {
+  const outcomes: MachineLoginOutcome[] = [];
+  for (const dir of dirs)
+    outcomes.push(
+      signOut
+        ? await signOut(dir).catch((): MachineLoginOutcome => "not-signed-out")
+        : "not-signed-out",
+    );
+  removeAll(join(dataDir, LEFT_CLAUDE_ACCOUNTS));
+  return outcomes.includes("not-signed-out")
+    ? "not-signed-out"
+    : outcomes.includes("signed-out")
+      ? "signed-out"
+      : "kept";
+}
+
+function holdsRecords(dir: string): boolean {
+  return RECORDS.some((record) => existsSync(join(dir, record)));
+}
+
+/** What a Claude account's vault directory records about the logins Firstmate made for it. */
+const RECORDS = [MADE_LOGIN_FILE, CLAUDE_FOLDER_FILE] as const;
+
+function namesIn(dir: string): string[] {
+  try {
+    return readdirSync(dir);
+  } catch {
+    return [];
+  }
 }

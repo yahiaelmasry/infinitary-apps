@@ -17,7 +17,7 @@ import { CLAUDE_MODELS } from "./claudeModels";
 
 /**
  * Reading Claude's own catalog: the client's account-aware list
- * (`Query.supportedModels()`), for the machine's connected subscription -
+ * (`Query.supportedModels()`), for the subscription signed in where it runs -
  * a picker catalog, not exhaustive runnable-id proof on older clients.
  *
  * Two callers. The running app reads it in the background, under the store
@@ -33,8 +33,9 @@ import { CLAUDE_MODELS } from "./claudeModels";
  * Reading the catalog costs nothing: the session is opened with an input
  * stream that never yields, so no turn is ever started, and it is closed as
  * soon as the list is in hand. It runs under the production credential
- * boundary - the installed executable (or INFINITARY_CLAUDE_CLI), the machine's
- * default login with CLAUDE_CONFIG_DIR unset, and no ambient key.
+ * boundary - the installed executable (or INFINITARY_CLAUDE_CLI), the
+ * account's own folder named in CLAUDE_CONFIG_DIR (or, with none given, the
+ * machine's default login with it unset), and no ambient key.
  */
 
 /** The part of the client's `ModelInfo` this guard reads. */
@@ -213,6 +214,8 @@ export async function readClaudeModelCatalog(
     factory?: ClaudeCatalogQueryFactory;
     /** Run the client at utility QoS: the in-app read is background work. */
     utilityQos?: boolean;
+    /** The account's own folder; absent, the machine's default login. */
+    configDir?: string;
     /** The person's own token command, address and gateway headers, as a session is handed them (`claudeAccess.ts`). */
     settings?: ClaudeAccessSettings;
   } = {},
@@ -227,9 +230,9 @@ export async function readClaudeModelCatalog(
     prompt: input,
     options: {
       cwd: options.cwd ?? process.cwd(),
-      // The machine's default login, and nothing ambient - the same
-      // boundary a crewmate session runs under (claudeCli.ts).
-      env: claudeEnvFor(),
+      // The account's own login, or the machine's default, and nothing
+      // ambient - the same boundary a crewmate session runs under (claudeCli.ts).
+      env: claudeEnvFor(undefined, options.configDir),
       // The user's own machine-wide Claude configuration is theirs: the
       // catalog under test is the one a crewmate run would see.
       settingSources: [],

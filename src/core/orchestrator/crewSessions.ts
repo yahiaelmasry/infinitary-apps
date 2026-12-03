@@ -16,8 +16,10 @@ import { contractChange } from "../connection/contractChanges";
 import { capWithOverflow } from "../overflow";
 import { crewmateHandoverDir, crewmateSessionsDir, crewmateTempDir } from "../paths";
 import { NeedsNewConversation, NothingOpenedThere } from "../placed/crewMachines";
+import { parseAccountKey } from "../placed/placedAccounts";
 import { sameModel } from "../placed/placedSpecs";
 import { namedPremiumUnasked } from "../program/programScript";
+import { keepsThere } from "../routing/computerPool";
 import type { PiModelRef } from "../routing/routingEngine";
 import { crewRunbookText } from "../runbooks/runbooks";
 import { summaryCompaction } from "../session/compaction";
@@ -900,11 +902,16 @@ export class CrewSessions {
     const rerouted = routedAgain;
     const target = move ?? rerouted;
     // A task on a computer that runs work binds that computer's own
-    // account again there; no account of this Mac's is chosen for it.
+    // account again there, the one it last ran on while that one is still
+    // healthy (`keepsThere`); no account of this Mac's is chosen for it.
+    const servedThere =
+      !target && machine !== LOCAL_MACHINE_ID
+        ? await this.keptThere(machine, record.id, chosen ?? record.model ?? undefined)
+        : undefined;
     const selecting = target
       ? { ...(target.accountId ? { accountId: target.accountId } : {}), changed: false }
       : machine !== LOCAL_MACHINE_ID
-        ? { changed: false }
+        ? { ...(servedThere ? { accountId: servedThere } : {}), changed: false }
         : custom
           ? { accountId: record.accountId ?? undefined, changed: false }
           : (this.core.options.accounts?.reselectForResume(record.id, record.accountId) ?? {
@@ -1626,6 +1633,23 @@ export class CrewSessions {
     this.core.tasks.delete(taskId);
     await runtime.session?.closed().catch(() => {});
     return true;
+  }
+
+  /**
+   * The computer's own account a task last ran on there, when a resume on
+   * `model` ("provider/id") keeps it (`keepsThere`).
+   */
+  private async keptThere(
+    machine: string,
+    taskId: string,
+    model: string | undefined,
+  ): Promise<string | undefined> {
+    const machines = this.core.options.machines;
+    const key = machines?.accountOf(machine, taskId);
+    const accountId = key ? parseAccountKey(key)?.accountId : undefined;
+    if (!machines || !accountId || !model) return undefined;
+    const signIns = await machines.signInsOf(machine).catch(() => null);
+    return keepsThere(signIns, accountId, parseOfferingKey(model)) ? accountId : undefined;
   }
 
   /** Candidate credentials may replace a connection only between matching turns. */

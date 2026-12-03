@@ -1,7 +1,15 @@
 import type { AccountView } from "@shared/accounts";
+import { bandOf, SPEND_BANDS } from "@shared/quotaSignals";
 import type { ComputerSignIns } from "@shared/signIns";
 import { describe, expect, it } from "vitest";
-import { computerBoardModels, computerPool, heldThere, servesOnComputer } from "./computerPool";
+import { effectiveFromProvider } from "../quota/catalog";
+import {
+  actualComputerPool,
+  computerBoardModels,
+  computerPool,
+  heldThere,
+  servesOnComputer,
+} from "./computerPool";
 import { route } from "./routingEngine";
 
 /**
@@ -140,6 +148,112 @@ describe("computerPool", () => {
     );
     expect(pool.accounts.get("openai-codex")).toBe("acct_codex_b");
     expect(pool.accounts.get("xai")).toBe("acct_grok_a");
+  });
+
+  // INF-8204, the captain's claude-moves answer: a computer that runs work ranks its Claude
+  // accounts as this Mac ranks its own, by the pin, then the allowance band of its own reading.
+  it("ranks a computer's Claude accounts by the pin, then the room each has there", () => {
+    const reading = (accountId: string, percentRemaining: number) => ({
+      provider: "claude",
+      label: "Claude",
+      accountId,
+      status: "ok" as const,
+      stale: false,
+      // A reset ahead in a known cycle gives the reading a spend priority, as a real one has.
+      windows: [
+        {
+          id: "five_hour",
+          label: "5h",
+          percentRemaining,
+          resetsAtMs: NOW + 3_600_000,
+          windowSeconds: 5 * 3600,
+        },
+      ],
+    });
+    const quota = {
+      generatedAt: new Date(NOW).toISOString(),
+      fetchedAt: NOW,
+      providers: [reading("acct_low", 5), reading("acct_room", 70)],
+    };
+    const models = [{ provider: "anthropic-claude", id: "claude-opus-5-5" }];
+    const there = (low: Partial<AccountView>) => ({
+      ...said(
+        [account("acct_low", "anthropic-claude", low), account("acct_room", "anthropic-claude")],
+        quota,
+      ),
+      served: [
+        { accountId: "acct_low", models },
+        { accountId: "acct_room", models },
+      ],
+    });
+    const unpinned = actualComputerPool("Mac mini", there({}), CATALOG, NOW);
+    expect(unpinned?.accounts.get("anthropic-claude")).toBe("acct_room");
+    expect(unpinned?.modelAccounts.get("anthropic-claude/claude-opus-5-5")).toBe("acct_room");
+    const pinned = actualComputerPool("Mac mini", there({ pinned: true }), CATALOG, NOW);
+    expect(pinned?.modelAccounts.get("anthropic-claude/claude-opus-5-5")).toBe("acct_low");
+  });
+
+  // The same rule across many computers: one to four Claude accounts, each read at any
+  // allowance or not read, with or without a pin. Fixed seed, so the run is deterministic.
+  it("binds the pinned account there, else never one in a worse allowance band than another", () => {
+    let seed = 8204;
+    const next = (n: number) => {
+      seed = (seed * 1103515245 + 12345) % 2 ** 31;
+      // The high bits: a power-of-two modulus leaves the low ones short cycles.
+      return Math.floor(seed / 2 ** 16) % n;
+    };
+    const models = [{ provider: "anthropic-claude", id: "claude-opus-5-5" }];
+    for (let round = 0; round < 500; round += 1) {
+      const count = 1 + next(4);
+      const pin = next(count + 1);
+      const ids = Array.from({ length: count }, (_, i) => `acct_${i}`);
+      const providers = ids.flatMap((accountId) => {
+        const percent = next(12);
+        if (percent === 11) return [];
+        return [
+          {
+            provider: "claude",
+            label: "Claude",
+            accountId,
+            status: "ok" as const,
+            stale: false,
+            windows: [
+              {
+                id: "five_hour",
+                label: "5h",
+                percentRemaining: percent * 10,
+                resetsAtMs: NOW + (1 + next(5)) * 3_600_000,
+                windowSeconds: 5 * 3600,
+              },
+            ],
+          },
+        ];
+      });
+      const signIns = {
+        ...said(
+          ids.map((id, i) => account(id, "anthropic-claude", { pinned: i === pin })),
+          { generatedAt: new Date(NOW).toISOString(), fetchedAt: NOW, providers },
+        ),
+        served: ids.map((accountId) => ({ accountId, models })),
+      };
+      const bound = actualComputerPool("Mac mini", signIns, CATALOG, NOW)?.modelAccounts.get(
+        "anthropic-claude/claude-opus-5-5",
+      );
+      if (pin < count) {
+        expect(bound).toBe(`acct_${pin}`);
+        continue;
+      }
+      const band = (id: string | undefined) =>
+        SPEND_BANDS.indexOf(
+          bandOf(
+            effectiveFromProvider(
+              providers.find((row) => row.accountId === id),
+              NOW,
+            ),
+          ),
+        );
+      for (const id of ids) expect(band(bound)).toBeLessThanOrEqual(band(id));
+    }
   });
 
   it("carries the allowance as that computer read it, and none it did not read", () => {

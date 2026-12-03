@@ -18,6 +18,7 @@ import {
   setOwnUseSavedResets,
   signOutCodexHome,
 } from "../codex/savedResets";
+import { contractChange, listsChange } from "../connection/contractChanges";
 import type { HostKeychain } from "../host";
 import type { AuthInteractionBridge } from "../pi/piAuth";
 import {
@@ -55,6 +56,9 @@ type Running = {
   >;
 };
 
+/** The home reads which login a Claude account uses (`claude-login-on-account-rows.md`). */
+const CLAUDE_LOGIN_ROWS = contractChange("claude-login-on-account-rows");
+
 export type SignInHostOptions = {
   accounts: ComputerAccounts;
   forges: HeldForges;
@@ -63,6 +67,8 @@ export type SignInHostOptions = {
   log: (line: string) => void;
   /** This computer's reach for using an account's saved Codex reset (`savedResetReach`). */
   savedResets?: SavedResetReach;
+  /** The contract changes its home listed (`HomeLinkState.homeChanges`); absent, none. */
+  homeChanges?: () => readonly string[] | null | undefined;
 };
 
 export class SignInHost {
@@ -90,9 +96,12 @@ export class SignInHost {
     const { accounts, forges } = this.options;
     return {
       providers: accounts.providers(),
-      // Which login a Claude account uses speaks of this computer's terminal
-      // (`AccountView.claudeLogin`); the home's row says whose sign-in it is.
-      accounts: (await accounts.vault.views()).map(({ claudeLogin: _here, ...view }) => view),
+      // Which login a Claude account uses (`AccountView.claudeLogin`) goes
+      // only to a home that reads it; that it is there at all tells the
+      // home this computer keeps each Claude account in a folder of its own.
+      accounts: listsChange(this.options.homeChanges?.(), CLAUDE_LOGIN_ROWS)
+        ? await accounts.vault.views()
+        : (await accounts.vault.views()).map(({ claudeLogin: _here, ...view }) => view),
       quota: accounts.allowance(),
       forges: forges.view(),
       // Always present, so a home can tell this computer from one too old to say.
@@ -549,6 +558,8 @@ export async function startSignIns(options: {
   codex?: Parameters<typeof savedResetReach>[2];
   accounts?: (options: ComputerAccountsOptions) => Promise<ComputerAccounts>;
   forges?: (options: ComputerForgesOptions) => HeldForges;
+  /** The contract changes its home listed (`SignInHostOptions.homeChanges`). */
+  homeChanges?: () => readonly string[] | null | undefined;
 }): Promise<HeldSignIns> {
   let host: SignInHost | undefined;
   const version = options.appVersion ?? "0.0.0";
@@ -576,6 +587,7 @@ export async function startSignIns(options: {
     tell: options.tell,
     log: options.log,
     savedResets: savedResetReach(accounts.vault, version, options.codex),
+    ...(options.homeChanges ? { homeChanges: options.homeChanges } : {}),
   });
   const held = host;
   // A cut-off a turn here met, or its end, is news to the home: a task it
