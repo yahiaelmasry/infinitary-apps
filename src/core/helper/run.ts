@@ -16,6 +16,7 @@ import { LOAD_ORDER } from "@shared/load";
 import { PLACEMENT_FACTS_ORDER } from "@shared/placement";
 import {
   DISK_ORDER,
+  FSEVENTSD_AUTO_OFF_ORDER,
   FSEVENTSD_RESTART_ORDER,
   RESOURCE_ORDER,
   type ResourceMemory,
@@ -77,8 +78,9 @@ import type { HostChildSpawner, HostKeychain } from "../host";
 import { hostEnv } from "../hostEnv";
 import type { MediaProbe, TypefaceProbe } from "../pi/cardImages";
 import type { DiskDiscovery } from "../placed/diskVolumes";
-import { fseventsdFixture, fseventsdSampler } from "../placed/fseventsdReading";
-import { requestFseventsdRestart } from "../placed/fseventsdRestart";
+import { readAutoRestart, withAutomatic } from "../placed/fseventsdAutoRestart";
+import { fseventsdFixture, fseventsdSampler, readFseventsd } from "../placed/fseventsdReading";
+import { requestAutoRestartOff, requestFseventsdRestart } from "../placed/fseventsdRestart";
 import { type LoadLine, workLoadLine } from "../placed/loadLine";
 import { answerPlacementFacts } from "../placed/placementFacts";
 import { readProcesses } from "../placed/processResources";
@@ -182,6 +184,13 @@ export type StartHelperOptions = {
    * as it is.
    */
   gitAskpass?: string;
+  /**
+   * The app's own automatic fseventsd restart program on a Mac, which turning
+   * the job on copies for root and every reading compares root's copy with.
+   * Without it the reading carries no automatic state, so the card treats the
+   * Mac as one built before the feature and offers no opt-in.
+   */
+  fseventsdHelper?: string;
   /**
    * This Mac's saved passwords, where Claude Code keeps its login: a Claude
    * sign-in looks there for the login already here, and its allowance is
@@ -485,7 +494,11 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
       ? fseventsdFixture(fileEventsFixture)
       : isolatedResources
         ? undefined
-        : fseventsdSampler(),
+        : fseventsdSampler(
+            withAutomatic(readFseventsd, async () =>
+              options.fseventsdHelper ? readAutoRestart(options.fseventsdHelper) : undefined,
+            ),
+          ),
     processes: readProcesses,
     disk: {
       discovery: options.diskDiscovery,
@@ -1148,12 +1161,26 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
       }
       if (channel === FSEVENTSD_RESTART_ORDER) {
         if (isolatedResources && !fileEventsFixture) return "failed";
-        const [expected] = resourceOrders[FSEVENTSD_RESTART_ORDER].request.parse(args);
-        return requestFseventsdRestart(expected, fileEventsFixture, fileEventsFixturePrompt);
+        const [expected, turnOn] = resourceOrders[FSEVENTSD_RESTART_ORDER].request.parse(args);
+        return requestFseventsdRestart(
+          expected,
+          fileEventsFixture,
+          fileEventsFixturePrompt,
+          turnOn?.automatic === true ? options.fseventsdHelper : undefined,
+        );
+      }
+      if (channel === FSEVENTSD_AUTO_OFF_ORDER) {
+        resourceOrders[FSEVENTSD_AUTO_OFF_ORDER].request.parse(args);
+        if ((isolatedResources && !fileEventsFixture) || !options.fseventsdHelper) return "failed";
+        return requestAutoRestartOff(
+          options.fseventsdHelper,
+          fileEventsFixture,
+          fileEventsFixturePrompt,
+        );
       }
       if (channel === RESOURCE_ORDER) {
-        const [receipt] = resourceOrders[RESOURCE_ORDER].request.parse(args);
-        return resources.read(receipt);
+        const [receipt, skip] = resourceOrders[RESOURCE_ORDER].request.parse(args);
+        return resources.read(receipt ?? undefined, skip);
       }
       if (isSignInOrderChannel(channel)) return (await signingIn()).host.answer(channel, args);
       if (isFileOrderChannel(channel)) return files.answer(channel, args);

@@ -16,8 +16,18 @@ export const BATCHED_PULL_REQUESTS_OFFER = "batched-pull-requests";
  */
 export const CLEANUP_LOOK_OFFER = "cleanup-look";
 
+/**
+ * The home reads no computer's file change service, and so raises no card or
+ * note about it, unless an enabled runbook offers the watch (docs/fseventsd.md).
+ */
+export const FSEVENTSD_WATCH_OFFER = "fseventsd-watch";
+
 /** Every choice a runbook may offer: the host's closed list. */
-export const RUNBOOK_OFFERS = [BATCHED_PULL_REQUESTS_OFFER, CLEANUP_LOOK_OFFER] as const;
+export const RUNBOOK_OFFERS = [
+  BATCHED_PULL_REQUESTS_OFFER,
+  CLEANUP_LOOK_OFFER,
+  FSEVENTSD_WATCH_OFFER,
+] as const;
 export type RunbookOffer = (typeof RUNBOOK_OFFERS)[number];
 
 /** Only closed facts already carried by a task may select prompt guidance. */

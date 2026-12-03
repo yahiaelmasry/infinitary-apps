@@ -77,6 +77,11 @@ plist_get() {
 # be on disk outside the archive and executable.
 [[ -x "$APP_DIR/Contents/Resources/git-askpass" ]] \
   || fail "the git helper (Contents/Resources/git-askpass) is missing or not executable"
+# The automatic fseventsd restart's job runs this program, and macOS names its
+# Login Items entry after the program's signature (docs/fseventsd.md).
+FSEVENTSD_HELPER="$APP_DIR/Contents/Resources/load-bin/infinitary-fseventsd-restart"
+[[ -x "$FSEVENTSD_HELPER" ]] \
+  || fail "the automatic fseventsd restart program (Contents/Resources/load-bin/infinitary-fseventsd-restart) is missing or not executable"
 # The app's own git (docs/forge.md): scripts/check-bundled-git.sh, the one
 # check the package smoke (verify.yml) runs on the dev bundle too.
 BUNDLED_GIT_VERSION="$("$SCRIPT_DIR/check-bundled-git.sh" "$APP_DIR")" || exit 1
@@ -182,6 +187,15 @@ check_signature() {
 check_signature "$APP_DIR"
 check_signature "$APP_DIR/Contents/MacOS/$EXPECTED_EXECUTABLE"
 check_signature "$APP_DIR/Contents/MacOS/$BACKGROUND_EXECUTABLE"
+check_signature "$FSEVENTSD_HELPER"
+# The requirement the app's reader holds root's copy to after an update
+# (src/core/placed/fseventsdAutoRestart.ts): a helper signed under another
+# identifier would read as off on every opted-in Mac.
+FSEVENTSD_REQUIREMENT="$(node --input-type=module -e \
+  "import('$SCRIPT_DIR/../src/shared/releaseRequirement.ts').then((m) => process.stdout.write(m.releaseRequirementFor('infinitary-fseventsd-restart')))")" \
+  || fail "could not read the automatic fseventsd restart program's requirement"
+codesign --verify --strict "-R=$FSEVENTSD_REQUIREMENT" "$FSEVENTSD_HELPER" 2>&1 \
+  || fail "$FSEVENTSD_HELPER does not meet the requirement the app's reader holds it to"
 while IFS= read -r -d '' helper; do
   check_signature "$helper"
 done < <(find "$APP_DIR/Contents/Frameworks" -maxdepth 1 -name "*.app" -print0)

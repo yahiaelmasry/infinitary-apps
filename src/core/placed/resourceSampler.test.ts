@@ -171,3 +171,46 @@ describe("accepted CPU refresh windows", () => {
     expect(pauses).toEqual([69, 1]);
   });
 });
+
+/**
+ * The captain's ruling on the automatic file change service restart: while the
+ * Computer cleanup runbook is off, a computer does not check fseventsd at all.
+ */
+describe("a read that skips the file change service", () => {
+  it("neither probes it nor reports the last reading", async () => {
+    let clock = 0;
+    let probes = 0;
+    const daemon = {
+      pid: 4487,
+      started: Date.parse("2026-11-23T20:00:00Z"),
+      footprintBytes: 75 * 1024 ** 3,
+      compressedBytes: 63 * 1024 ** 3,
+      cpuPercent: 51,
+    };
+    const sampler = new ResourceSampler({
+      memory: () => ({ totalBytes: 8 * 1024 ** 3, freeBytes: 3 * 1024 ** 3 }),
+      fseventsd: async () => {
+        probes++;
+        return daemon;
+      },
+      cpus: () => [
+        {
+          model: "Recorded CPU",
+          speed: 0,
+          times: { user: clock, nice: 0, sys: clock, idle: clock, irq: 0 },
+        },
+      ],
+      now: () => clock,
+      wait: async (ms) => {
+        clock += ms;
+      },
+    });
+    expect(await sampler.read()).toMatchObject({ status: "sampled", fseventsd: daemon });
+    expect(probes).toBe(1);
+    clock += 10_000;
+    const skipped = await sampler.read(undefined, { fseventsd: false });
+    expect(skipped).toMatchObject({ status: "sampled" });
+    expect(skipped).not.toHaveProperty("fseventsd");
+    expect(probes).toBe(1);
+  });
+});

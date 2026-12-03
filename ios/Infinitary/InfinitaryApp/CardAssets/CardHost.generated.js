@@ -50682,6 +50682,316 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Approve the restart in the macOS prompt on this Mac.`;
   }
+  function fseventsdAutoAfter(input2) {
+    const after = input2.after;
+    const before = input2.before;
+    switch (currentLanguage()) {
+      case "ar":
+        return `كانت الخدمة تستخدم ${before}، لذا أعاد هذا الـ Mac تشغيلها تلقائيًا بعد حفظ عينة تشخيصية. تستخدم النسخة الجديدة ${after}. سيعيد Infinitary فتح جلسات Claude Code المتأثرة في دورها التالي.`;
+      case "de":
+        return `Der Dienst belegte ${before}, daher hat dieser Mac ihn nach dem Sichern einer Diagnoseprobe selbst neu gestartet. Die neue Instanz belegt ${after}. Infinitary öffnet die betroffenen Claude-Code-Sitzungen bei der nächsten Anfrage erneut.`;
+      case "es":
+        return `El servicio ocupaba ${before}, así que este Mac lo reinició por sí solo después de guardar una muestra de diagnóstico. La nueva copia usa ${after}. Infinitary volverá a abrir sus sesiones de Claude Code afectadas en su próximo turno.`;
+      case "fr":
+        return `Le service utilisait ${before} : ce Mac l’a donc redémarré de lui-même après avoir enregistré un échantillon de diagnostic. La nouvelle instance utilise ${after}. Infinitary rouvrira les sessions Claude Code concernées à leur prochain tour.`;
+      case "ja":
+        return `サービスが ${before} を使用していたため、この Mac が診断サンプルを保存してから自動で再起動しました。新しいプロセスの使用量は ${after} です。Infinitary は影響を受けた Claude Code セッションを次のターンで開き直します。`;
+      case "ko":
+        return `서비스가 ${before}를 쓰고 있어서 이 Mac이 진단 샘플을 저장한 뒤 스스로 재시작했어요. 새 프로세스는 ${after}를 써요. Infinitary는 영향받은 Claude Code 세션을 다음 턴에 다시 열어요.`;
+      case "pt-BR":
+        return `O serviço ocupava ${before}, então este Mac o reiniciou sozinho depois de salvar uma amostra de diagnóstico. A nova cópia usa ${after}. O Infinitary reabrirá as sessões afetadas do Claude Code no próximo turno.`;
+      case "zh-Hans":
+        return `该服务占用了 ${before}，所以这台 Mac 在保存诊断样本后自动将其重新启动。新的进程占用 ${after}。Infinitary 会在下一个回合重新打开受影响的 Claude Code 会话。`;
+      case "zh-Hant":
+        return `這項服務佔用了 ${before}，所以這台 Mac 在儲存診斷樣本後自動將它重新啟動。新的程序佔用 ${after}。Infinitary 會在下一回合重新開啟受影響的 Claude Code 工作階段。`;
+      case "en-XA":
+        return `[Ţĥé šéŕṽîçé ĥéļð ${before}, šö ţĥîš Ṁáç ŕéšţáŕţéð îţ öñ îţš öŵñ áƒţéŕ šáṽîñĝ á ðîáĝñöšţîç šáɱþļé. Ţĥé ƒŕéšĥ çöþý ûšéš ${after}. Îñƒîñîţáŕý ŵîļļ ŕéöþéñ îţš áƒƒéçţéð Çļáûðé Çöðé šéššîöñš áţ ţĥéîŕ ñéẋţ ţûŕñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The service held ‬${before}‮, so this Mac restarted it on its own after saving a diagnostic sample. The fresh copy uses ‬${after}‮. Infinitary will reopen its affected Claude Code sessions at their next turn.‬`;
+    }
+    return `The service held ${before}, so this Mac restarted it on its own after saving a diagnostic sample. The fresh copy uses ${after}. Infinitary will reopen its affected Claude Code sessions at their next turn.`;
+  }
+  function fseventsdAutoBefore(input2) {
+    const before = input2.before;
+    switch (currentLanguage()) {
+      case "ar":
+        return `كانت الخدمة تستخدم ${before}، لذا أعاد هذا الـ Mac تشغيلها تلقائيًا بعد حفظ عينة تشخيصية. سيعيد Infinitary فتح جلسات Claude Code المتأثرة في دورها التالي.`;
+      case "de":
+        return `Der Dienst belegte ${before}, daher hat dieser Mac ihn nach dem Sichern einer Diagnoseprobe selbst neu gestartet. Infinitary öffnet die betroffenen Claude-Code-Sitzungen bei der nächsten Anfrage erneut.`;
+      case "es":
+        return `El servicio ocupaba ${before}, así que este Mac lo reinició por sí solo después de guardar una muestra de diagnóstico. Infinitary volverá a abrir sus sesiones de Claude Code afectadas en su próximo turno.`;
+      case "fr":
+        return `Le service utilisait ${before} : ce Mac l’a donc redémarré de lui-même après avoir enregistré un échantillon de diagnostic. Infinitary rouvrira les sessions Claude Code concernées à leur prochain tour.`;
+      case "ja":
+        return `サービスが ${before} を使用していたため、この Mac が診断サンプルを保存してから自動で再起動しました。Infinitary は影響を受けた Claude Code セッションを次のターンで開き直します。`;
+      case "ko":
+        return `서비스가 ${before}를 쓰고 있어서 이 Mac이 진단 샘플을 저장한 뒤 스스로 재시작했어요. Infinitary는 영향받은 Claude Code 세션을 다음 턴에 다시 열어요.`;
+      case "pt-BR":
+        return `O serviço ocupava ${before}, então este Mac o reiniciou sozinho depois de salvar uma amostra de diagnóstico. O Infinitary reabrirá as sessões afetadas do Claude Code no próximo turno.`;
+      case "zh-Hans":
+        return `该服务占用了 ${before}，所以这台 Mac 在保存诊断样本后自动将其重新启动。Infinitary 会在下一个回合重新打开受影响的 Claude Code 会话。`;
+      case "zh-Hant":
+        return `這項服務佔用了 ${before}，所以這台 Mac 在儲存診斷樣本後自動將它重新啟動。Infinitary 會在下一回合重新開啟受影響的 Claude Code 工作階段。`;
+      case "en-XA":
+        return `[Ţĥé šéŕṽîçé ĥéļð ${before}, šö ţĥîš Ṁáç ŕéšţáŕţéð îţ öñ îţš öŵñ áƒţéŕ šáṽîñĝ á ðîáĝñöšţîç šáɱþļé. Îñƒîñîţáŕý ŵîļļ ŕéöþéñ îţš áƒƒéçţéð Çļáûðé Çöðé šéššîöñš áţ ţĥéîŕ ñéẋţ ţûŕñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The service held ‬${before}‮, so this Mac restarted it on its own after saving a diagnostic sample. Infinitary will reopen its affected Claude Code sessions at their next turn.‬`;
+    }
+    return `The service held ${before}, so this Mac restarted it on its own after saving a diagnostic sample. Infinitary will reopen its affected Claude Code sessions at their next turn.`;
+  }
+  function fseventsdAutoRecovered(input2) {
+    const computer = input2.computer;
+    const size = input2.size;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تم تحرير ${size} تلقائيًا على ${computer}`;
+      case "de":
+        return `${size} automatisch freigegeben auf ${computer}`;
+      case "es":
+        return `${size} recuperados automáticamente en ${computer}`;
+      case "fr":
+        return `${size} récupérés automatiquement sur ${computer}`;
+      case "ja":
+        return `${computer} で ${size} を自動で回収しました`;
+      case "ko":
+        return `${computer}에서 ${size} 자동 반환`;
+      case "pt-BR":
+        return `${size} recuperados automaticamente em ${computer}`;
+      case "zh-Hans":
+        return `${computer} 自动释放了 ${size}`;
+      case "zh-Hant":
+        return `${computer} 自動釋放了 ${size}`;
+      case "en-XA":
+        return `[${size} ŕéçļáîɱéð áûţöɱáţîçáļļý öñ ${computer} ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${size}‮ reclaimed automatically on ‬${computer}`;
+    }
+    return `${size} reclaimed automatically on ${computer}`;
+  }
+  function fseventsdAutoReplaced(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أُعيد تشغيل خدمة تغييرات الملفات تلقائيًا على ${computer}`;
+      case "de":
+        return `Der Dateiänderungsdienst wurde auf ${computer} automatisch neu gestartet`;
+      case "es":
+        return `El servicio de cambios de archivos se reinició automáticamente en ${computer}`;
+      case "fr":
+        return `Le service de suivi des fichiers a redémarré automatiquement sur ${computer}`;
+      case "ja":
+        return `${computer} のファイル変更サービスが自動で再起動しました`;
+      case "ko":
+        return `${computer}의 파일 변경 서비스가 자동으로 재시작됐어요`;
+      case "pt-BR":
+        return `O serviço de alterações de arquivos reiniciou automaticamente em ${computer}`;
+      case "zh-Hans":
+        return `${computer} 的文件变更服务已自动重新启动`;
+      case "zh-Hant":
+        return `${computer} 的檔案變更服務已自動重新啟動`;
+      case "en-XA":
+        return `[Ţĥé ƒîļé çĥáñĝé šéŕṽîçé ŕéšţáŕţéð áûţöɱáţîçáļļý öñ ${computer} ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The file change service restarted automatically on ‬${computer}`;
+    }
+    return `The file change service restarted automatically on ${computer}`;
+  }
+  function fseventsdAutomaticHeading() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إبقاؤها تحت السيطرة من الآن`;
+      case "de":
+        return `Ab jetzt im Blick behalten`;
+      case "es":
+        return `Mantenerlo bajo control a partir de ahora`;
+      case "fr":
+        return `Le garder sous contrôle désormais`;
+      case "ja":
+        return `これからは自動で見守る`;
+      case "ko":
+        return `앞으로는 자동으로 관리하기`;
+      case "pt-BR":
+        return `Manter sob controle daqui em diante`;
+      case "zh-Hans":
+        return `从现在起自动看管`;
+      case "zh-Hant":
+        return `從現在起自動看管`;
+      case "en-XA":
+        return `[Ķééþ îţ îñ çĥéçķ ƒŕöɱ ñöŵ öñ ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Keep it in check from now on‬`;
+    }
+    return `Keep it in check from now on`;
+  }
+  function fseventsdAutomaticNotOn(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم تُفعَّل إعادة التشغيل التلقائي على ${computer}. سيظهر خيار «إعادة التشغيل وإبقاؤها تحت السيطرة» مرة أخرى عندما تكبر الخدمة في المرة القادمة.`;
+      case "de":
+        return `Der automatische Neustart wurde auf ${computer} nicht eingeschaltet. „Neu starten und im Blick behalten“ erscheint wieder, wenn der Dienst das nächste Mal wächst.`;
+      case "es":
+        return `El reinicio automático no se activó en ${computer}. «Reiniciar y mantener bajo control» volverá a aparecer la próxima vez que el servicio crezca.`;
+      case "fr":
+        return `Le redémarrage automatique ne s’est pas activé sur ${computer}. « Redémarrer et garder sous contrôle » reviendra la prochaine fois que le service grossira.`;
+      case "ja":
+        return `${computer} では自動再起動がオンになりませんでした。次にサービスが大きくなったときに「再起動して自動で見守る」がもう一度表示されます。`;
+      case "ko":
+        return `${computer}에서 자동 재시작이 켜지지 않았습니다. 다음에 서비스가 커지면 ‘재시작하고 자동으로 관리’가 다시 나타납니다.`;
+      case "pt-BR":
+        return `A reinicialização automática não foi ativada em ${computer}. “Reiniciar e manter sob controle” volta a aparecer na próxima vez que o serviço crescer.`;
+      case "zh-Hans":
+        return `${computer} 上的自动重启没有开启。下次服务变大时，“重新启动并自动看管”会再次出现。`;
+      case "zh-Hant":
+        return `${computer} 上的自動重新啟動沒有開啟。下次服務變大時，「重新啟動並自動看管」會再次出現。`;
+      case "en-XA":
+        return `[Åûţöɱáţîç ŕéšţáŕţ ðîð ñöţ ţûŕñ öñ ƒöŕ ${computer}. Ŕéšţáŕţ áñð ķééþ îţ îñ çĥéçķ çöɱéš ƀáçķ ţĥé ñéẋţ ţîɱé ţĥé šéŕṽîçé ĝŕöŵš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Automatic restart did not turn on for ‬${computer}‮. Restart and keep it in check comes back the next time the service grows.‬`;
+    }
+    return `Automatic restart did not turn on for ${computer}. Restart and keep it in check comes back the next time the service grows.`;
+  }
+  function fseventsdAutomaticOff(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لإيقاف إعادة التشغيل التلقائي، شغّل هذا السطر في الطرفية على ${computer}. سيطلب كلمة سر المسؤول.`;
+      case "de":
+        return `Um den automatischen Neustart auszuschalten, führe diese Zeile im Terminal auf ${computer} aus. Sie fragt nach dem Administratorpasswort.`;
+      case "es":
+        return `Para desactivar el reinicio automático, ejecuta esta línea en Terminal en ${computer}. Pide la contraseña de administrador.`;
+      case "fr":
+        return `Pour désactiver le redémarrage automatique, exécutez cette ligne dans Terminal sur ${computer}. Elle demande le mot de passe administrateur.`;
+      case "ja":
+        return `自動再起動をオフにするには、${computer} のターミナルでこの行を実行してください。管理者パスワードを求められます。`;
+      case "ko":
+        return `자동 재시작을 끄려면 ${computer}의 터미널에서 이 줄을 실행하세요. 관리자 암호를 물어봐요.`;
+      case "pt-BR":
+        return `Para desativar o reinício automático, execute esta linha no Terminal em ${computer}. Ela pede a senha de administrador.`;
+      case "zh-Hans":
+        return `要关闭自动重新启动，请在 ${computer} 的终端中运行这一行。它会要求输入管理员密码。`;
+      case "zh-Hant":
+        return `若要關閉自動重新啟動，請在 ${computer} 的終端機中執行這一行。它會要求輸入管理者密碼。`;
+      case "en-XA":
+        return `[Ţö ţûŕñ áûţöɱáţîç ŕéšţáŕţ öƒƒ, ŕûñ ţĥîš ļîñé îñ Ţéŕɱîñáļ öñ ${computer}. Îţ ášķš ƒöŕ ţĥé áðɱîñîšţŕáţöŕ þáššŵöŕð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮To turn automatic restart off, run this line in Terminal on ‬${computer}‮. It asks for the administrator password.‬`;
+    }
+    return `To turn automatic restart off, run this line in Terminal on ${computer}. It asks for the administrator password.`;
+  }
+  function fseventsdAutomaticOffTitle() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إيقاف إعادة التشغيل التلقائي`;
+      case "de":
+        return `Automatischen Neustart ausschalten`;
+      case "es":
+        return `Desactivar el reinicio automático`;
+      case "fr":
+        return `Désactiver le redémarrage automatique`;
+      case "ja":
+        return `自動再起動をオフにする`;
+      case "ko":
+        return `자동 재시작 끄기`;
+      case "pt-BR":
+        return `Desativar o reinício automático`;
+      case "zh-Hans":
+        return `关闭自动重新启动`;
+      case "zh-Hant":
+        return `關閉自動重新啟動`;
+      case "en-XA":
+        return `[Ţûŕñ áûţöɱáţîç ŕéšţáŕţ öƒƒ ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Turn automatic restart off‬`;
+    }
+    return `Turn automatic restart off`;
+  }
+  function fseventsdAutomaticOffer(input2) {
+    const computer = input2.computer;
+    const size = input2.size;
+    switch (currentLanguage()) {
+      case "ar":
+        return `مع «إعادة التشغيل وإبقاؤها تحت السيطرة»، يفحص ${computer} الخدمة كل 5 دقائق ويعيد تشغيلها كلما تجاوزت ${size}، مرة واحدة في اليوم على الأكثر، بعد حفظ عينة أولًا. توافق مرة واحدة في نافذة macOS نفسها، وسأخبرك في كل مرة يحدث ذلك.`;
+      case "de":
+        return `Mit „Neu starten und im Blick behalten“ prüft ${computer} den Dienst alle 5 Minuten und startet ihn neu, sobald er ${size} überschreitet, höchstens einmal am Tag und nach dem Sichern einer Probe. Du bestätigst das einmal im selben macOS-Dialog, und ich sage dir jedes Mal Bescheid.`;
+      case "es":
+        return `Con «Reiniciar y mantener bajo control», ${computer} revisa el servicio cada 5 minutos y lo reinicia cuando supera ${size}, como máximo una vez al día y guardando antes una muestra. Lo apruebas una sola vez, en el mismo aviso de macOS, y te avisaré cada vez que ocurra.`;
+      case "fr":
+        return `Avec « Redémarrer et garder sous contrôle », ${computer} vérifie le service toutes les 5 minutes et le redémarre dès qu’il dépasse ${size}, au plus une fois par jour, après avoir enregistré un échantillon. Vous l’approuvez une seule fois, dans la même invite macOS, et je vous préviens à chaque fois.`;
+      case "ja":
+        return `「再起動して自動で見守る」を選ぶと、${computer} が 5 分ごとにサービスを確認し、${size} を超えたら先にサンプルを保存してから再起動します（1 日に 1 回まで）。承認は同じ macOS の確認画面で 1 回だけで、再起動するたびにお知らせします。`;
+      case "ko":
+        return `‘재시작하고 자동으로 관리’를 고르면 ${computer}가 5분마다 서비스를 확인하고 ${size}를 넘으면 먼저 샘플을 저장한 뒤 재시작해요. 하루에 한 번까지만 해요. 같은 macOS 창에서 한 번만 승인하면 되고, 재시작할 때마다 알려 드려요.`;
+      case "pt-BR":
+        return `Com “Reiniciar e manter sob controle”, ${computer} verifica o serviço a cada 5 minutos e o reinicia sempre que passar de ${size}, no máximo uma vez por dia, salvando uma amostra antes. Você aprova uma única vez, no mesmo aviso do macOS, e eu aviso você toda vez que acontecer.`;
+      case "zh-Hans":
+        return `选择“重新启动并自动看管”后，${computer} 每 5 分钟检查一次该服务，一旦超过 ${size} 就先保存样本再重新启动，每天最多一次。你只需在同一个 macOS 提示中批准一次，每次重新启动我都会告诉你。`;
+      case "zh-Hant":
+        return `選擇「重新啟動並自動看管」後，${computer} 每 5 分鐘檢查一次這項服務，一旦超過 ${size} 就先儲存樣本再重新啟動，每天最多一次。你只需在同一個 macOS 提示中核准一次，每次重新啟動我都會告訴你。`;
+      case "en-XA":
+        return `[Ŵîţĥ Ŕéšţáŕţ áñð ķééþ îţ îñ çĥéçķ, ${computer} ļööķš áţ ţĥé šéŕṽîçé éṽéŕý 5 ɱîñûţéš áñð ŕéšţáŕţš îţ ŵĥéñéṽéŕ îţ þáššéš ${size}, áţ ɱöšţ öñçé á ðáý, šáṽîñĝ á šáɱþļé ƒîŕšţ. Ýöû áþþŕöṽé îţ öñçé, îñ ţĥé šáɱé ɱáçÖŠ þŕöɱþţ, áñð Î’ļļ ţéļļ ýöû éáçĥ ţîɱé îţ ĥáþþéñš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮With Restart and keep it in check, ‬${computer}‮ looks at the service every 5 minutes and restarts it whenever it passes ‬${size}‮, at most once a day, saving a sample first. You approve it once, in the same macOS prompt, and I’ll tell you each time it happens.‬`;
+    }
+    return `With Restart and keep it in check, ${computer} looks at the service every 5 minutes and restarts it whenever it passes ${size}, at most once a day, saving a sample first. You approve it once, in the same macOS prompt, and I’ll tell you each time it happens.`;
+  }
+  function fseventsdAutomaticOn(input2) {
+    const computer = input2.computer;
+    const size = input2.size;
+    switch (currentLanguage()) {
+      case "ar":
+        return `إعادة التشغيل التلقائي مفعّلة على ${computer}: عند تجاوز ${size} يعيد تشغيل الخدمة تلقائيًا، مرة واحدة في اليوم على الأكثر.`;
+      case "de":
+        return `Der automatische Neustart ist auf ${computer} eingeschaltet: Über ${size} startet er den Dienst selbst neu, höchstens einmal am Tag.`;
+      case "es":
+        return `El reinicio automático está activado en ${computer}: por encima de ${size}, reinicia el servicio por sí solo, como máximo una vez al día.`;
+      case "fr":
+        return `Le redémarrage automatique est activé sur ${computer} : au-delà de ${size}, il redémarre le service de lui-même, au plus une fois par jour.`;
+      case "ja":
+        return `${computer} では自動再起動がオンです。${size} を超えると、1 日に 1 回までサービスを自動で再起動します。`;
+      case "ko":
+        return `${computer}에서 자동 재시작이 켜져 있어요. ${size}를 넘으면 하루에 한 번까지 서비스를 스스로 재시작해요.`;
+      case "pt-BR":
+        return `O reinício automático está ativado em ${computer}: acima de ${size}, ele reinicia o serviço sozinho, no máximo uma vez por dia.`;
+      case "zh-Hans":
+        return `${computer} 已开启自动重新启动：超过 ${size} 时会自动重新启动该服务，每天最多一次。`;
+      case "zh-Hant":
+        return `${computer} 已開啟自動重新啟動：超過 ${size} 時會自動重新啟動這項服務，每天最多一次。`;
+      case "en-XA":
+        return `[Åûţöɱáţîç ŕéšţáŕţ îš öñ ƒöŕ ${computer}: þášţ ${size}, îţ ŕéšţáŕţš ţĥé šéŕṽîçé öñ îţš öŵñ, áţ ɱöšţ öñçé á ðáý. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Automatic restart is on for ‬${computer}‮: past ‬${size}‮, it restarts the service on its own, at most once a day.‬`;
+    }
+    return `Automatic restart is on for ${computer}: past ${size}, it restarts the service on its own, at most once a day.`;
+  }
+  function fseventsdAutomaticThere(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تظهر نافذة المسؤول على ${computer} فقط. اضغط «إعادة التشغيل وإبقاؤها تحت السيطرة» في Infinitary على ذلك الـ Mac.`;
+      case "de":
+        return `Der Administratordialog erscheint nur auf ${computer}. Wähle „Neu starten und im Blick behalten“ in Infinitary auf diesem Mac.`;
+      case "es":
+        return `El aviso de administrador solo aparece en ${computer}. Pulsa «Reiniciar y mantener bajo control» en Infinitary en ese Mac.`;
+      case "fr":
+        return `L’invite administrateur n’apparaît que sur ${computer}. Choisissez « Redémarrer et garder sous contrôle » dans Infinitary sur ce Mac.`;
+      case "ja":
+        return `管理者の確認画面は ${computer} にのみ表示されます。その Mac の Infinitary で「再起動して自動で見守る」を押してください。`;
+      case "ko":
+        return `관리자 창은 ${computer}에만 나타나요. 그 Mac의 Infinitary에서 ‘재시작하고 자동으로 관리’를 누르세요.`;
+      case "pt-BR":
+        return `O aviso de administrador só aparece em ${computer}. Escolha “Reiniciar e manter sob controle” no Infinitary nesse Mac.`;
+      case "zh-Hans":
+        return `管理员提示只会出现在 ${computer} 上。请在那台 Mac 的 Infinitary 中点按“重新启动并自动看管”。`;
+      case "zh-Hant":
+        return `管理者提示只會出現在 ${computer} 上。請在那台 Mac 的 Infinitary 中按下「重新啟動並自動看管」。`;
+      case "en-XA":
+        return `[Ţĥé áðɱîñîšţŕáţöŕ þŕöɱþţ öñļý áþþéáŕš öñ ${computer}. Þŕéšš Ŕéšţáŕţ áñð ķééþ îţ îñ çĥéçķ îñ Îñƒîñîţáŕý öñ ţĥáţ Ṁáç. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The administrator prompt only appears on ‬${computer}‮. Press Restart and keep it in check in Infinitary on that Mac.‬`;
+    }
+    return `The administrator prompt only appears on ${computer}. Press Restart and keep it in check in Infinitary on that Mac.`;
+  }
   function fseventsdCancelled() {
     switch (currentLanguage()) {
       case "ar":
@@ -50819,6 +51129,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `of memory is tied up in macOS’s file change service (fseventsd).`;
   }
+  function fseventsdKeepOn() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إبقاؤها مفعّلة`;
+      case "de":
+        return `Eingeschaltet lassen`;
+      case "es":
+        return `Mantenerlo activado`;
+      case "fr":
+        return `Le laisser activé`;
+      case "ja":
+        return `オンのままにする`;
+      case "ko":
+        return `켜 둔 채로 두기`;
+      case "pt-BR":
+        return `Manter ativada`;
+      case "zh-Hans":
+        return `保持开启`;
+      case "zh-Hant":
+        return `保持開啟`;
+      case "en-XA":
+        return `[Ķééþ îţ öñ ~~~~]`;
+      case "ar-XB":
+        return `‮Keep it on‬`;
+    }
+    return `Keep it on`;
+  }
   function fseventsdLater() {
     switch (currentLanguage()) {
       case "ar":
@@ -50845,6 +51182,115 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Not now‬`;
     }
     return `Not now`;
+  }
+  function fseventsdNotOff() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا تزال إعادة التشغيل التلقائي مفعّلة. حاول مرة أخرى، أو شغّل السطر أدناه في Terminal على ذلك الـ Mac.`;
+      case "de":
+        return `Der automatische Neustart ist noch eingeschaltet. Versuche es noch einmal oder führe die Zeile unten im Terminal auf diesem Mac aus.`;
+      case "es":
+        return `El reinicio automático sigue activado. Inténtalo de nuevo o ejecuta la línea de abajo en Terminal en ese Mac.`;
+      case "fr":
+        return `Le redémarrage automatique est toujours activé. Réessayez, ou lancez la ligne ci-dessous dans Terminal sur ce Mac.`;
+      case "ja":
+        return `自動再起動はまだオンです。もう一度試すか、その Mac のターミナルで下の行を実行してください。`;
+      case "ko":
+        return `자동 재시작이 아직 켜져 있어요. 다시 시도하거나 그 Mac의 터미널에서 아래 줄을 실행해 주세요.`;
+      case "pt-BR":
+        return `O reinício automático ainda está ativado. Tente de novo ou execute a linha abaixo no Terminal nesse Mac.`;
+      case "zh-Hans":
+        return `自动重新启动仍处于开启状态。请再试一次，或在那台 Mac 的终端中运行下面这行。`;
+      case "zh-Hant":
+        return `自動重新啟動仍為開啟。請再試一次，或在那台 Mac 的終端機中執行下面這行。`;
+      case "en-XA":
+        return `[Åûţöɱáţîç ŕéšţáŕţ îš šţîļļ öñ. Ţŕý áĝáîñ, öŕ ŕûñ ţĥé ļîñé ƀéļöŵ îñ Ţéŕɱîñáļ öñ ţĥáţ Ṁáç. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Automatic restart is still on. Try again, or run the line below in Terminal on that Mac.‬`;
+    }
+    return `Automatic restart is still on. Try again, or run the line below in Terminal on that Mac.`;
+  }
+  function fseventsdOffCancelled() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ألغيت النافذة، لذا لا تزال إعادة التشغيل التلقائي مفعّلة.`;
+      case "de":
+        return `Du hast den Dialog abgebrochen, deshalb ist der automatische Neustart noch eingeschaltet.`;
+      case "es":
+        return `Cancelaste el aviso, así que el reinicio automático sigue activado.`;
+      case "fr":
+        return `Vous avez annulé la fenêtre, donc le redémarrage automatique est toujours activé.`;
+      case "ja":
+        return `確認画面をキャンセルしたので、自動再起動はまだオンです。`;
+      case "ko":
+        return `확인 창을 취소해서 자동 재시작이 아직 켜져 있어요.`;
+      case "pt-BR":
+        return `Você cancelou o aviso, então o reinício automático ainda está ativado.`;
+      case "zh-Hans":
+        return `你取消了提示，所以自动重新启动仍处于开启状态。`;
+      case "zh-Hant":
+        return `你取消了提示，所以自動重新啟動仍為開啟。`;
+      case "en-XA":
+        return `[Ýöû çáñçéļļéð ţĥé þŕöɱþţ, šö áûţöɱáţîç ŕéšţáŕţ îš šţîļļ öñ. ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮You cancelled the prompt, so automatic restart is still on.‬`;
+    }
+    return `You cancelled the prompt, so automatic restart is still on.`;
+  }
+  function fseventsdOffChanged() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `عاد Computer cleanup إلى العمل، لذا ترك Infinitary إعادة التشغيل التلقائي كما كانت.`;
+      case "de":
+        return `Computer cleanup ist wieder an, deshalb hat Infinitary den automatischen Neustart gelassen, wie er war.`;
+      case "es":
+        return `Computer cleanup vuelve a estar activado, así que Infinitary dejó el reinicio automático como estaba.`;
+      case "fr":
+        return `Computer cleanup est de nouveau activé, donc Infinitary a laissé le redémarrage automatique tel quel.`;
+      case "ja":
+        return `Computer cleanup がまたオンになったので、Infinitary は自動再起動をそのままにしました。`;
+      case "ko":
+        return `Computer cleanup이 다시 켜져서 Infinitary가 자동 재시작을 그대로 두었어요.`;
+      case "pt-BR":
+        return `Computer cleanup está ativado de novo, então o Infinitary deixou o reinício automático como estava.`;
+      case "zh-Hans":
+        return `Computer cleanup 已重新开启，所以 Infinitary 保持自动重新启动不变。`;
+      case "zh-Hant":
+        return `Computer cleanup 已重新開啟，所以 Infinitary 保持自動重新啟動不變。`;
+      case "en-XA":
+        return `[Çöɱþûţéŕ çļéáñûþ îš öñ áĝáîñ, šö Îñƒîñîţáŕý ļéƒţ áûţöɱáţîç ŕéšţáŕţ áš îţ ŵáš. ~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Computer cleanup is on again, so Infinitary left automatic restart as it was.‬`;
+    }
+    return `Computer cleanup is on again, so Infinitary left automatic restart as it was.`;
+  }
+  function fseventsdOffThere(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تظهر نافذة المسؤول على ${computer} فقط. اضغط «إيقاف إعادة التشغيل التلقائي» في Infinitary على ذلك الـ Mac.`;
+      case "de":
+        return `Der Administratordialog erscheint nur auf ${computer}. Wähle „Automatischen Neustart ausschalten“ in Infinitary auf diesem Mac.`;
+      case "es":
+        return `El aviso de administrador solo aparece en ${computer}. Pulsa «Desactivar el reinicio automático» en Infinitary en ese Mac.`;
+      case "fr":
+        return `La fenêtre administrateur n’apparaît que sur ${computer}. Appuyez sur « Désactiver le redémarrage automatique » dans Infinitary sur ce Mac.`;
+      case "ja":
+        return `管理者の確認画面は ${computer} にのみ表示されます。その Mac の Infinitary で「自動再起動をオフにする」を押してください。`;
+      case "ko":
+        return `관리자 창은 ${computer}에만 나타나요. 그 Mac의 Infinitary에서 ‘자동 재시작 끄기’를 누르세요.`;
+      case "pt-BR":
+        return `O aviso de administrador só aparece em ${computer}. Escolha “Desativar o reinício automático” no Infinitary nesse Mac.`;
+      case "zh-Hans":
+        return `管理员提示只会出现在 ${computer} 上。请在那台 Mac 的 Infinitary 中按“关闭自动重新启动”。`;
+      case "zh-Hant":
+        return `管理者提示只會出現在 ${computer} 上。請在那台 Mac 的 Infinitary 中按「關閉自動重新啟動」。`;
+      case "en-XA":
+        return `[Ţĥé áðɱîñîšţŕáţöŕ þŕöɱþţ öñļý áþþéáŕš öñ ${computer}. Þŕéšš Ţûŕñ áûţöɱáţîç ŕéšţáŕţ öƒƒ îñ Îñƒîñîţáŕý öñ ţĥáţ Ṁáç. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The administrator prompt only appears on ‬${computer}‮. Press Turn automatic restart off in Infinitary on that Mac.‬`;
+    }
+    return `The administrator prompt only appears on ${computer}. Press Turn automatic restart off in Infinitary on that Mac.`;
   }
   function fseventsdOffer() {
     switch (currentLanguage()) {
@@ -51013,6 +51459,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Restart file change service`;
   }
+  function fseventsdRestartAutomatic() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إعادة التشغيل وإبقاؤها تحت السيطرة`;
+      case "de":
+        return `Neu starten und im Blick behalten`;
+      case "es":
+        return `Reiniciar y mantener bajo control`;
+      case "fr":
+        return `Redémarrer et garder sous contrôle`;
+      case "ja":
+        return `再起動して自動で見守る`;
+      case "ko":
+        return `재시작하고 자동으로 관리`;
+      case "pt-BR":
+        return `Reiniciar e manter sob controle`;
+      case "zh-Hans":
+        return `重新启动并自动看管`;
+      case "zh-Hant":
+        return `重新啟動並自動看管`;
+      case "en-XA":
+        return `[Ŕéšţáŕţ áñð ķééþ îţ îñ çĥéçķ ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Restart and keep it in check‬`;
+    }
+    return `Restart and keep it in check`;
+  }
   function fseventsdSizeGB(input2) {
     const size = input2.size;
     switch (currentLanguage()) {
@@ -51068,6 +51541,62 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${size}‮ MB‬`;
     }
     return `${size} MB`;
+  }
+  function fseventsdStillOn(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `Computer cleanup متوقف، لذا لم يعد Infinitary يراقب خدمة تتبّع تغييرات الملفات. لا يزال ${computer} يعيد تشغيلها من تلقاء نفسه حين تكبر، فأوقف ذلك أيضًا. سيطلب macOS كلمة مرور المسؤول على ذلك الـ Mac.`;
+      case "de":
+        return `Computer cleanup ist aus, deshalb beobachtet Infinitary den Dateiänderungsdienst nicht mehr. ${computer} startet ihn weiterhin selbst neu, wenn er wächst, also schalte das auch aus. macOS fragt auf diesem Mac nach dem Administratorpasswort.`;
+      case "es":
+        return `Computer cleanup está desactivado, así que Infinitary ya no vigila el servicio de cambios de archivos. ${computer} todavía lo reinicia por su cuenta cuando crece, así que desactiva eso también. macOS pide la contraseña de administrador en ese Mac.`;
+      case "fr":
+        return `Computer cleanup est désactivé, donc Infinitary ne surveille plus le service de suivi des fichiers. ${computer} le redémarre toujours de lui-même quand il grossit, alors désactivez cela aussi. macOS demande le mot de passe administrateur sur ce Mac.`;
+      case "ja":
+        return `Computer cleanup がオフなので、Infinitary はファイル変更サービスを見守らなくなりました。${computer} はサービスが大きくなると今も自動で再起動するので、こちらもオフにしてください。その Mac で macOS が管理者パスワードを求めます。`;
+      case "ko":
+        return `Computer cleanup이 꺼져 있어서 Infinitary가 더 이상 파일 변경 서비스를 지켜보지 않아요. ${computer}는 서비스가 커지면 아직도 스스로 재시작하니 이것도 꺼 주세요. 그 Mac에서 macOS가 관리자 암호를 물어봐요.`;
+      case "pt-BR":
+        return `Computer cleanup está desativado, então o Infinitary não acompanha mais o serviço de alterações de arquivos. ${computer} ainda o reinicia sozinho quando ele cresce, então desative isso também. O macOS pede a senha de administrador nesse Mac.`;
+      case "zh-Hans":
+        return `Computer cleanup 已关闭，因此 Infinitary 不再看管文件变更服务。${computer} 在服务变大时仍会自行重新启动它，所以也请把它关闭。macOS 会在那台 Mac 上要求输入管理员密码。`;
+      case "zh-Hant":
+        return `Computer cleanup 已關閉，因此 Infinitary 不再看管檔案變更服務。${computer} 在服務變大時仍會自行重新啟動它，所以也請把它關閉。macOS 會在那台 Mac 上要求輸入管理者密碼。`;
+      case "en-XA":
+        return `[Çöɱþûţéŕ çļéáñûþ îš öƒƒ, šö Îñƒîñîţáŕý ñö ļöñĝéŕ ŵáţçĥéš ţĥé ƒîļé çĥáñĝé šéŕṽîçé. ${computer} šţîļļ ŕéšţáŕţš îţ öñ îţš öŵñ ŵĥéñ îţ ĝŕöŵš, šö ţûŕñ ţĥáţ öƒƒ ţöö. ɱáçÖŠ ášķš ƒöŕ ţĥé áðɱîñîšţŕáţöŕ þáššŵöŕð öñ ţĥáţ Ṁáç. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Computer cleanup is off, so Infinitary no longer watches the file change service. ‬${computer}‮ still restarts it on its own when it grows, so turn that off too. macOS asks for the administrator password on that Mac.‬`;
+    }
+    return `Computer cleanup is off, so Infinitary no longer watches the file change service. ${computer} still restarts it on its own when it grows, so turn that off too. macOS asks for the administrator password on that Mac.`;
+  }
+  function fseventsdStillOnTitle(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا تزال إعادة التشغيل التلقائي مفعّلة على ${computer}`;
+      case "de":
+        return `Der automatische Neustart ist auf ${computer} noch eingeschaltet`;
+      case "es":
+        return `El reinicio automático sigue activado en ${computer}`;
+      case "fr":
+        return `Le redémarrage automatique est toujours activé sur ${computer}`;
+      case "ja":
+        return `${computer} の自動再起動はまだオンです`;
+      case "ko":
+        return `${computer}의 자동 재시작이 아직 켜져 있어요`;
+      case "pt-BR":
+        return `O reinício automático ainda está ativado em ${computer}`;
+      case "zh-Hans":
+        return `${computer} 的自动重新启动仍处于开启状态`;
+      case "zh-Hant":
+        return `${computer} 的自動重新啟動仍為開啟`;
+      case "en-XA":
+        return `[Åûţöɱáţîç ŕéšţáŕţ îš šţîļļ öñ ƒöŕ ${computer} ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Automatic restart is still on for ‬${computer}`;
+    }
+    return `Automatic restart is still on for ${computer}`;
   }
   function fseventsdSwap(input2) {
     const size = input2.size;
@@ -51179,6 +51708,89 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮I found a memory problem on ‬${computer}`;
     }
     return `I found a memory problem on ${computer}`;
+  }
+  function fseventsdTurnedOff(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يعد ${computer} يعيد تشغيل خدمة تتبّع تغييرات الملفات من تلقاء نفسه. فعّل Computer cleanup ليعود Infinitary إلى مراقبة الخدمة.`;
+      case "de":
+        return `${computer} startet den Dateiänderungsdienst nicht mehr selbst neu. Schalte Computer cleanup ein, damit Infinitary den Dienst wieder beobachtet.`;
+      case "es":
+        return `${computer} ya no reinicia el servicio de cambios de archivos por su cuenta. Activa Computer cleanup para que Infinitary vuelva a vigilar el servicio.`;
+      case "fr":
+        return `${computer} ne redémarre plus le service de suivi des fichiers de lui-même. Activez Computer cleanup pour qu’Infinitary surveille à nouveau le service.`;
+      case "ja":
+        return `${computer} はファイル変更サービスを自動で再起動しなくなりました。Infinitary にもう一度サービスを見守らせるには、Computer cleanup をオンにしてください。`;
+      case "ko":
+        return `${computer}는 더 이상 파일 변경 서비스를 스스로 재시작하지 않아요. Infinitary가 다시 서비스를 지켜보게 하려면 Computer cleanup을 켜 주세요.`;
+      case "pt-BR":
+        return `${computer} não reinicia mais o serviço de alterações de arquivos sozinho. Ative Computer cleanup para o Infinitary voltar a acompanhar o serviço.`;
+      case "zh-Hans":
+        return `${computer} 不再自行重新启动文件变更服务。若要让 Infinitary 重新看管这项服务，请开启 Computer cleanup。`;
+      case "zh-Hant":
+        return `${computer} 不再自行重新啟動檔案變更服務。若要讓 Infinitary 重新看管這項服務，請開啟 Computer cleanup。`;
+      case "en-XA":
+        return `[${computer} ñö ļöñĝéŕ ŕéšţáŕţš ţĥé ƒîļé çĥáñĝé šéŕṽîçé öñ îţš öŵñ. Ţûŕñ Çöɱþûţéŕ çļéáñûþ öñ ţö ĥáṽé Îñƒîñîţáŕý ŵáţçĥ ţĥé šéŕṽîçé áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${computer}‮ no longer restarts the file change service on its own. Turn Computer cleanup on to have Infinitary watch the service again.‬`;
+    }
+    return `${computer} no longer restarts the file change service on its own. Turn Computer cleanup on to have Infinitary watch the service again.`;
+  }
+  function fseventsdTurnedOffTitle(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `إعادة التشغيل التلقائي متوقفة على ${computer}`;
+      case "de":
+        return `Der automatische Neustart ist auf ${computer} ausgeschaltet`;
+      case "es":
+        return `El reinicio automático está desactivado en ${computer}`;
+      case "fr":
+        return `Le redémarrage automatique est désactivé sur ${computer}`;
+      case "ja":
+        return `${computer} の自動再起動はオフです`;
+      case "ko":
+        return `${computer}의 자동 재시작이 꺼졌어요`;
+      case "pt-BR":
+        return `O reinício automático está desativado em ${computer}`;
+      case "zh-Hans":
+        return `${computer} 的自动重新启动已关闭`;
+      case "zh-Hant":
+        return `${computer} 的自動重新啟動已關閉`;
+      case "en-XA":
+        return `[Åûţöɱáţîç ŕéšţáŕţ îš öƒƒ ƒöŕ ${computer} ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Automatic restart is off for ‬${computer}`;
+    }
+    return `Automatic restart is off for ${computer}`;
+  }
+  function fseventsdTurningOff() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `وافق على الإيقاف في نافذة macOS على هذا الـ Mac.`;
+      case "de":
+        return `Bestätige das Ausschalten im macOS-Dialog auf diesem Mac.`;
+      case "es":
+        return `Aprueba desactivarlo en el aviso de macOS de este Mac.`;
+      case "fr":
+        return `Approuvez la désactivation dans la fenêtre macOS de ce Mac.`;
+      case "ja":
+        return `この Mac に表示される macOS の確認画面でオフにすることを承認してください。`;
+      case "ko":
+        return `이 Mac에 뜬 macOS 확인 창에서 끄기를 승인해 주세요.`;
+      case "pt-BR":
+        return `Aprove a desativação no aviso do macOS neste Mac.`;
+      case "zh-Hans":
+        return `请在这台 Mac 上的 macOS 提示中批准关闭。`;
+      case "zh-Hant":
+        return `請在這台 Mac 上的 macOS 提示中批准關閉。`;
+      case "en-XA":
+        return `[Åþþŕöṽé ţûŕñîñĝ îţ öƒƒ îñ ţĥé ɱáçÖŠ þŕöɱþţ öñ ţĥîš Ṁáç. ~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Approve turning it off in the macOS prompt on this Mac.‬`;
+    }
+    return `Approve turning it off in the macOS prompt on this Mac.`;
   }
   function fseventsdUnconfirmed() {
     switch (currentLanguage()) {
@@ -108161,29 +108773,29 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function settingsRunbookComputerCleanupDescription() {
     switch (currentLanguage()) {
       case "ar":
-        return `نظرة للقراءة فقط بعد الإذن، وبطاقة لاختيار ما يُوقف أو يُحذف من البقايا.`;
+        return `نظرة للقراءة فقط بعد الإذن، وبطاقة لاختيار ما يُوقف أو يُحذف من البقايا، ومراقبة خدمة تغييرات الملفات على كل Mac.`;
       case "de":
-        return `Ein reiner Lese-Blick nach deiner Erlaubnis und eine Karte, um zu wählen, welche Reste gestoppt oder gelöscht werden.`;
+        return `Ein reiner Lese-Blick nach deiner Erlaubnis, eine Karte, um zu wählen, welche Reste gestoppt oder gelöscht werden, und die Beobachtung des Dateiänderungsdienstes auf jedem Mac.`;
       case "es":
-        return `Una revisión de solo lectura tras tu permiso, y una tarjeta para elegir qué restos detener o eliminar.`;
+        return `Una revisión de solo lectura tras tu permiso, una tarjeta para elegir qué restos detener o eliminar, y la vigilancia del servicio de cambios de archivos en cada Mac.`;
       case "fr":
-        return `Un examen en lecture seule après autorisation, et une carte pour choisir les restes à arrêter ou supprimer.`;
+        return `Un examen en lecture seule après autorisation, une carte pour choisir les restes à arrêter ou supprimer, et la surveillance du service de suivi des fichiers sur chaque Mac.`;
       case "ja":
-        return `許可を得てから読み取りだけで確認し、止めるか削除する残りものをカードで選びます。`;
+        return `許可を得てから読み取りだけで確認し、止めるか削除する残りものをカードで選び、各 Mac のファイル変更サービスを見守ります。`;
       case "ko":
-        return `허락을 받은 뒤 읽기만 하며 살펴보고, 멈추거나 삭제할 남은 것들을 카드로 골라요.`;
+        return `허락을 받은 뒤 읽기만 하며 살펴보고, 멈추거나 삭제할 남은 것들을 카드로 고르고, 각 Mac의 파일 변경 서비스를 지켜봐요.`;
       case "pt-BR":
-        return `Uma olhada somente leitura depois da permissão, e um cartão para escolher quais sobras parar ou excluir.`;
+        return `Uma olhada somente leitura depois da permissão, um cartão para escolher quais sobras parar ou excluir, e a vigilância do serviço de alterações de arquivos em cada Mac.`;
       case "zh-Hans":
-        return `获得许可后进行只读查看，并用一张卡片选择要停止或删除哪些残留。`;
+        return `获得许可后进行只读查看，用一张卡片选择要停止或删除哪些残留，并留意每台 Mac 的文件变更服务。`;
       case "zh-Hant":
-        return `獲得許可後進行唯讀查看，並用一張卡片選擇要停止或刪除哪些殘留。`;
+        return `獲得許可後進行唯讀查看，用一張卡片選擇要停止或刪除哪些殘留，並留意每台 Mac 的檔案變更服務。`;
       case "en-XA":
-        return `[Å ŕéáð-öñļý ļööķ áƒţéŕ þéŕɱîššîöñ, áñð á çáŕð ţö çĥööšé ŵĥîçĥ ļéƒţöṽéŕš ţö šţöþ öŕ ðéļéţé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Å ŕéáð-öñļý ļööķ áƒţéŕ þéŕɱîššîöñ, á çáŕð ţö çĥööšé ŵĥîçĥ ļéƒţöṽéŕš ţö šţöþ öŕ ðéļéţé, áñð ţĥé ŵáţçĥ öñ éáçĥ Ṁáç'š ƒîļé çĥáñĝé šéŕṽîçé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮A read-only look after permission, and a card to choose which leftovers to stop or delete.‬`;
+        return `‮A read-only look after permission, a card to choose which leftovers to stop or delete, and the watch on each Mac's file change service.‬`;
     }
-    return `A read-only look after permission, and a card to choose which leftovers to stop or delete.`;
+    return `A read-only look after permission, a card to choose which leftovers to stop or delete, and the watch on each Mac's file change service.`;
   }
   function settingsRunbookComputerCleanupName() {
     switch (currentLanguage()) {
@@ -138648,24 +139260,46 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     followOnXTail,
     fseventsdAfter,
     fseventsdAsking,
+    fseventsdAutoAfter,
+    fseventsdAutoBefore,
+    fseventsdAutoRecovered,
+    fseventsdAutoReplaced,
+    fseventsdAutomaticHeading,
+    fseventsdAutomaticNotOn,
+    fseventsdAutomaticOff,
+    fseventsdAutomaticOffTitle,
+    fseventsdAutomaticOffer,
+    fseventsdAutomaticOn,
+    fseventsdAutomaticThere,
     fseventsdCancelled,
     fseventsdChecking,
     fseventsdCompressed,
     fseventsdCpu,
     fseventsdHeld,
+    fseventsdKeepOn,
     fseventsdLater,
+    fseventsdNotOff,
+    fseventsdOffCancelled,
+    fseventsdOffChanged,
+    fseventsdOffThere,
     fseventsdOffer,
     fseventsdPressureLine,
     fseventsdReadingChanged,
     fseventsdRecovered,
     fseventsdReplaced,
     fseventsdRestart,
+    fseventsdRestartAutomatic,
     fseventsdSizeGB,
     fseventsdSizeMB,
+    fseventsdStillOn,
+    fseventsdStillOnTitle,
     fseventsdSwap,
     fseventsdTerminal,
     fseventsdTerminalTitle,
     fseventsdTitle,
+    fseventsdTurnedOff,
+    fseventsdTurnedOffTitle,
+    fseventsdTurningOff,
     fseventsdUnconfirmed,
     handoverQuit,
     handoverRunBothFolders,
@@ -143094,24 +143728,46 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "followOnXTail": [],
     "fseventsdAfter": ["after", "before"],
     "fseventsdAsking": [],
+    "fseventsdAutoAfter": ["after", "before"],
+    "fseventsdAutoBefore": ["before"],
+    "fseventsdAutoRecovered": ["computer", "size"],
+    "fseventsdAutoReplaced": ["computer"],
+    "fseventsdAutomaticHeading": [],
+    "fseventsdAutomaticNotOn": ["computer"],
+    "fseventsdAutomaticOff": ["computer"],
+    "fseventsdAutomaticOffTitle": [],
+    "fseventsdAutomaticOffer": ["computer", "size"],
+    "fseventsdAutomaticOn": ["computer", "size"],
+    "fseventsdAutomaticThere": ["computer"],
     "fseventsdCancelled": [],
     "fseventsdChecking": [],
     "fseventsdCompressed": ["size"],
     "fseventsdCpu": ["percent"],
     "fseventsdHeld": [],
+    "fseventsdKeepOn": [],
     "fseventsdLater": [],
+    "fseventsdNotOff": [],
+    "fseventsdOffCancelled": [],
+    "fseventsdOffChanged": [],
+    "fseventsdOffThere": ["computer"],
     "fseventsdOffer": [],
     "fseventsdPressureLine": ["heading", "size"],
     "fseventsdReadingChanged": [],
     "fseventsdRecovered": ["computer", "size"],
     "fseventsdReplaced": ["computer"],
     "fseventsdRestart": [],
+    "fseventsdRestartAutomatic": [],
     "fseventsdSizeGB": ["size"],
     "fseventsdSizeMB": ["size"],
+    "fseventsdStillOn": ["computer"],
+    "fseventsdStillOnTitle": ["computer"],
     "fseventsdSwap": ["size"],
     "fseventsdTerminal": ["computer"],
     "fseventsdTerminalTitle": [],
     "fseventsdTitle": ["computer"],
+    "fseventsdTurnedOff": ["computer"],
+    "fseventsdTurnedOffTitle": ["computer"],
+    "fseventsdTurningOff": [],
     "fseventsdUnconfirmed": [],
     "handoverQuit": [],
     "handoverRunBothFolders": ["from", "to"],
@@ -146199,8 +146855,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   };
   const deviceMakeSchema = _enum(["link", "command", "user-command"]);
   const FSEVENTSD_RESTART_OP = "restart-fseventsd";
+  const FSEVENTSD_AUTO_RESTART_OP = "restart-fseventsd-automatic";
+  const FSEVENTSD_AUTO_OFF_OP = "turn-off-fseventsd-automatic";
   const HOST_OPS = [
     FSEVENTSD_RESTART_OP,
+    FSEVENTSD_AUTO_RESTART_OP,
+    FSEVENTSD_AUTO_OFF_OP,
     "restore-account",
     "move-flagship",
     "retry-firstmate",
@@ -160129,18 +160789,31 @@ ${startersHtml()}`;
     /** Absent when macOS did not report a pressure level with this sample. */
     memoryPressure: macMemoryPressureSchema.optional()
   });
+  const pidSchema = number().int().min(2).max(2 ** 31 - 1);
+  const fseventsdAutomaticSchema = object({
+    on: boolean(),
+    last: object({
+      at: number().int().positive().max(864e13),
+      result: _enum(["restarted", "failed"]),
+      pid: pidSchema,
+      footprintBytes: bytes
+    }).optional()
+  });
   const fseventsdReadingSchema = object({
-    pid: number().int().min(2).max(2 ** 31 - 1),
+    pid: pidSchema,
     started: number().int().positive().max(864e13),
     footprintBytes: bytes,
     compressedBytes: bytes,
-    cpuPercent: number().nonnegative()
+    cpuPercent: number().nonnegative(),
+    automatic: fseventsdAutomaticSchema.optional()
   });
   const FSEVENTSD_RESTART_ORDER = "inf:computer:fseventsd-restart";
   union([
     object({ status: literal("requested"), footprintBytes: bytes }),
     _enum(["changed", "cancelled", "failed", "unknown"])
   ]);
+  const FSEVENTSD_AUTO_OFF_ORDER = "inf:computer:fseventsd-auto-off";
+  _enum(["off", "cancelled", "failed"]);
   const processShareSchema = object({
     processCount: number().int().nonnegative(),
     residentBytes: bytes,
@@ -160227,10 +160900,25 @@ ${startersHtml()}`;
       response: diskObservationSchema.nullable()
     },
     [FSEVENTSD_RESTART_ORDER]: {
-      request: tuple([fseventsdReadingSchema.pick({ pid: true, started: true })])
+      // The second item turns the automatic restart on in the same administrator prompt.
+      request: union([
+        tuple([fseventsdReadingSchema.pick({ pid: true, started: true })]),
+        tuple([
+          fseventsdReadingSchema.pick({ pid: true, started: true }),
+          object({ automatic: literal(true) })
+        ])
+      ])
+    },
+    [FSEVENTSD_AUTO_OFF_ORDER]: {
+      request: tuple([])
     },
     [RESOURCE_ORDER]: {
-      request: union([tuple([]), tuple([diskReceiptSchema])])
+      // The second item skips the file change service reading (`resource-read-without-fseventsd.md`).
+      request: union([
+        tuple([]),
+        tuple([diskReceiptSchema]),
+        tuple([diskReceiptSchema.nullable(), object({ fseventsd: literal(false) })])
+      ])
     }
   });
   function panelComputerResources(view) {

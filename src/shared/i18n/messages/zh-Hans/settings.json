@@ -1233,7 +1233,7 @@
   "settingsRunbookCareName": "把关级别",
   "settingsRunbookCasualProjectsDescription": "大副如何搭建用于娱乐或个人用途的小项目。",
   "settingsRunbookCasualProjectsName": "休闲项目",
-  "settingsRunbookComputerCleanupDescription": "获得许可后进行只读查看，并用一张卡片选择要停止或删除哪些残留。",
+  "settingsRunbookComputerCleanupDescription": "获得许可后进行只读查看，用一张卡片选择要停止或删除哪些残留，并留意每台 Mac 的文件变更服务。",
   "settingsRunbookComputerCleanupName": "电脑清理",
   "settingsRunbookDeliveryDescription": "船员如何判断检查、修复以及是否可以合并。",
   "settingsRunbookDeliveryName": "交付判断",

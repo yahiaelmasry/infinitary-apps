@@ -38,7 +38,12 @@ import { ComputerLoads } from "../placed/computerLoads";
 import { ComputerResourceFeed } from "../placed/computerResourceFeed";
 import { ComputerResources } from "../placed/computerResources";
 import type { DiskComputerSample } from "../placed/diskWarning";
-import { fseventsdFixture, fseventsdSampler } from "../placed/fseventsdReading";
+import {
+  fseventsdHelperPath,
+  readAutoRestart,
+  withAutomatic,
+} from "../placed/fseventsdAutoRestart";
+import { fseventsdFixture, fseventsdSampler, readFseventsd } from "../placed/fseventsdReading";
 import { LoadLine } from "../placed/loadLine";
 import type { PlacedSessions } from "../placed/placedSessions";
 import { readProcesses } from "../placed/processResources";
@@ -176,6 +181,8 @@ export async function startHomeDevices(options: {
     "userData" | "devicesDir" | "phoneDoorDir" | "crewmatesDir" | "worktreesDir"
   >;
   standIns: StandIns;
+  /** Whether an enabled runbook offers the file change service watch (`FSEVENTSD_WATCH_OFFER`). */
+  fseventsdWatched?: () => boolean;
   tasks: TaskService;
   emit: CoreEventSink;
   broadcastEvent: (event: FmEvent) => void;
@@ -209,7 +216,9 @@ export async function startHomeDevices(options: {
         ? fseventsdFixture(standIns.fseventsdFixture)
         : standIns.isolatedResources
           ? undefined
-          : fseventsdSampler(),
+          : fseventsdSampler(
+              withAutomatic(readFseventsd, () => readAutoRestart(fseventsdHelperPath(host.app))),
+            ),
       processes: readProcesses,
       disk: {
         discovery: host.diskDiscovery,
@@ -238,6 +247,7 @@ export async function startHomeDevices(options: {
       observed: (observation, processes, started, window, cpuWindow) =>
         loadLine.observe(observation, processes, started, window, cpuWindow),
     }),
+    fseventsd: options.fseventsdWatched,
   });
   const computerLoads = new ComputerLoads({
     local: loadLine,

@@ -227,6 +227,36 @@ export class SettingsStore {
     else this.set(key, incident);
   }
 
+  fseventsdAutoNoted(deviceId: string | null): number | undefined {
+    const value = this.get(`file-events:auto-noted:${deviceId ?? "home"}`);
+    return typeof value === "number" ? value : undefined;
+  }
+
+  setFseventsdAutoNoted(deviceId: string | null, at: number): void {
+    this.set(`file-events:auto-noted:${deviceId ?? "home"}`, at);
+  }
+
+  /** The computers whose last reading named their automatic restart on, by name. */
+  fseventsdOptedIn(): { computerId: string | null; name: string }[] {
+    const value = this.get("file-events:opted-in");
+    if (!Array.isArray(value)) return [];
+    return value.flatMap((entry) =>
+      entry &&
+      typeof entry === "object" &&
+      typeof entry.name === "string" &&
+      (entry.computerId === null || typeof entry.computerId === "string")
+        ? [{ computerId: entry.computerId as string | null, name: entry.name as string }]
+        : [],
+    );
+  }
+
+  setFseventsdOptedIn(computerId: string | null, name?: string): void {
+    const rest = this.fseventsdOptedIn().filter((entry) => entry.computerId !== computerId);
+    const next = name === undefined ? rest : [...rest, { computerId, name }];
+    if (next.length === 0) this.remove("file-events:opted-in");
+    else this.set("file-events:opted-in", next);
+  }
+
   getRoutingSettings(): RoutingSettings {
     return this.projected("routing", () => {
       const parsed = routingSettingsSchema.safeParse(this.get("routing"));

@@ -91,6 +91,44 @@ describe("file change service restart card", () => {
     expect(cards.at(-1)?.body).toContain("from 80 GB to 3.4 MB");
   });
 
+  // The captain's ruling: with Computer cleanup off, Infinitary does not watch the service at all.
+  it("withdraws its cards once the watch goes off, keeping a press until its prompt's deadline", async () => {
+    const withdrawn: string[] = [];
+    let watched = true;
+    let now = 0;
+    let answer: (result: "cancelled") => void = () => {};
+    const notices = new FseventsdCards({
+      raise: () => {},
+      chosen: () => undefined,
+      withdraw: (id) => withdrawn.push(id),
+      watched: () => watched,
+      now: () => now,
+      inFrontOf: () => true,
+      restart: () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    });
+    notices.observe({
+      computers: view(before).computers.flatMap((computer) => [
+        computer,
+        { ...computer, computerId: "home-mac" },
+      ]),
+    });
+    const work = `file-events:work-mac:${before.pid}:${before.started}`;
+    const pressed = `file-events:home-mac:${before.pid}:${before.started}`;
+    const press = notices.start(pressed);
+    watched = false;
+    expect(() => notices.check(work)).toThrow("did not request a restart");
+    notices.observe({ computers: [] });
+    expect(withdrawn).toEqual([work]);
+    now += 180_000;
+    notices.observe({ computers: [] });
+    expect(withdrawn).toEqual([work, pressed]);
+    answer("cancelled");
+    await press;
+  });
+
   it("leaves a dismissed incident closed when its resource reading disappears", () => {
     const titles: string[] = [];
     let choice: string | undefined;
@@ -247,5 +285,117 @@ describe("file change service restart card", () => {
     reopened.observe(view({ ...before, pid: after.pid, started: after.started }));
     expect(cards.at(-1)?.id).not.toBe(id);
     expect(cards.at(-1)?.actions.at(0)?.id).toBe("restart");
+  });
+
+  // INF-8106's plan, part fseventsd-auto-restart, and the captain's words on its card: "the ask
+  // for user to click is an opportunity to delight the user, and to ask for the opt-in as well".
+  describe("automatic restart", () => {
+    type Raised = Parameters<ConstructorParameters<typeof FseventsdCards>[0]["raise"]>[0];
+    const off = { ...before, automatic: { on: false } };
+    function cardsFor(inFront = true) {
+      const cards: Raised[] = [];
+      const withdrawn: string[] = [];
+      const requests: [string | null, boolean][] = [];
+      let noted: number | undefined;
+      const notices = new FseventsdCards({
+        raise: (card) => cards.push(card),
+        chosen: () => undefined,
+        withdraw: (id) => withdrawn.push(id),
+        inFrontOf: () => inFront,
+        clock: () => Date.parse("2026-12-02T10:00:00Z"),
+        autoNoted: () => noted,
+        keepAutoNoted: (_mac, at) => {
+          noted = at;
+        },
+        restart: async (computerId, _expected, automatic) => {
+          requests.push([computerId, automatic]);
+          return { status: "requested", footprintBytes: 75 * 1024 ** 3 };
+        },
+      });
+      return { cards, withdrawn, requests, notices };
+    }
+
+    it("offers to turn it on with the restart, in one request", async () => {
+      const { cards, requests, notices } = cardsFor();
+      notices.observe(view(off));
+      expect(cards[0]?.actions.map((action) => action.id)).toEqual([
+        "restart",
+        "restart-automatic",
+        "later",
+      ]);
+      expect(cards[0]?.body).toContain("Keep it in check from now on");
+      expect(cards[0]?.body).toContain("passes 2 GB, at most once a day");
+      await notices.start(cards[0]?.id, true);
+      expect(requests).toEqual([["work-mac", true]]);
+      notices.observe(view({ ...after, automatic: { on: true } }));
+      expect(cards.at(-1)?.title).toBe("75 GB reclaimed on Work Mac");
+      expect(cards.at(-1)?.body).toContain("Automatic restart is on for Work Mac");
+      expect(cards.at(-1)?.body).toContain("/usr/bin/sudo /bin/sh -c");
+    });
+
+    it("says so when the chosen automatic restart did not turn on", async () => {
+      const { cards, notices } = cardsFor();
+      notices.observe(view(off));
+      await notices.start(cards[0]?.id, true);
+      notices.observe(view({ ...after, automatic: { on: false } }));
+      expect(cards.at(-1)?.title).toBe("75 GB reclaimed on Work Mac");
+      expect(cards.at(-1)?.body).toContain("Automatic restart did not turn on for Work Mac");
+      expect(cards.at(-1)?.body).not.toContain("/usr/bin/sudo");
+    });
+
+    it("offers nothing new to a computer that cannot turn it on or already has it", () => {
+      const older = cardsFor();
+      older.notices.observe(view(before));
+      expect(older.cards[0]?.actions.map((action) => action.id)).toEqual(["restart", "later"]);
+      const on = cardsFor();
+      on.notices.observe(view({ ...before, automatic: { on: true } }));
+      expect(on.cards[0]?.actions.map((action) => action.id)).toEqual(["restart", "later"]);
+      expect(on.cards[0]?.body).toContain("Automatic restart is on for Work Mac");
+      expect(() => on.notices.check(on.cards[0]?.id, true)).toThrow("did not request a restart");
+    });
+
+    it("asks for the press on that Mac, where its prompt appears", async () => {
+      const { cards, requests, notices } = cardsFor(false);
+      notices.observe(view(off));
+      await expect(notices.start(cards[0]?.id, true)).rejects.toThrow(
+        "Press Restart and keep it in check in Infinitary on that Mac",
+      );
+      expect(requests).toEqual([]);
+    });
+
+    it("notes each automatic restart once, in place of the card it answered", () => {
+      const { cards, withdrawn, notices } = cardsFor();
+      notices.observe(view(off));
+      const restarted = {
+        at: Date.parse("2026-12-02T09:55:00Z"),
+        result: "restarted" as const,
+        pid: before.pid,
+        footprintBytes: 76 * 1024 ** 3,
+      };
+      const replaced = { ...after, automatic: { on: true, last: restarted } };
+      notices.observe(view(replaced));
+      notices.observe(view(replaced));
+      expect(withdrawn).toEqual([cards[0]?.id]);
+      expect(cards.slice(1)).toHaveLength(1);
+      expect(cards.at(-1)).toMatchObject({
+        id: `file-events-auto:work-mac:${restarted.at}`,
+        title: "76 GB reclaimed automatically on Work Mac",
+        actions: [],
+      });
+      expect(cards.at(-1)?.body).toContain("held 76 GB");
+      expect(cards.at(-1)?.body).toContain("uses 3.4 MB");
+    });
+
+    it("leaves a restart older than a day unannounced the first time it is read", () => {
+      const { cards, notices } = cardsFor();
+      const last = {
+        at: Date.parse("2026-11-30T09:55:00Z"),
+        result: "restarted" as const,
+        pid: 412,
+        footprintBytes: 3 * 1024 ** 3,
+      };
+      notices.observe(view({ ...after, automatic: { on: true, last } }));
+      expect(cards).toEqual([]);
+    });
   });
 });

@@ -1,0 +1,21 @@
+{
+  "entries": [
+    {
+      "id": "automatic-file-change-service-restart",
+      "kind": "feature",
+      "title": "Let a Mac keep its file change service in check",
+      "body": "While the Computer cleanup runbook is on, Infinitary watches each Mac's file change service, and its card offers Restart and keep it in check; with the runbook off, Infinitary does not check the service at all. With one administrator approval on that Mac, it restarts the service whenever it passes 2 GB, at most once a day, saving a diagnostic first, and Infinitary tells you each time. One Terminal line turns it off, and turning the runbook off offers to remove the restart from each Mac with one approval there.",
+      "area": "devices",
+      "picture": {
+        "dark": "automatic-file-change-service-restart-dark.webp",
+        "light": "automatic-file-change-service-restart-light.webp",
+        "alt": "The file change service card shows the footprint, explains automatic restart and offers Restart, Restart and keep it in check, and Not now."
+      },
+      "docsSite": ["runbooks"],
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

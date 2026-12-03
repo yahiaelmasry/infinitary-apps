@@ -1,5 +1,5 @@
 ---
-source: de4bb31121604974
+source: d1e52c25ad333357
 title: Leitfäden
 description: Die geschriebene Anleitung, der dein erster Offizier und deine Crew bei bestimmten Arten von Arbeit folgen – und wie du sie ein- oder ausschaltest, liest und eigene erstellst oder hinzufügst.
 ---
@@ -65,6 +65,8 @@ Sechs sind anfangs aus, bis du sie einschaltest: **Gebündelte Pull Requests**, 
   Er bringt eine Automatisierung mit, die du in Einstellungen → **Automatisierung** pausieren kannst; schaltest du den Leitfaden aus, verschwindet sie.
 - **Computer aufräumen**: ein Blick, der nur liest, nachdem du zugestimmt hast, und eine Karte, auf der du wählst, welche Überbleibsel gestoppt werden.
   Siehe [Worum du bitten kannst](/de/what-you-can-ask-for/#a-look-at-a-computer-under-strain).
+  Solange es an ist, beobachtet Infinitary auch den macOS-Dateiänderungsdienst auf jedem Mac und zeigt eine Karte, wenn er zu viel Speicher belegt, die **Neu starten und im Blick behalten** anbietet; solange es aus ist, prüft Infinitary diesen Dienst gar nicht.
+  Beim Ausschalten bietet eine Karte an, den automatischen Neustart von jedem Mac zu entfernen, auf dem er an ist.
 - **Geheimnisse übernehmen**: wie ein Crewmitglied Geheimnisse aus einem anderen Werkzeug in **Geheimnisse** übernimmt, ohne dass ein Agent einen Wert sieht.
   Ein Crewmitglied liest ihn nur bei einer solchen Übernahme.
   Siehe [Geheimnisse](/de/secrets/).

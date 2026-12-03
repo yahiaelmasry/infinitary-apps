@@ -1,14 +1,16 @@
 import { escapeHtml } from "@shared/cardBodyMarkup";
 import type { Card } from "@shared/cards";
-import { FSEVENTSD_RESTART_OP } from "@shared/hostOps";
+import { FSEVENTSD_AUTO_RESTART_OP, FSEVENTSD_RESTART_OP } from "@shared/hostOps";
 import { formatNumber } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import {
   type ComputerResourcesView,
+  FSEVENTSD_AUTO_RESTART_BYTES,
   FSEVENTSD_NOTICE_BYTES,
   type FseventsdReading,
   type FseventsdRestartResult,
 } from "@shared/resources";
+import { autoRestartOffLine } from "./fseventsdAutoRestart";
 import { fseventsdRestartCommand, sameFseventsd } from "./fseventsdRestart";
 
 type CardInput = Omit<Card, "author" | "priority" | "status" | "createdAt" | "replies">;
@@ -24,7 +26,12 @@ type Incident = {
   replacement?: FseventsdReading;
   restartFootprint?: number;
   deadline?: number;
+  /** The captain chose to turn the automatic restart on with this restart. */
+  automatic?: boolean;
 };
+
+/** A day: an automatic restart older than this when first seen is history, not news. */
+const AUTO_NOTE_WINDOW_MS = 86_400_000;
 
 function footprint(bytes: number): string {
   const options = { maximumFractionDigits: 1 };
@@ -47,9 +54,17 @@ export class FseventsdCards {
       restart: (
         computerId: ComputerId,
         expected: FseventsdReading,
+        automatic: boolean,
       ) => Promise<FseventsdRestartResult>;
       inFrontOf: (computerId: ComputerId) => boolean;
+      /** Whether an enabled runbook offers the watch (`FSEVENTSD_WATCH_OFFER`); absent watches. */
+      watched?: () => boolean;
       homeName?: string;
+      /** The last automatic restart already noted for a computer, by its log time. */
+      autoNoted?: (computerId: ComputerId) => number | undefined;
+      keepAutoNoted?: (computerId: ComputerId, at: number) => void;
+      /** Wall-clock milliseconds, which the automatic restart's log uses. */
+      clock?: () => number;
     },
   ) {}
 
@@ -72,12 +87,18 @@ export class FseventsdCards {
   }
 
   observe({ computers }: ComputerResourcesView): void {
+    if (this.options.watched?.() === false) {
+      this.unwatch();
+      return;
+    }
     const fresh = new Set<ComputerId>();
     for (const { computerId, label, reading } of computers) {
       if (reading.status !== "fresh") continue;
       const { fseventsd, memory } = reading.observation;
       if (!fseventsd) continue;
       fresh.add(computerId);
+      const name = computerId === null ? (this.options.homeName ?? m.placeThisComputer()) : label;
+      this.noteAutomatic(computerId, name, fseventsd);
       const old = this.incidents.get(computerId);
       if (old && !sameFseventsd(old.before, fseventsd)) {
         if (old.state === "asking") {
@@ -104,6 +125,7 @@ export class FseventsdCards {
           old.before.footprintBytes !== fseventsd.footprintBytes ||
           old.before.compressedBytes !== fseventsd.compressedBytes ||
           old.before.cpuPercent !== fseventsd.cpuPercent ||
+          old.before.automatic?.on !== fseventsd.automatic?.on ||
           old.swap !== swap;
         old.available = true;
         old.before = fseventsd;
@@ -119,7 +141,7 @@ export class FseventsdCards {
       const incident: Incident = {
         id,
         computerId,
-        name: computerId === null ? (this.options.homeName ?? m.placeThisComputer()) : label,
+        name,
         before: fseventsd,
         swap: memory.swapUsedBytes,
         state: pending === id ? "unknown" : "ready",
@@ -150,9 +172,38 @@ export class FseventsdCards {
     }
   }
 
+  /**
+   * With the watch off no reading arrives, so a card left up would claim the
+   * reading changed. A press still waiting on its prompt keeps its card until
+   * that prompt's deadline, so its outcome is not lost while the person answers.
+   */
+  private unwatch(): void {
+    for (const incident of [...this.incidents.values()]) {
+      if (
+        (incident.state === "asking" || incident.state === "requested") &&
+        incident.deadline !== undefined &&
+        this.now() < incident.deadline
+      )
+        continue;
+      this.incidents.delete(incident.computerId);
+      this.options.keepPending?.(incident.computerId);
+      this.options.withdraw?.(incident.id);
+    }
+  }
+
   private finish(incident: Incident, next: FseventsdReading): void {
     this.incidents.delete(incident.computerId);
     this.options.keepPending?.(incident.computerId);
+    const { last } = next.automatic ?? {};
+    if (
+      incident.state === "ready" &&
+      last?.result === "restarted" &&
+      last.pid === incident.before.pid
+    ) {
+      // The automatic restart's own note tells this story.
+      this.options.withdraw?.(incident.id);
+      return;
+    }
     if (incident.state === "ready" || incident.restartFootprint !== undefined) {
       this.recovered(incident, next);
     } else {
@@ -162,23 +213,30 @@ export class FseventsdCards {
   }
 
   /** Refuse before the card closes if its button cannot show the prompt where it was pressed. */
-  check(id: string | undefined): void {
+  check(id: string | undefined, automatic = false): void {
     const incident = this.lookup(id);
     if (
+      this.options.watched?.() === false ||
       !incident?.available ||
       incident.state === "asking" ||
       incident.state === "requested" ||
-      incident.state === "unknown"
+      incident.state === "unknown" ||
+      (automatic && !offersAutomatic(incident))
     )
       throw new Error(m.fseventsdReadingChanged());
     if (!this.options.inFrontOf(incident.computerId))
-      throw new Error(m.fseventsdTerminal({ computer: incident.name }));
+      throw new Error(
+        automatic
+          ? m.fseventsdAutomaticThere({ computer: incident.name })
+          : m.fseventsdTerminal({ computer: incident.name }),
+      );
   }
 
-  async start(id: string | undefined): Promise<void> {
+  async start(id: string | undefined, automatic = false): Promise<void> {
     const incident = this.lookup(id);
     if (!incident) return;
-    this.check(id);
+    this.check(id, automatic);
+    incident.automatic = automatic;
     // Persist before opening a prompt: a disconnect or relaunch cannot replay consent.
     this.options.keepPending?.(incident.computerId, incident.id);
     incident.state = "asking";
@@ -186,7 +244,7 @@ export class FseventsdCards {
     incident.restartFootprint = undefined;
     this.offer(incident);
     const state = await this.options
-      .restart(incident.computerId, incident.before)
+      .restart(incident.computerId, incident.before, automatic)
       .catch((): FseventsdRestartResult => "unknown");
     if (this.incidents.get(incident.computerId) !== incident) return;
     const noSignal = state === "cancelled" || state === "changed" || state === "failed";
@@ -241,7 +299,14 @@ export class FseventsdCards {
       available && !pending
         ? `<details><summary>${text(m.fseventsdTerminalTitle())}</summary><p>${text(m.fseventsdTerminal({ computer: name }))}</p><p style="overflow-wrap:anywhere"><code>/usr/bin/sudo ${text(fseventsdRestartCommand(before))}</code></p></details>`
         : "";
-    const body = `<section class="inf-panel" style="margin-block-end:var(--space-3)"><p><strong><mark class="inf-mono" style="font-size:var(--text-xl)">${text(size)}</mark></strong> ${text(m.fseventsdHeld())}</p><p class="inf-muted">${facts.map(text).join(" · ")}</p></section><p>${text(m.fseventsdOffer())}</p>${status ? `<p role="status">${text(status)}</p>` : ""}${terminal}`;
+    const limit = footprint(FSEVENTSD_AUTO_RESTART_BYTES);
+    const offersAuto = available && !pending && offersAutomatic(incident);
+    const automatic = before.automatic?.on
+      ? `<p>${text(m.fseventsdAutomaticOn({ computer: name, size: limit }))}</p>${offLine(name)}`
+      : offersAuto
+        ? `<section class="inf-panel" style="margin-block-start:var(--space-3)"><p><strong>${text(m.fseventsdAutomaticHeading())}</strong></p><p>${text(m.fseventsdAutomaticOffer({ computer: name, size: limit }))}</p></section>`
+        : "";
+    const body = `<section class="inf-panel" style="margin-block-end:var(--space-3)"><p><strong><mark class="inf-mono" style="font-size:var(--text-xl)">${text(size)}</mark></strong> ${text(m.fseventsdHeld())}</p><p class="inf-muted">${facts.map(text).join(" · ")}</p></section><p>${text(m.fseventsdOffer())}</p>${automatic}${status ? `<p role="status">${text(status)}</p>` : ""}${terminal}`;
     this.options.raise(
       {
         id,
@@ -258,6 +323,15 @@ export class FseventsdCards {
                   default: true,
                   effect: { kind: "host", op: FSEVENTSD_RESTART_OP, arg: id },
                 },
+                ...(offersAuto
+                  ? [
+                      {
+                        id: "restart-automatic",
+                        label: m.fseventsdRestartAutomatic(),
+                        effect: { kind: "host" as const, op: FSEVENTSD_AUTO_RESTART_OP, arg: id },
+                      },
+                    ]
+                  : []),
                 { id: "later", label: m.fseventsdLater() },
               ],
       },
@@ -278,14 +352,66 @@ export class FseventsdCards {
       before: footprint(previous),
       after: footprint(next.footprintBytes),
     });
+    // The install's own failure is discarded with the restart's receipt; the
+    // next reading is how a chosen opt-in that did not take is found.
+    const turnedOn = !incident.automatic
+      ? ""
+      : next.automatic?.on
+        ? `<p>${escapeHtml(m.fseventsdAutomaticOn({ computer: name, size: footprint(FSEVENTSD_AUTO_RESTART_BYTES) }))}</p>${offLine(name)}`
+        : next.automatic
+          ? `<p>${escapeHtml(m.fseventsdAutomaticNotOn({ computer: name }))}</p>`
+          : "";
     // Keep the incident ID so choices after recovery still belong to the affected Mac.
     const card: CardInput = {
       id,
       meta: "Infinitary",
       title,
-      body: `<p class="inf-panel">${escapeHtml(result)}</p>`,
+      body: `<p class="inf-panel">${escapeHtml(result)}</p>${turnedOn}`,
       actions: [],
     };
     this.options.raise(card, { note: card.actions.length === 0 });
   }
+
+  /** One note for each automatic restart the Mac's log names, the first time it is seen. */
+  private noteAutomatic(computerId: ComputerId, name: string, now: FseventsdReading): void {
+    const last = now.automatic?.last;
+    if (last?.result !== "restarted") return;
+    const noted = this.options.autoNoted?.(computerId);
+    if (noted !== undefined && last.at <= noted) return;
+    this.options.keepAutoNoted?.(computerId, last.at);
+    const clock = this.options.clock ?? Date.now;
+    if (noted === undefined && clock() - last.at > AUTO_NOTE_WINDOW_MS) return;
+    const replaced = now.pid !== last.pid;
+    const reclaimed = last.footprintBytes - now.footprintBytes;
+    const title =
+      replaced && reclaimed > 0
+        ? m.fseventsdAutoRecovered({ size: footprint(reclaimed), computer: name })
+        : m.fseventsdAutoReplaced({ computer: name });
+    const result = replaced
+      ? m.fseventsdAutoAfter({
+          before: footprint(last.footprintBytes),
+          after: footprint(now.footprintBytes),
+        })
+      : m.fseventsdAutoBefore({ before: footprint(last.footprintBytes) });
+    this.options.raise(
+      {
+        id: `file-events-auto:${computerId ?? "home"}:${last.at}`,
+        meta: "Infinitary",
+        title,
+        body: `<p class="inf-panel">${escapeHtml(result)}</p>${offLine(name)}`,
+        actions: [],
+      },
+      { note: true },
+    );
+  }
+}
+
+/** Only a computer whose reading names the job, and has it off, can turn it on. */
+function offersAutomatic(incident: Incident): boolean {
+  return incident.before.automatic !== undefined && !incident.before.automatic.on;
+}
+
+export function offLine(computer: string): string {
+  const text = escapeHtml;
+  return `<details><summary>${text(m.fseventsdAutomaticOffTitle())}</summary><p>${text(m.fseventsdAutomaticOff({ computer }))}</p><p style="overflow-wrap:anywhere"><code>${text(autoRestartOffLine())}</code></p></details>`;
 }

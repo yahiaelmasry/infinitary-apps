@@ -22,6 +22,8 @@ import type { WorkDevices } from "./workDevices";
 export type { ComputerResourceReading } from "@shared/resources";
 
 const IDLE_DISK = contractChange("idle-disk-observation");
+/** A computer that lists this skips its file change service reading when asked to. */
+const UNWATCHED_FSEVENTSD = contractChange("resource-read-without-fseventsd");
 
 type UnknownReading = Extract<ComputerResourceReading, { status: "unknown" }>;
 
@@ -50,6 +52,11 @@ export class ComputerResources {
       local: Pick<ResourceSampler, "read"> & Partial<Pick<ResourceSampler, "readDisk">>;
       work: Pick<WorkDevices, "ask" | "inReach" | "version" | "onWorkDevice">;
       now?: () => number;
+      /**
+       * Whether any computer's file change service is read; absent reads it.
+       * While false, no reading carries it, so nothing raises its card or note.
+       */
+      fseventsd?: () => boolean;
     },
   ) {
     // Every connection transition invalidates both the answer and an old ask.
@@ -109,6 +116,7 @@ export class ComputerResources {
       resolve = done;
     });
     let expired = false;
+    let watched = true;
     const deadline = setTimeout(() => {
       expired = true;
       resolve(this.failed(deviceId, "timeout", started));
@@ -134,9 +142,18 @@ export class ComputerResources {
       .then(() => {
         if (expired || this.pending.get(deviceId) !== pending) return undefined;
         const receipt = this.diskReceipts.get(deviceId);
-        return deviceId === null
-          ? this.options.local.read(receipt)
-          : this.options.work.ask(deviceId, RESOURCE_ORDER, receipt ? [receipt] : []);
+        watched = this.options.fseventsd?.() ?? true;
+        if (deviceId === null)
+          return this.options.local.read(receipt, watched ? undefined : { fseventsd: false });
+        return this.options.work.ask(
+          deviceId,
+          RESOURCE_ORDER,
+          !watched && listsChange(this.options.work.version(deviceId)?.changes, UNWATCHED_FSEVENTSD)
+            ? [receipt ?? null, { fseventsd: false }]
+            : receipt
+              ? [receipt]
+              : [],
+        );
       })
       .then((raw) => {
         if (expired || this.pending.get(deviceId) !== pending) return;
@@ -159,7 +176,9 @@ export class ComputerResources {
         }
         this.last.set(deviceId, { epoch: parsed.data.epoch, sequence: parsed.data.sequence });
         this.failures.delete(deviceId);
-        this.held.set(deviceId, { observation: parsed.data, started });
+        // A computer built before the skip still reads it; the home drops it.
+        const observation = watched ? parsed.data : withoutFseventsd(parsed.data);
+        this.held.set(deviceId, { observation, started });
         finish(this.read(deviceId));
       })
       .catch(() => {
@@ -258,4 +277,10 @@ export class ComputerResources {
       return { status: "unknown", reason: "unsupported" };
     return null;
   }
+}
+
+function withoutFseventsd(observation: ResourceObservation): ResourceObservation {
+  if (observation.status !== "sampled" || !observation.fseventsd) return observation;
+  const { fseventsd: _unread, ...rest } = observation;
+  return rest;
 }

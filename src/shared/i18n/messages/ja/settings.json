@@ -1233,7 +1233,7 @@
   "settingsRunbookCareName": "慎重さのレベル",
   "settingsRunbookCasualProjectsDescription": "一等航海士が趣味や個人用の小さなプロジェクトをどう用意するか。",
   "settingsRunbookCasualProjectsName": "気軽なプロジェクト",
-  "settingsRunbookComputerCleanupDescription": "許可を得てから読み取りだけで確認し、止めるか削除する残りものをカードで選びます。",
+  "settingsRunbookComputerCleanupDescription": "許可を得てから読み取りだけで確認し、止めるか削除する残りものをカードで選び、各 Mac のファイル変更サービスを見守ります。",
   "settingsRunbookComputerCleanupName": "コンピューターの片付け",
   "settingsRunbookDeliveryDescription": "乗組員がチェック、修復、マージの準備ができたかをどう判断するか。",
   "settingsRunbookDeliveryName": "届け方の判断",

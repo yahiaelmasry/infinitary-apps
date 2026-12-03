@@ -46,9 +46,15 @@
  * are not card effects. Merge, discard and keep stay on cards.
  */
 export const FSEVENTSD_RESTART_OP = "restart-fseventsd" as const;
+/** The same restart, turning the Mac's automatic restart on in its one prompt. */
+export const FSEVENTSD_AUTO_RESTART_OP = "restart-fseventsd-automatic" as const;
+/** Removes a Mac's automatic restart job once Computer cleanup is off. */
+export const FSEVENTSD_AUTO_OFF_OP = "turn-off-fseventsd-automatic" as const;
 
 export const HOST_OPS = [
   FSEVENTSD_RESTART_OP,
+  FSEVENTSD_AUTO_RESTART_OP,
+  FSEVENTSD_AUTO_OFF_OP,
   "restore-account",
   "move-flagship",
   "retry-firstmate",

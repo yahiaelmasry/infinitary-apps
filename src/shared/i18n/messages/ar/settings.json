@@ -1383,7 +1383,7 @@
   "settingsRunbookCareName": "مستويات العناية",
   "settingsRunbookCasualProjectsDescription": "كيف يجهّز نائب القبطان مشاريع صغيرة للمتعة أو للاستخدام الشخصي.",
   "settingsRunbookCasualProjectsName": "المشاريع الخفيفة",
-  "settingsRunbookComputerCleanupDescription": "نظرة للقراءة فقط بعد الإذن، وبطاقة لاختيار ما يُوقف أو يُحذف من البقايا.",
+  "settingsRunbookComputerCleanupDescription": "نظرة للقراءة فقط بعد الإذن، وبطاقة لاختيار ما يُوقف أو يُحذف من البقايا، ومراقبة خدمة تغييرات الملفات على كل Mac.",
   "settingsRunbookComputerCleanupName": "تنظيف الحاسوب",
   "settingsRunbookDeliveryDescription": "كيف يحكم أفراد الطاقم على الفحوص والإصلاحات والجاهزية للدمج.",
   "settingsRunbookDeliveryName": "تقدير التسليم",

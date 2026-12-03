@@ -1263,7 +1263,7 @@
   "settingsRunbookCareName": "Rigor levels",
   "settingsRunbookCasualProjectsDescription": "How the first mate sets up small projects for fun or personal use.",
   "settingsRunbookCasualProjectsName": "Casual projects",
-  "settingsRunbookComputerCleanupDescription": "A read-only look after permission, and a card to choose which leftovers to stop or delete.",
+  "settingsRunbookComputerCleanupDescription": "A read-only look after permission, a card to choose which leftovers to stop or delete, and the watch on each Mac's file change service.",
   "settingsRunbookComputerCleanupName": "Computer cleanup",
   "settingsRunbookDeliveryDescription": "How crewmates judge checks, repairs and readiness to merge.",
   "settingsRunbookDeliveryName": "Delivery judgment",

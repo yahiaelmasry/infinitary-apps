@@ -512,6 +512,8 @@ const OFFER_NAMES: Record<RunbookOffer, string> = {
   "batched-pull-requests": "batched pull requests",
   // i18n-exempt: no project chooses a disk look, so `offerInUse` never names it
   "cleanup-look": "a look for disk space to free",
+  // i18n-exempt: no project chooses the watch, so `offerInUse` never names it
+  "fseventsd-watch": "the file change service watch",
 };
 
 /** Why a runbook stays on: the projects named still use what it offers. */

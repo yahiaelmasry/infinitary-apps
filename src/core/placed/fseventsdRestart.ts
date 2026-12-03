@@ -1,23 +1,29 @@
 import { execFile } from "node:child_process";
+import { readFile, writeFile } from "node:fs/promises";
 import { promisify } from "node:util";
 import {
   FSEVENTSD_NOTICE_BYTES,
+  type FseventsdAutoOffResult,
   type FseventsdReading,
   type FseventsdRestartResult,
 } from "@shared/resources";
 import { hostEnv } from "../hostEnv";
 import { hostPlatform } from "../platform";
+import {
+  autoRestartInstall,
+  autoRestartOff,
+  readAutoRestart,
+  shippedHelper,
+  withAutomaticRestart,
+} from "./fseventsdAutoRestart";
 import { FSEVENTSD_PATH, fseventsdFixture, readFseventsd } from "./fseventsdReading";
+import { footprintOver, quote } from "./fseventsdShell";
 
 const exec = promisify(execFile);
 // i18n-exempt: AppleScript calls the system-owned prompt.
 const OS_AUTHORIZATION = `on run argv
   do shell script (item 1 of argv) with administrator privileges
 end run`;
-
-function quote(value: string): string {
-  return `'${value.replaceAll("'", "'\\''")}'`;
-}
 
 export function sameFseventsd(
   a: Pick<FseventsdReading, "pid" | "started">,
@@ -64,7 +70,7 @@ export function fseventsdRestartCommand(
   const script = [
     "export LC_ALL=C TZ=UTC",
     `check() { [ "$(${quote(tools.ps)} -ww -p ${pid} -o lstart=,ppid=,uid=,comm= | /usr/bin/awk '{$1=$1; print}')" = ${quote(stamp)} ]; }`,
-    `footprint() { ${quote(tools.top)} -l 1 -pid ${pid} -stats pid,command,mem | /usr/bin/awk -v pid=${pid} '$1 == pid && $2 == "fseventsd" && $3 ~ /^[0-9]+([.][0-9]+)?[BKMGT][+-]?$/ { unit = $3; sub(/[+-]$/, "", unit); unit = substr(unit, length(unit)); bytes = ($3 + 0) * (1024 ^ (index("BKMGT", unit) - 1)); count++ } END { if (count == 1 && bytes > ${FSEVENTSD_NOTICE_BYTES}) printf "%.0f", bytes; else exit 1 }'; }`,
+    footprintOver(tools.top, String(pid), FSEVENTSD_NOTICE_BYTES),
     `check && footprint >/dev/null || { ${changed}; }`,
     "umask 077",
     `dir=$(/usr/bin/mktemp -d ${quote(tools.sampleDirectory)}) || { ${failed}; }`,
@@ -84,6 +90,8 @@ export async function requestFseventsdRestart(
   expected: Pick<FseventsdReading, "pid" | "started">,
   fixture?: string,
   fixturePrompt = false,
+  /** The app's own automatic-restart helper, when the order also turns the job on. */
+  automaticHelper?: string,
 ): Promise<FseventsdRestartResult> {
   if (hostPlatform() !== "darwin") return "failed";
   const current = await (fixture ? fseventsdFixture(fixture)() : readFseventsd());
@@ -100,9 +108,13 @@ export async function requestFseventsdRestart(
       fixture && !fixturePrompt
         ? OS_AUTHORIZATION.replace(" with administrator privileges", "")
         : OS_AUTHORIZATION;
-    const command = fixture
+    const restart = fixture
       ? `/usr/bin/printf %s ${current.footprintBytes}`
       : fseventsdRestartCommand(current, macRestartTools, true);
+    const command =
+      automaticHelper && !fixture
+        ? withAutomaticRestart(restart, autoRestartInstall(await shippedHelper(automaticHelper)))
+        : restart;
     const { stdout } = await exec("/usr/bin/osascript", ["-e", script, command], {
       env: hostEnv(),
       maxBuffer: 32_768,
@@ -114,11 +126,49 @@ export async function requestFseventsdRestart(
       ? { status: "requested", footprintBytes }
       : "unknown";
   } catch (error) {
-    return error &&
+    return cancelledPrompt(error) ? "cancelled" : "unknown";
+  }
+}
+
+function cancelledPrompt(error: unknown): boolean {
+  return Boolean(
+    error &&
       typeof error === "object" &&
       "stderr" in error &&
-      /\(-128\)\s*$/.test(String(error.stderr))
-      ? "cancelled"
-      : "unknown";
+      /\(-128\)\s*$/.test(String(error.stderr)),
+  );
+}
+
+/**
+ * Removes the Mac's automatic restart job behind its own administrator
+ * prompt, then reads the job back: only a reading of off answers off.
+ */
+export async function requestAutoRestartOff(
+  /** The app's own helper, which the read-back compares root's copy with. */
+  helperSource: string,
+  fixture?: string,
+  fixturePrompt = false,
+): Promise<FseventsdAutoOffResult> {
+  if (hostPlatform() !== "darwin") return "failed";
+  try {
+    // i18n-exempt: the AppleScript authorization clause is syntax, not displayed text.
+    const script =
+      fixture && !fixturePrompt
+        ? OS_AUTHORIZATION.replace(" with administrator privileges", "")
+        : OS_AUTHORIZATION;
+    await exec("/usr/bin/osascript", ["-e", script, fixture ? "/usr/bin/true" : autoRestartOff()], {
+      env: hostEnv(),
+      maxBuffer: 32_768,
+    });
+  } catch (error) {
+    return cancelledPrompt(error) ? "cancelled" : "failed";
   }
+  if (fixture) {
+    // The isolated stand-in removes nothing: the fixture's reading is what turns off.
+    const reading = JSON.parse(await readFile(fixture, "utf8")) as Record<string, unknown>;
+    await writeFile(fixture, JSON.stringify({ ...reading, automatic: { on: false } }));
+    return "off";
+  }
+  const state = await readAutoRestart(helperSource).catch(() => undefined);
+  return state && !state.on ? "off" : "failed";
 }

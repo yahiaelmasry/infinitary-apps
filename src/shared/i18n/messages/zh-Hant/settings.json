@@ -1233,7 +1233,7 @@
   "settingsRunbookCareName": "謹慎度等級",
   "settingsRunbookCasualProjectsDescription": "大副如何建立用於娛樂或個人用途的小專案。",
   "settingsRunbookCasualProjectsName": "休閒專案",
-  "settingsRunbookComputerCleanupDescription": "獲得許可後進行唯讀查看，並用一張卡片選擇要停止或刪除哪些殘留。",
+  "settingsRunbookComputerCleanupDescription": "獲得許可後進行唯讀查看，用一張卡片選擇要停止或刪除哪些殘留，並留意每台 Mac 的檔案變更服務。",
   "settingsRunbookComputerCleanupName": "電腦清理",
   "settingsRunbookDeliveryDescription": "船員如何判斷檢查、修正以及是否可以合併。",
   "settingsRunbookDeliveryName": "交付判斷",
