@@ -1445,7 +1445,7 @@ Nothing of the home's sign-ins is sent here, and nothing of these goes to the ho
   Before a sign-in over a login in that folder it cannot find, Claude Code itself must say the folder is not signed in; it looks in the folder's file and in this macOS user's saved passwords, under the folder's own item name, through the same reader as Claude's allowance below, never asking.
   The vendor's own `claude auth login --claudeai` runs here with `CLAUDE_CONFIG_DIR` naming the folder and `BROWSER` naming a program that does nothing (`NO_BROWSER`), so no browser opens on this computer.
   The link it prints whose page shows a code (`pasteCodeLink`, the one that does not send the browser back to this computer's loopback) goes to the home as a notice, the captain signs in there and pastes the code the page shows, and it comes back once inside `inf:sign-ins:answer` onto the client's stdin; the client finishes the exchange and keeps the login under the folder's own item in this macOS user's store.
-  A sign-in that does not finish ends in Claude's own reason; when it gives none, as its client's bare "Login failed: " when it cannot reach Claude, the home reads that the sign-in there did not finish and to check the internet connection there (`CLAUDE_LOGIN_UNFINISHED_THERE_TEXT`).
+  A sign-in that does not finish ends in Claude's own reason; when it gives none, as its client's bare "Login failed: " when it cannot reach Claude, the home reads that Claude failed to sign in there and to try again with the code Claude's sign-in page shows (`CLAUDE_LOGIN_UNFINISHED_THERE_TEXT`).
   Stopping the sign-in, or the home going out of reach, stops the client.
   Each conversation, health read and allowance read of an account uses its folder (`claudeFoldersHere`, `src/core/helper/claudeFolders.ts`), and the account list a home that lists `claude-login-on-account-rows` reads names which login each uses (`claudeLogin`), which tells it this computer takes another Claude account.
 - **Claude's login, signed out on Disconnect.**
@@ -1456,6 +1456,7 @@ Nothing of the home's sign-ins is sent here, and nothing of these goes to the ho
   The home's Disconnect of any other account says "Mac mini is signed out of Codex."
 - **Claude work, ranked within this computer's own accounts.**
   A task placed here binds the account the home ranks first among this computer's own (`actualComputerPool`, `src/core/routing/computerPool.ts`): the Prefer for crew work pin, then the allowance band and spend priority of the reading this computer took; equal ranks keep the order this computer lists, since it says nothing of when it last picked each.
+  A conversation reopened here keeps the account it last ran on while that account is enabled, signed in and still lists the task's model, so a spent allowance waits for its reset rather than moving by itself (`keepsThere`).
 - **GitHub** (`src/core/helper/forges.ts`; `docs/forge.md`, "A computer's own sign-in"): this computer's own sign-in for its clones and pushes, kept in `forges/` by its own `ForgeSignIns`.
   GitHub's device flow runs here, its code to read goes home as a notice, the captain enters it on GitHub's page there, and this computer asks GitHub until it says yes and keeps the sign-in.
   `inf:sign-ins:cancel` stops it, and so does a newer one, since only one code is on screen at a time.

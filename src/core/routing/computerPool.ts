@@ -124,18 +124,30 @@ function servesThere(account: AccountView, nowMs: number): boolean {
 
 /**
  * Whether a conversation that ran on `accountId` there resumes on it again
- * (docs/claude-client.md, "Moving work between Claude accounts"): as a
- * resume here keeps a healthy account, one still listed for the provider,
- * enabled, signed in and withheld by nothing but a cut-off is kept, so a
- * spent allowance waits for its reset rather than moving by itself.
+ * on `model` (docs/claude-client.md, "Moving work between Claude accounts";
+ * docs/helper.md, "Its own sign-ins"): as a resume here keeps a healthy
+ * account, one still listed for the model's provider, enabled, signed in,
+ * withheld by nothing but a cut-off and still listing the model is kept, so
+ * a spent allowance waits for its reset rather than moving by itself. The
+ * computer's own list is read, not the pool's, which leaves out an account
+ * a cut-off withholds; an account that lists no models (a computer on
+ * protocol 2.6.0 through 8.1.0) serves its provider's catalog
+ * (`catalogWhereUnlisted`).
  */
 export function keepsThere(
   signIns: ComputerSignIns | null | undefined,
-  accountId: string | undefined,
-  provider: string | undefined,
+  accountId: string,
+  model: { provider: string; id: string },
 ): boolean {
   const account = signIns?.accounts.find((row) => row.id === accountId);
-  return account !== undefined && account.providerId === provider && !withheldThere(account);
+  if (!account || account.providerId !== model.provider || withheldThere(account)) return false;
+  if (!signIns?.served) return true;
+  const listed = signIns.served.find((row) => row.accountId === accountId)?.models;
+  return (
+    listed !== undefined &&
+    (listed.length === 0 ||
+      listed.some((each) => each.provider === model.provider && each.id === model.id))
+  );
 }
 
 /** Whether an account a computer listed serves nothing for a reason other than a cut-off. */

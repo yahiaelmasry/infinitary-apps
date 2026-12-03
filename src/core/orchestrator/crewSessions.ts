@@ -906,12 +906,7 @@ export class CrewSessions {
     // healthy (`keepsThere`); no account of this Mac's is chosen for it.
     const servedThere =
       !target && machine !== LOCAL_MACHINE_ID
-        ? await this.keptThere(
-            machine,
-            record.id,
-            previousProvider ??
-              (record.model ? parseOfferingKey(record.model).provider : undefined),
-          )
+        ? await this.keptThere(machine, record.id, chosen ?? record.model ?? undefined)
         : undefined;
     const selecting = target
       ? { ...(target.accountId ? { accountId: target.accountId } : {}), changed: false }
@@ -1640,21 +1635,24 @@ export class CrewSessions {
     return true;
   }
 
-  /** Candidate credentials may replace a connection only between matching turns. */
-  /** The computer's own account a task last ran on there, when a resume keeps it (`keepsThere`). */
+  /**
+   * The computer's own account a task last ran on there, when a resume on
+   * `model` ("provider/id") keeps it (`keepsThere`).
+   */
   private async keptThere(
     machine: string,
     taskId: string,
-    provider: string | undefined,
+    model: string | undefined,
   ): Promise<string | undefined> {
     const machines = this.core.options.machines;
     const key = machines?.accountOf(machine, taskId);
     const accountId = key ? parseAccountKey(key)?.accountId : undefined;
-    if (!machines || !accountId) return undefined;
+    if (!machines || !accountId || !model) return undefined;
     const signIns = await machines.signInsOf(machine).catch(() => null);
-    return keepsThere(signIns, accountId, provider) ? accountId : undefined;
+    return keepsThere(signIns, accountId, parseOfferingKey(model)) ? accountId : undefined;
   }
 
+  /** Candidate credentials may replace a connection only between matching turns. */
   accountHasActiveTurns(accountId: string): boolean {
     return [...this.core.tasks.values()].some(
       (task) => task.accountId === accountId && (task.turn.busy || task.session?.isStreaming()),
