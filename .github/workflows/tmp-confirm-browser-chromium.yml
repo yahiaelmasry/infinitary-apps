@@ -1,0 +1,34 @@
+# A diagnostic for the merge batch's confirm: it runs the confirm action on
+# hosted Linux, as verify.yml's linux-tests-confirm does, once with a browser
+# test file and once with a unit test file. Deleted with its branch.
+name: Diagnostic confirm of a browser test file
+on:
+  push:
+    branches: ["tmp/confirm-browser-chromium"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  confirm:
+    name: Confirm ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: a browser test file
+            files: tests/browser/card-find-step-refind.test.ts
+            artifact: diagnostic-confirm-browser
+          - name: a unit test file
+            files: tests/batch.test.ts
+            artifact: diagnostic-confirm-unit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: Application Support/firstmate
+      - uses: ./Application Support/firstmate/.github/actions/batch-confirm
+        with:
+          files: ${{ matrix.files }}
+          platform: linux
+          artifact: ${{ matrix.artifact }}
