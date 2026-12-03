@@ -213,6 +213,8 @@ export async function readClaudeModelCatalog(
     factory?: ClaudeCatalogQueryFactory;
     /** Run the client at utility QoS: the in-app read is background work. */
     utilityQos?: boolean;
+    /** The account's own folder; absent, the machine's default login. */
+    configDir?: string;
     /** The person's own token command, address and gateway headers, as a session is handed them (`claudeAccess.ts`). */
     settings?: ClaudeAccessSettings;
   } = {},
@@ -227,9 +229,9 @@ export async function readClaudeModelCatalog(
     prompt: input,
     options: {
       cwd: options.cwd ?? process.cwd(),
-      // The machine's default login, and nothing ambient - the same
-      // boundary a crewmate session runs under (claudeCli.ts).
-      env: claudeEnvFor(),
+      // The account's own login, or the machine's default, and nothing
+      // ambient - the same boundary a crewmate session runs under (claudeCli.ts).
+      env: claudeEnvFor(undefined, options.configDir),
       // The user's own machine-wide Claude configuration is theirs: the
       // catalog under test is the one a crewmate run would see.
       settingSources: [],

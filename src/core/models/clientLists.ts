@@ -9,7 +9,7 @@ import {
   readClaudeModelCatalog,
 } from "../claude/claudeModelCatalog";
 import { tryExclusiveStoreTask } from "../claude/claudeStoreLease";
-import type { CatalogReader } from "./servedModels";
+import type { CatalogAccount, CatalogReader } from "./servedModels";
 
 /**
  * The runtime read for the one subscription served by its own client
@@ -18,20 +18,22 @@ import type { CatalogReader } from "./servedModels";
  * reports a failure as a failure, never as an empty catalog.
  *
  * Claude: the installed client's own account-aware catalog
- * (`supportedModels()`), read under the store lease as a one-shot that
+ * (`supportedModels()`), read in the account's own folder - never another
+ * login's, which may serve another plan's models - under that folder's store lease as a one-shot that
  * DEFERS while a crewmate session holds the store - the same courtesy the
  * idle rejection request pays (claudeAuth.ts). A deferred read keeps what is in hand
  * and is retried on the next pass.
  */
 export function claudeListReader(options: {
-  configDir: () => string;
-  read?: () => Promise<ClaudeModelRow[]>;
+  configDir: (account: CatalogAccount) => string;
+  read?: (configDir: string) => Promise<ClaudeModelRow[]>;
   clientVersion?: () => Promise<string | undefined>;
 }): CatalogReader {
   const read =
     options.read ??
-    (async () =>
+    (async (configDir: string) =>
       readClaudeModelCatalog({
+        configDir,
         utilityQos: true,
         settings: accessFlagSettings(await readClaudeAccess()),
       }));
@@ -41,14 +43,15 @@ export function claudeListReader(options: {
       const executable = resolveClaudeExecutable();
       return executable ? claudeClientVersion(executable) : undefined;
     });
-  return async () => {
+  return async (account) => {
+    const configDir = options.configDir(account);
     const claimed = await tryExclusiveStoreTask(
-      options.configDir(),
+      configDir,
       async (): Promise<
         { ok: true; rows: ClaudeModelRow[]; version?: string } | { ok: false; error: string }
       > => {
         try {
-          return { ok: true, rows: await read(), version: await version() };
+          return { ok: true, rows: await read(configDir), version: await version() };
         } catch (caught) {
           return { ok: false, error: caught instanceof Error ? caught.message : String(caught) };
         }
