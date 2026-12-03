@@ -27,8 +27,8 @@ export function startHomeFiles(options: {
   homeName: () => string | undefined;
   /** This computer's own name, which the command answers to beside `homeName`. */
   homeOwnName?: string;
-  /** `ownNameOf`: the word that still selects a renamed computer (`ownPlaceWord`), which the command answers to too. */
-  machines: Pick<CrewMachines, "computers" | "nameOf" | "ownNameOf" | "placeOf"> & {
+  /** `ownWordOf`: the word that still selects a renamed computer, which the command answers to too. */
+  machines: Pick<CrewMachines, "computers" | "nameOf" | "ownWordOf" | "placeOf"> & {
     answersFiles(machine: string): boolean;
   };
   /** Whether a computer on the devices list runs as another macOS user on this Mac (`DevicePairing.onThisMac`). */
@@ -75,7 +75,7 @@ export function startHomeFiles(options: {
       return {
         id,
         name: place.where.startsWith("as ") ? place.who : machines.nameOf(id),
-        ...(machines.ownNameOf?.(id) ? { ownName: machines.ownNameOf(id) } : {}),
+        ...(machines.ownWordOf?.(id) ? { ownName: machines.ownWordOf(id) } : {}),
         inReach: options.work.inReach(id),
         answers: machines.answersFiles(id),
         onThisMac: options.onThisMac(id),

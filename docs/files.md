@@ -17,7 +17,7 @@ A copy needs no click: each one adds one line to its task's record.
 - `ls <computer>:<folder>` lists one folder, each name with its kind, size and when it changed; the app's own sign-ins and keys show as `protected`.
 - `get <computer>:<path>` copies one file into the task's hand-over folder, checks it by its sha256, and prints its path there, where it came from, its size and its sha256.
 
-A computer is named as the crewmate's computers paragraph names it, or by its own name when the person chose another for it (`docs/devices.md`, "A name the person chooses"), compared without case, spaces or punctuation, or as `home` for the computer where the first mate lives.
+A computer is named as the crewmate's computers paragraph names it, or, when the person chose another name for it, by its own name, or its user for another user on this Mac (`docs/devices.md`, "A name the person chooses"), compared without case, spaces or punctuation, or as `home` for the computer where the first mate lives.
 A path is absolute, or starts with `~` for that computer's home folder.
 A file on the computer the task runs on is refused with words that say to read it there with the crewmate's own tools.
 

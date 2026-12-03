@@ -24,8 +24,10 @@ const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
  * The file after one rename, or why it is refused. `entries` are the devices
  * on the list by their own names and `homeName` the first mate's computer's
  * own name. A name another device shows or answers to - its own or the one
- * chosen for it, in any case - is refused, so every word selects at most one
- * computer. The target's own name, or no name, drops what was chosen.
+ * chosen for it, in any case - is refused, so a rename never makes two
+ * names collide. It counts names only: a user word or `home`, which the files
+ * command also answers to, is not checked (docs/devices.md, "What is
+ * refused"). The target's own name, or no name, drops what was chosen.
  */
 export function renamed(
   file: NamesFile,

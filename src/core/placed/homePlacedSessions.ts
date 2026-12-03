@@ -1,4 +1,4 @@
-import { deviceRunsWork, ownPlaceWord } from "@shared/devices";
+import { deviceRunsWork } from "@shared/devices";
 import { runsForAnotherFirstmate } from "@shared/sshConnection";
 import type { HomeDevices } from "../devices/homeDevices";
 import { reachedByCaptainKey } from "../orchestrator/computerFacts";
@@ -64,7 +64,7 @@ export function startHomePlacedSessions({
       ...(sessionFactories.claude ? { claude: sessionFactories.claude.controlProfile } : {}),
     },
     deviceName: (deviceId) => deviceById(deviceId)?.name,
-    deviceOwnName: (deviceId) => ownPlaceWord(deviceById(deviceId)),
+    deviceView: deviceById,
     computers: () =>
       devices
         .list()

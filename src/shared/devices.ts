@@ -1452,10 +1452,11 @@ export function deviceLabel(device: {
 }
 
 /**
- * The word besides its chosen name that still selects a renamed computer,
- * as its place named it before (`signInPlace`): its own name or, for another
- * user on this Mac, that user, never this Mac's name, which selects the
- * home. Undefined while the person chose no name.
+ * The crew's and the files command's word besides its chosen name for a
+ * renamed computer, as its place named it before (`signInPlace`): its own
+ * name or, for another user on this Mac, that user, never this Mac's name,
+ * which selects the home there. Runs on takes the own name (`ownName`).
+ * Undefined while the person chose no name.
  */
 export function ownPlaceWord(
   device:

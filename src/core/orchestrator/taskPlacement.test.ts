@@ -405,7 +405,7 @@ describe("where a task runs", () => {
     const machines = {
       ...oneComputer().machines,
       nameOf: () => "Build box",
-      ownNameOf: () => MINI_NAME,
+      ownWordOf: () => MINI_NAME,
       placeOf: () => ({ label: "Build box", where: "on Build box", who: "Build box" }),
     } as unknown as CrewMachines;
     const { supervisor } = setup(fakeCrewmate(), { machines });
@@ -413,6 +413,24 @@ describe("where a task runs", () => {
     expect(home?.workers).toEqual([{ name: "Build box", ownName: MINI_NAME }]);
     expect(crewmateComputersNote(home!)).toContain(
       `Build box (also called ${MINI_NAME}), which runs work`,
+    );
+  });
+
+  // Intent: INF-8443's approved plan, part 1 - a renamed computer's own name
+  // still selects it, so a task placed by that name lands where it did on
+  // main, even for another user on this Mac, whose crew word is its user.
+  it("places a task on a renamed computer by its chosen name or its own, never by its user word", () => {
+    const machines = {
+      ...oneComputer().machines,
+      nameOf: () => "Studio box",
+      ownNameOf: () => "Mac Studio",
+      ownWordOf: () => "Builder",
+    } as unknown as CrewMachines;
+    const { supervisor } = setup(fakeCrewmate(), { machines });
+    expect(supervisor.placement.resolveRunsOn("studio box")).toBe(MINI);
+    expect(supervisor.placement.resolveRunsOn("Mac Studio")).toBe(MINI);
+    expect(() => supervisor.placement.resolveRunsOn("Builder")).toThrow(
+      "No computer that runs work has that deviceId",
     );
   });
 

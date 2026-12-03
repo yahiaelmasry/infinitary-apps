@@ -1,7 +1,7 @@
 import { existsSync, renameSync, statSync } from "node:fs";
 import { speaksChangePresentations, speaksKnowledge, speaksSeed } from "@shared/contractFeatures";
 import { COMPUTER, HERE, PLACE_SAID } from "@shared/deviceNames";
-import { awayWord, type ComputerReach } from "@shared/devices";
+import { awayWord, type ComputerReach, ownPlaceWord } from "@shared/devices";
 import type { FmEvent } from "@shared/events";
 import { said, saidLine } from "@shared/i18n/said";
 import type { InvokeRequest, InvokeResponse, WorkInvokeChannel } from "@shared/ipc";
@@ -166,8 +166,12 @@ export type PlacedSessionsOptions = {
   profiles: { pi: ControlProfile; claude?: ControlProfile; antigravity?: ControlProfile };
   /** A paired computer's name, as Devices lists it. */
   deviceName: (deviceId: string) => string | undefined;
-  /** A paired computer's own name while the person chose another (`deviceName`). */
-  deviceOwnName?: (deviceId: string) => string | undefined;
+  /** A paired computer as the list shows it, for its own name and its user (`ownNameOf`, `ownWordOf`). */
+  deviceView?: (
+    deviceId: string,
+  ) =>
+    | { ownName?: string | undefined; user?: string | undefined; onThisMac?: boolean | undefined }
+    | undefined;
   /** The computers that run work on the list, by device id; absent, none. */
   computers?: () => readonly string[];
   /** How the home's words place a paired computer (`devicePlace`); absent, by its name alone. */
@@ -1715,7 +1719,11 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
   }
 
   ownNameOf(deviceId: string): string | undefined {
-    return this.options.deviceOwnName?.(deviceId);
+    return this.options.deviceView?.(deviceId)?.ownName;
+  }
+
+  ownWordOf(deviceId: string): string | undefined {
+    return ownPlaceWord(this.options.deviceView?.(deviceId));
   }
 
   placeOf(deviceId: string): ReturnType<typeof signInPlace> {

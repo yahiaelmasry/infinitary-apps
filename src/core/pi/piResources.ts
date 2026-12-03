@@ -152,7 +152,7 @@ export type CrewmateComputers = {
    * another user on the computer where the first mate lives, and, told only
    * to a crewmate there, whether that computer reaches it with the captain's
    * own SSH, as one added by its address. `ownName` is the word that still
-   * selects it while the person chose `name` for it (`ownPlaceWord`).
+   * selects it while the person chose `name` for it (`CrewMachines.ownWordOf`).
    */
   workers: readonly { name: string; ownName?: string; sameComputer?: boolean; ssh?: true }[];
   /** Its shell has `infinitary-files-axi`, which copies a file from another of them (docs/files.md). */

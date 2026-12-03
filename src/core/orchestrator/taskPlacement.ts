@@ -614,7 +614,7 @@ export class TaskPlacement {
     const workers = machines.computers().map((device) => {
       const place = machines.placeOf(device);
       const ssh = home && machines.reachedBySsh?.(device) === true ? { ssh: true as const } : {};
-      const ownName = machines.ownNameOf?.(device);
+      const ownName = machines.ownWordOf?.(device);
       const own = ownName ? { ownName } : {};
       return place.where.startsWith("as ")
         ? { name: place.who, sameComputer: true, ...own, ...ssh }
