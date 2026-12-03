@@ -65,7 +65,7 @@ export async function selectDevice(page: Page, id: string) {
 /**
  * Opens a device's ⋯ menu by keys, as a person on the keyboard does (design
  * skill components/devices/DevicesTab, "The row"): Enter on its kebab, then
- * the arrows down to the item for `act` (a `RowAct`: address, home-move,
+ * the arrows down to the item for `act` (a `RowAct`: rename, address, home-move,
  * standby-ready, standby-keep or remove), which it returns focused for the
  * caller's own key. The row must be drawn; `selectDevice` draws it.
  */

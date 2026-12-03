@@ -35,6 +35,17 @@ const PHONE: DeviceView = {
   controlling: false,
 };
 const OWN = "MacBook Pro";
+/** Infinitary running as another user on this computer, which its row shows as "Running as Builder". */
+const BUILDER: DeviceView = {
+  id: "builder",
+  kind: "work",
+  name: OWN,
+  pairedAt: AIR.pairedAt,
+  user: "builder",
+  onThisMac: true,
+  inReach: true,
+  seenAt: AIR.seenAt,
+};
 
 const row = (id: string) => document.querySelector<HTMLElement>(`[data-device-row="${id}"]`);
 const kebab = (id: string) =>
@@ -56,7 +67,7 @@ async function pickByKeys(id: string, act: string): Promise<void> {
 
 test("Rename asks one question in place of a row, This computer's included, and saves, clears and cancels from the keyboard", async () => {
   const bridge = fakeBridge(await freshHome());
-  let listed: DeviceView[] = [AIR, MINI, STUDIO, PHONE];
+  let listed: DeviceView[] = [AIR, MINI, STUDIO, PHONE, BUILDER];
   let own: OwnComputerNames = { name: OWN };
   bridge.answer("inf:devices:list", () => listed);
   bridge.answer("inf:devices:own-name", () => own);
@@ -86,6 +97,24 @@ test("Rename asks one question in place of a row, This computer's included, and 
   await openSize();
   await openWindow(bridge);
   await openDevices();
+
+  // Section: a row for another user on this computer asks with the name it shows, and once
+  // renamed its facts line adds no own name, which is this computer's.
+  await shown('[data-device-row="builder"]');
+  await pickByKeys("builder", "rename");
+  const userForm = await shown('[data-device-renaming="builder"]');
+  const userInput = userForm.querySelector("input") as HTMLInputElement;
+  expect(userInput.value).toBe("Running as Builder");
+  await userEvent.clear(userInput);
+  await userEvent.type(userInput, "Build user{Enter}");
+  await gone("[data-device-renaming]");
+  expect(bridge.requests("inf:devices:rename").at(-1)).toEqual(["builder", "Build user"]);
+  await expect
+    .poll(() => row("builder")?.querySelector(".fm-devices-name")?.textContent)
+    .toBe("Build user");
+  expect(row("builder")?.querySelector("[data-device-identity]")?.textContent).not.toContain(
+    m.settingsDevicesOwnNamePart({ name: OWN }),
+  );
 
   // Section: Rename leads every row's menu, a phone's included, before Remove.
   await selectDevice("phone");
@@ -117,7 +146,7 @@ test("Rename asks one question in place of a row, This computer's included, and 
   await userEvent.clear(input);
   await userEvent.type(input, "mini{Enter}");
   await gone("[data-device-renaming]");
-  expect(bridge.requests("inf:devices:rename")).toEqual([
+  expect(bridge.requests("inf:devices:rename").slice(1)).toEqual([
     ["mini", "Studio"],
     ["mini", "mini"],
   ]);
@@ -134,7 +163,7 @@ test("Rename asks one question in place of a row, This computer's included, and 
   expect(field.value).toBe("mini");
   await userEvent.type(field, " desk{Escape}");
   await gone("[data-device-renaming]");
-  expect(bridge.requests("inf:devices:rename")).toHaveLength(2);
+  expect(bridge.requests("inf:devices:rename")).toHaveLength(3);
   await expect.poll(focused).toBe(kebab("mini"));
 
   // Section: an empty name goes back to its own name, and the own-name part leaves the line.

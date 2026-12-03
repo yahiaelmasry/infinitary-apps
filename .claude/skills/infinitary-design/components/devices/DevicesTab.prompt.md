@@ -147,7 +147,7 @@ The app that holds your SSH key is not open.
 Open that app, and this computer tries again when it wakes and every few minutes."), Remote Login that will not let the connection through, Infinitary gone there, or a computer that left your first mate ("sam@mini.local runs work for another first mate now.
 Remove Mac mini here.
 Nothing changes there for the other first mate.").
-The strip's button is a small secondary "Try again", except on a computer that left your first mate, whose ⋯ offers only Remove.
+The strip's button is a small secondary "Try again", except on a computer that left your first mate, whose ⋯ offers only Rename and Remove.
 A computer that left your first mate is never said to reach another computer, or to be back later, and it has no Try again and no Change address.
 "Change address" follows Rename in the ⋯ of every other computer added by its address.
 It turns the row into one question in place: "Where to reach Mac mini" over "The address you use with SSH for it now.

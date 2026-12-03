@@ -1329,7 +1329,7 @@ export function DevicesTabView(
                 <RenameQuestion
                   row={device.id}
                   ownName={deviceLabel({ ...device, name: ownNameOf(device), ownName: undefined })}
-                  shown={device.name}
+                  shown={deviceLabel(device)}
                   onClose={() => setRenaming(null)}
                 />
               ) : (
