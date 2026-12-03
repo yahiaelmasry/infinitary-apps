@@ -17,7 +17,7 @@ import { CLAUDE_MODELS } from "./claudeModels";
 
 /**
  * Reading Claude's own catalog: the client's account-aware list
- * (`Query.supportedModels()`), for the machine's connected subscription -
+ * (`Query.supportedModels()`), for the subscription signed in where it runs -
  * a picker catalog, not exhaustive runnable-id proof on older clients.
  *
  * Two callers. The running app reads it in the background, under the store
