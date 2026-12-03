@@ -33,8 +33,9 @@ import { CLAUDE_MODELS } from "./claudeModels";
  * Reading the catalog costs nothing: the session is opened with an input
  * stream that never yields, so no turn is ever started, and it is closed as
  * soon as the list is in hand. It runs under the production credential
- * boundary - the installed executable (or INFINITARY_CLAUDE_CLI), the machine's
- * default login with CLAUDE_CONFIG_DIR unset, and no ambient key.
+ * boundary - the installed executable (or INFINITARY_CLAUDE_CLI), the
+ * account's own folder named in CLAUDE_CONFIG_DIR (or, with none given, the
+ * machine's default login with it unset), and no ambient key.
  */
 
 /** The part of the client's `ModelInfo` this guard reads. */

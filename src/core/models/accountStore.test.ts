@@ -91,8 +91,8 @@ describe("a Claude account's models keep their names", () => {
   });
 });
 
-// Review finding F13 on the claude-folder answer "always": each Claude account
-// uses only its own login, so its model list is read in its own folder.
+// The claude-folder answer "always": each Claude account uses only its own
+// login, so its model list is read in its own folder.
 describe("a Claude account's model list", () => {
   it("is read in the account's own folder, never the default login's", async () => {
     const dir = scratchDir("infinitary-account-store-");

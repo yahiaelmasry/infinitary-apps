@@ -253,8 +253,8 @@ describe("reading the catalog from the client", () => {
     const { factory, seen } = fakeQuery(LIVE_ROWS);
     await readClaudeModelCatalog({ factory });
     const env = seen.options?.env ?? {};
-    // CD-1=B: the machine's default login, and nothing ambient. A set config
-    // dir would read a different Keychain item than production does.
+    // CD-1=B: with no folder given, the machine's default login, and nothing
+    // ambient. A set config dir would read another folder's Keychain item.
     expect(env.CLAUDE_CONFIG_DIR).toBeUndefined();
     expect(env.CLAUDE_CODE_ENTRYPOINT).toBe("infinitary");
     expect(env.ANTHROPIC_API_KEY).toBeUndefined();
@@ -265,6 +265,13 @@ describe("reading the catalog from the client", () => {
     // of them, so neither does the catalog this is checked against.
     expect(seen.options?.settingSources).toEqual([]);
     expect(seen.options?.strictMcpConfig).toBe(true);
+  });
+
+  it("opens the session on an account's own folder when one is given", async () => {
+    const { factory, seen } = fakeQuery(LIVE_ROWS);
+    const ownFolder = "/Users/sam/.claude-infinitary-a1b2c3d4";
+    await readClaudeModelCatalog({ factory, configDir: ownFolder });
+    expect(seen.options?.env?.CLAUDE_CONFIG_DIR).toBe(ownFolder);
   });
 
   it("fails, and still releases the session, when the client will not answer", async () => {
