@@ -39,6 +39,7 @@ const FREE_SECTION = {
 /** The rule in the list shape INF-8540's approved plan added. */
 export const FORMAL_RULE = {
   rule: "Loading a saved meter reading gives back exactly the reading that was saved, unit included.",
+  conditions: ["The reading's number is the same.", "The reading's unit is the same."],
   method: "property" as const,
   cases: 2000,
   seed: "20261201",

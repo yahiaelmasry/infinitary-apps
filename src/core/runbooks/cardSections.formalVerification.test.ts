@@ -190,6 +190,7 @@ const LISTED: { rules: Rule[] } = {
     {
       rule: RULES[2] as string,
       method: "spec",
+      conditions: ["The payment was taken.", "The payment was not refunded."],
       bound: "3 actors and 2 restarts",
       breaks: ["Moving the ship step before the payment check"],
       fixed: [FIXED[0] as string],
@@ -241,6 +242,8 @@ describe("the Formal verification runbook's card sections", () => {
   - **Not checked:** Readings saved by an earlier version of the meter\\.
   - **Not checked:** More than three restarts in a row\\.
 * **Spec check** (every order up to 3 actors and 2 restarts, in a spec · found and fixed 1 bug): An order is never shipped before it is paid, across retries and restarts\\.
+  - The payment was taken\\.
+  - The payment was not refunded\\.
   - Found: The rule held in every order of events up to 3 actors and 2 restarts, in a written spec of the design. The spec is not the code, and a larger case could still break it.
   - Caught a bug added on purpose to test the check: Moving the ship step before the payment check
   - Found in this change and fixed: A retry after a restart shipped an order whose payment had failed\\.
@@ -275,6 +278,10 @@ describe("the Formal verification runbook's card sections", () => {
     expect(after.match(/data-formal-gap/g)).toHaveLength(2);
     expect(after).toContain("More than three restarts in a row.");
     expect(second).toContain(">Spec check</span>");
+    // The rule's conditions sit in the row's summary, shown while the row is closed.
+    const secondSummary = second.slice(second.indexOf("<summary"), second.indexOf("</summary>"));
+    expect(secondSummary).toContain(">The payment was taken.</span>");
+    expect(secondSummary).toContain(">The payment was not refunded.</span>");
     expect(second).toContain(" · found and fixed 1 bug");
     expect(second).toContain(">Fixed</span>");
     expect(card.match(/data-formal-your-part/g)).toHaveLength(1);
@@ -295,7 +302,7 @@ describe("the Formal verification runbook's card sections", () => {
   - Seed: 20261201
   - **Not checked:** Readings saved by an earlier version of the meter\\.
 * **Bounded check** (every case up to lists of up to 6 items): The parts of a split bill always sum to the total, to the cent\\.
-  - Found: The rule held in every case up to lists of up to 6 items, run on the real code. A larger case could still break it.
+  - Found: The rule held in every case up to lists of up to 6 items. A larger case could still break it.
   - The check failed against code broken on purpose to test it: Rounding each part down failed on a bill of 10\\.01 split three ways\\.
   - **Not checked:** Bills in currencies with three decimal places\\.
 `);
@@ -335,6 +342,9 @@ describe("the Formal verification runbook's card sections", () => {
         );
         expect(row, context).toContain(each.rule as string);
         expect(row, context).toContain(each.breakCheck as string);
+        // The earlier shape also filed checks of a written spec under bounded, so its row never
+        // says the real code ran.
+        if (each.method === "bounded") expect(row, context).not.toContain("run on the real code");
         const gap = row.slice(row.indexOf("data-formal-gap"));
         expect(gap, context).toContain(each.unchecked as string);
       });

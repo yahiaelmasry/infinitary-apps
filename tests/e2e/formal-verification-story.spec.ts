@@ -148,6 +148,7 @@ test("a merge card names the rule formal verification checked, or why there was 
       await expect(summary).toContainText(APPROVED.label);
       await expect(summary).toContainText(APPROVED.covered);
       await expect(summary).toContainText(FORMAL_RULE.rule);
+      for (const each of FORMAL_RULE.conditions) await expect(summary).toContainText(each);
       // Closed at first, while each point not checked shows without a press.
       await expect(row).not.toHaveAttribute("open", "");
       await expect(row.getByText(APPROVED.found)).toBeHidden();
