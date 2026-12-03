@@ -21,6 +21,7 @@ import {
   deviceRemoveWhenSchema,
   deviceViewSchema,
   joinOutcomeSchema,
+  ownComputerNamesSchema,
   PAIRING_LINK_ALSO_MAX,
   thisMacSchema,
 } from "../devices";
@@ -294,6 +295,15 @@ export const deviceChannels = {
     reach: "views",
     request: z.tuple([z.string().min(1).max(64), z.string().max(256).nullable()]),
     response: okSchema,
+  },
+  // This computer's own name and the one chosen for it, which its row in
+  // Settings -> Devices renames (docs/devices.md, "A name the person chooses").
+  "inf:devices:own-name": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: ownComputerNamesSchema,
   },
   // A computer that runs work out of reach is removed when it is back, or
   // now, as the captain chose; with neither it is refused, so he is asked

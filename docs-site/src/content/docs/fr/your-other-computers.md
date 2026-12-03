@@ -1,5 +1,5 @@
 ---
-source: e3adaab4360bb2a0
+source: 46dae1844cac70a2
 title: Vos autres ordinateurs
 description: Ajoutez vos autres ordinateurs pour piloter votre second depuis n’importe lequel d’entre eux, leur confier le travail de vos projets et garder une copie capable de prendre le relais.
 ---
@@ -71,6 +71,14 @@ Les autres sections des Réglages se lisent et se changent sur l’ordinateur o�
 Pour arrêter, ouvrez Réglages → **Appareils** sur cet ordinateur et appuyez sur **Quitter**.
 Pour couper un ordinateur de l’ordinateur où vit votre second, ouvrez son menu, les trois points sur sa ligne, et choisissez **Retirer**.
 Un ordinateur qui ne fait que piloter votre second a besoin d’un nouveau lien pour revenir.
+
+## Renommer un ordinateur {#rename-a-computer}
+
+Chaque ordinateur que vous ajoutez, votre téléphone et l’ordinateur où vit votre second peuvent porter un nom que vous choisissez.
+Ouvrez le menu de sa ligne, les trois points, et choisissez **Renommer**, ou demandez à votre second de le renommer.
+Tapez le nom et appuyez sur Entrée : partout dans Infinitary, ce nom s’affiche, et son propre nom le désigne toujours quand vous le demandez.
+Laissez le nom vide pour revenir à son propre nom.
+Un nom qu’un autre de vos appareils affiche déjà est refusé.
 
 ## Un ordinateur qui exécute le travail {#a-computer-that-runs-work}
 

@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { deviceNameSchema } from "@shared/devices";
+import { deviceNameSchema, type OwnComputerNames } from "@shared/devices";
 import { NAMES_FILE, type NamesFile, namesFileSchema } from "./pairingRecords";
 
 /**
@@ -117,6 +117,12 @@ export class PairingNames {
   /** The name chosen for the first mate's own computer; undefined while none is. */
   own(): string | undefined {
     return this.file.own;
+  }
+
+  /** This computer's own name, `name`, with the one chosen for it, for a window's Rename. */
+  ownNames(name: string): OwnComputerNames {
+    const chosen = this.file.own;
+    return chosen === undefined ? { name } : { name, chosen };
   }
 
   /** A device as every reader sees it: under its chosen name, with its own beside it. */

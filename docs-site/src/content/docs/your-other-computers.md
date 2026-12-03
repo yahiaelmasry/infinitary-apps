@@ -71,6 +71,14 @@ To stop, open Settings → **Devices** on that computer and press **Leave**.
 To cut a computer off from the computer where your first mate lives, open its menu, the three dots on its row, and choose **Remove**.
 A computer that only controls your first mate needs a new link to come back.
 
+## Rename a computer
+
+Every computer you add, your phone and the computer where your first mate lives can go by a name you choose.
+Open the menu on its row, the three dots, and choose **Rename**, or ask your first mate to rename it.
+Type the name and press Enter: every place in Infinitary then shows it, and its own name still selects it when you ask for it.
+Leave the name empty to go back to its own name.
+A name another of your devices already shows is refused.
+
 ## A computer that runs work
 
 Any computer you add can run a project's work, with no window open there.

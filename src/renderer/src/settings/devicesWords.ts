@@ -288,22 +288,22 @@ function whatDevice(device: DeviceView): string {
  */
 export function deviceIdentity(device: DeviceView, now: number): string {
   const shared = sharedVersion(device);
-  const version = shared ? ` · ${m.settingsDevicesVersionMark({ version: shared })}` : "";
+  const tail = `${ownNamePart(device)}${shared ? ` · ${m.settingsDevicesVersionMark({ version: shared })}` : ""}`;
   const startup = automaticStartupOf(device);
   if (startup === "unavailable" || startup === "unknown") {
     const where =
       device.remoteLogin ?? (device.user ? m.settingsDevicesRunningAs({ user: device.user }) : "");
-    return `${whatDevice(device)}${where ? ` · ${where}` : ""} · ${automaticStartupWords[startup]}${version}`;
+    return `${whatDevice(device)}${where ? ` · ${where}` : ""} · ${automaticStartupWords[startup]}${tail}`;
   }
   // Reached over this Mac's own SSH, it is named by its address.
   if (device.remoteLogin && device.ssh && device.onThisMac && device.user)
-    return `${m.settingsDevicesAnotherUserHere()} · ${device.remoteLogin}${version}`;
+    return `${m.settingsDevicesAnotherUserHere()} · ${device.remoteLogin}${tail}`;
   if (device.onThisMac && device.user) {
     const who = userDisplayName(device.user);
-    return `${m.settingsDevicesAnotherUserHere()} · ${m.settingsDevicesRunsWhileLoggedIn({ user: who })}${version}`;
+    return `${m.settingsDevicesAnotherUserHere()} · ${m.settingsDevicesRunsWhileLoggedIn({ user: who })}${tail}`;
   }
   // A Mac added by its address is named by it (components/devices/DevicesTab).
-  if (device.remoteLogin) return `${whatDevice(device)} · ${device.remoteLogin}${version}`;
+  if (device.remoteLogin) return `${whatDevice(device)} · ${device.remoteLogin}${tail}`;
   const reached =
     device.reachedOn === "local"
       ? WAYS_WORDS.reachedLocal
@@ -311,11 +311,28 @@ export function deviceIdentity(device: DeviceView, now: number): string {
         ? WAYS_WORDS.reachedPrivate
         : null;
   const joined = m.settingsDevicesJoined({ when: joinedWhen(device.pairedAt, now) });
-  return `${whatDevice(device)} · ${joined}${reached ? ` · ${reached}` : ""}${version}`;
+  return `${whatDevice(device)} · ${joined}${reached ? ` · ${reached}` : ""}${tail}`;
 }
 
-/** What a row's ⋯ menu offers, in its order: the rarely used actions, then Remove. */
-export type RowAct = "address" | "home-move" | "standby-ready" | "standby-keep" | "remove";
+/**
+ * A renamed device's own name, the part its mono line adds before the
+ * version (design skill `components/devices/DevicesTab`, "Rename"). Another
+ * user on this computer adds none: its line already names that user, and its
+ * own name is this computer's.
+ */
+function ownNamePart(device: DeviceView): string {
+  if (device.ownName === undefined || (device.onThisMac && device.user)) return "";
+  return ` · ${m.settingsDevicesOwnNamePart({ name: device.ownName })}`;
+}
+
+/** What a row's ⋯ menu offers, in its order: Rename, the rarely used actions, then Remove. */
+export type RowAct =
+  | "rename"
+  | "address"
+  | "home-move"
+  | "standby-ready"
+  | "standby-keep"
+  | "remove";
 
 /**
  * The one status on a device's head, in its most exact words (design skill

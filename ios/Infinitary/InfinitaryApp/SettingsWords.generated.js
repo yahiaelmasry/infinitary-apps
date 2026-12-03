@@ -16530,6 +16530,10 @@ ${events}` : prompt;
     if (device.ownName !== void 0) return device.name;
     return device.onThisMac && device.user ? `Running as ${userDisplayName(device.user)}` : device.name;
   }
+  strictObject({
+    name: string().min(1).max(256),
+    chosen: deviceNameSchema.optional()
+  });
   const bytes$1 = number().int().nonnegative();
   const growth = number().int().positive();
   const taskId = string().min(1).max(128);

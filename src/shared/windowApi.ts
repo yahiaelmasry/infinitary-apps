@@ -58,6 +58,7 @@ import type {
   DeviceRemoveWhen,
   DeviceView,
   JoinOutcome,
+  OwnComputerNames,
   ThisMac,
 } from "./devices";
 import type { DictationSettings } from "./dictation";
@@ -557,6 +558,8 @@ export type FirstmateApi = {
      * out of reach is removed `when-back` or `now`, as the captain chose.
      */
     remove: (deviceId: string, when?: DeviceRemoveWhen) => Promise<DeviceView>;
+    /** This computer's own name and the one chosen for it (docs/devices.md, "A name the person chooses"). */
+    ownName: () => Promise<OwnComputerNames>;
     /** A device's chosen name, or this computer's as `"this"`; null goes back to its own (docs/devices.md, "A name the person chooses"). */
     rename: (target: string, name: string | null) => Promise<{ ok: true }>;
     /** Keep it: a computer waiting to be removed once it is back stays. */

@@ -12150,6 +12150,34 @@
         ]
       }
     },
+    "inf:devices:own-name": {
+      "effect": "read",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "items": false,
+        "maxItems": 0
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "chosen": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[^\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]+$"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    },
     "inf:devices:remove": {
       "effect": "change",
       "reach": "views",

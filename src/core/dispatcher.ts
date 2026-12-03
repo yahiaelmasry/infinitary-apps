@@ -483,8 +483,8 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     "inf:devices:list": () => services.computers.list(),
     "inf:devices:invite": (request) => services.inviteDevice(request),
     "inf:devices:remove": (deviceId, when) => services.computers.remove(deviceId, when),
-    "inf:devices:rename": (target, name) =>
-      services.devices.rename(target, name, services.ownComputerName),
+    "inf:devices:own-name": () => services.devices.names.ownNames(services.ownComputerName),
+    "inf:devices:rename": (...a) => services.devices.rename(...a, services.ownComputerName),
     // Answered in `Computers.foldAsked`, which knows the window that asked.
     "inf:devices:fold": () => Promise.reject(new Error("Only a Mac's own window folds its entry.")),
     "inf:devices:keep": (deviceId) => services.computers.keep(deviceId),

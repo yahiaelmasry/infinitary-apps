@@ -1452,6 +1452,18 @@ export function deviceLabel(device: {
 }
 
 /**
+ * The first mate's own computer by its own name, as its system gives it, and
+ * the name the person chose for it, absent while none is (docs/devices.md,
+ * "A name the person chooses"). Its row in Settings -> Devices reads it for
+ * Rename, since the device list holds only the other devices.
+ */
+export const ownComputerNamesSchema = z.strictObject({
+  name: z.string().min(1).max(256),
+  chosen: deviceNameSchema.optional(),
+});
+export type OwnComputerNames = z.infer<typeof ownComputerNamesSchema>;
+
+/**
  * The crew's and the files command's word besides its chosen name for a
  * renamed computer, as its place named it before (`signInPlace`): its own
  * name or, for another user on this Mac, that user, never this Mac's name,

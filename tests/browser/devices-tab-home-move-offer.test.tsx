@@ -73,7 +73,10 @@ test("only a computer in reach on this version offers the move, and Move now sta
   expect(rowActs("studio")).not.toContain("home-move");
   await selectDevice("box");
   await shown('[data-device-row="box"]');
-  expect(rowActs("box")).toEqual(["home-move", "standby-keep", "remove"]);
+  // Rename leads every row's menu (INF-8443's approved plan, part 2).
+  await expect
+    .poll(() => rowActs("box"))
+    .toEqual(["rename", "home-move", "standby-keep", "remove"]);
   const ask = await rowAction("box", "home-move");
   expect(ask.closest('[role="menu"]')?.getAttribute("aria-label")).toBe(
     m.settingsDevicesRowActions({ device: label }),

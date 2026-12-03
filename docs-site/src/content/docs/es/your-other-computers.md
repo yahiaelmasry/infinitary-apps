@@ -1,5 +1,5 @@
 ---
-source: e3adaab4360bb2a0
+source: 46dae1844cac70a2
 title: Tus otras computadoras
 description: Agrega tus otras computadoras para controlar a tu primer oficial desde cualquiera de ellas, dejar que hagan el trabajo de tus proyectos y guardar una copia que pueda tomar el relevo.
 ---
@@ -71,6 +71,14 @@ Las demás secciones de Configuración se leen y se cambian en la computadora do
 Para dejar de hacerlo, abre Configuración → **Dispositivos** en esa computadora y presiona **Salir**.
 Para desconectar una computadora de la computadora donde vive tu primer oficial, abre su menú, los tres puntos de su fila, y elige **Quitar**.
 Una computadora que solo controla a tu primer oficial necesita un enlace nuevo para volver.
+
+## Cambiar el nombre de una computadora {#rename-a-computer}
+
+Cada computadora que agregas, tu teléfono y la computadora donde vive tu primer oficial pueden llevar un nombre que tú elijas.
+Abre el menú de su fila, los tres puntos, y elige **Cambiar nombre**, o pídele a tu primer oficial que le cambie el nombre.
+Escribe el nombre y pulsa Intro: todos los lugares de Infinitary muestran ese nombre, y su propio nombre la sigue seleccionando cuando lo pides.
+Deja el nombre vacío para volver a su propio nombre.
+Se rechaza un nombre que ya muestra otro de tus dispositivos.
 
 ## Una computadora que hace trabajo {#a-computer-that-runs-work}
 

@@ -65,9 +65,10 @@ type Notice = {
  * state fills in the same order: the head, its dot, name, one status and the
  * ⋯ menu; the facts under it; then one strip per thing that needs the
  * captain, its sentence beside its one button. The rarely used actions wait
- * in the ⋯ menu, Remove last. When each is offered is `@shared/deviceActs`'s
- * rule; this row only places it. Change address, Remove and Carry its tasks
- * on stand in its place as a question (below).
+ * in the ⋯ menu, Rename first and Remove last. When each is offered is
+ * `@shared/deviceActs`'s rule; this row only places it. Rename
+ * (`DeviceRename.tsx`), Change address, Remove and Carry its tasks on stand
+ * in its place as a question.
  */
 export function DeviceRow({
   device,
@@ -95,8 +96,11 @@ export function DeviceRow({
   standby,
   onKeepCopy,
   onAskStandbyReady,
+  onAskRename,
 }: DevicesTabViewProps & {
   device: DeviceView;
+  /** Opens Rename's question in place of the row; absent where the home cannot rename. */
+  onAskRename?: (deviceId: string) => void;
   /** Opens the Ready list for moving the first mate there; absent in a window of another computer. */
   onAskMoveHome?: (deviceId: string) => void;
   /** Where its copy of the first mate stands; undefined while it keeps none. */
@@ -234,8 +238,10 @@ export function DeviceRow({
     moveHome: onAskMoveHome !== undefined,
     keepCopy: onKeepCopy !== undefined,
     readyList: onAskStandbyReady !== undefined,
+    rename: onAskRename !== undefined,
   });
   const picks: Record<Exclude<RowAct, "remove">, { label: string; onSelect: () => void }> = {
+    rename: { label: m.settingsDevicesRename(), onSelect: () => onAskRename?.(device.id) },
     address: {
       label: m.settingsDevicesChangeAddress(),
       onSelect: () => onAskChangeAddress(device.id),
@@ -388,11 +394,12 @@ export function DeviceRow({
 }
 
 /**
- * The ⋯ menu's actions for a device, each under `@shared/deviceActs`'s own
- * rule for when it is offered: Change address, Move your first mate here,
- * Ready to take over while it keeps a copy or Keep a copy here, then Remove,
- * which waits while a removal waits or the row is settling. A phone or a Mac
- * that only controls offers Remove alone.
+ * The ⋯ menu's actions for a device: Rename on every row, then each under
+ * `@shared/deviceActs`'s own rule for when it is offered: Change address,
+ * Move your first mate here, Ready to take over while it keeps a copy or
+ * Keep a copy here, then Remove, which waits while a removal waits or the
+ * row is settling. A phone or a Mac that only controls offers Rename and
+ * Remove alone.
  */
 export function rowActs({
   device,
@@ -401,17 +408,19 @@ export function rowActs({
   moveHome,
   keepCopy,
   readyList,
+  rename,
 }: {
   device: DeviceView;
   settling: boolean;
   standby: StandbyView | undefined;
-  /** Whether this window can move the first mate, or keep a copy, or open the Ready list. */
+  /** Whether this window can move the first mate, or keep a copy, or open the Ready list, or rename. */
   moveHome: boolean;
   keepCopy: boolean;
   readyList: boolean;
+  rename: boolean;
 }): RowAct[] {
-  if (!deviceRunsWork(device.kind)) return ["remove"];
-  const acts: RowAct[] = [];
+  const acts: RowAct[] = rename ? ["rename"] : [];
+  if (!deviceRunsWork(device.kind)) return [...acts, "remove"];
   if (offersAddressChange(device, settling)) acts.push("address");
   if (moveHome && offersHomeMove(device, settling)) acts.push("home-move");
   if (standby && readyList) acts.push("standby-ready");

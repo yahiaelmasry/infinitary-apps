@@ -313,6 +313,7 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
         ),
       remove: (deviceId, when) =>
         readableRequest("inf:devices:remove", () => invoke("inf:devices:remove", deviceId, when)),
+      ownName: () => invoke("inf:devices:own-name"),
       rename: (target, name) =>
         readableRequest("inf:devices:rename", () => invoke("inf:devices:rename", target, name)),
       keep: (deviceId) => invoke("inf:devices:keep", deviceId),

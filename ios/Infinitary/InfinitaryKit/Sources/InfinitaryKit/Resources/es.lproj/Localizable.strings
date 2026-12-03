@@ -3817,6 +3817,7 @@
 "settingsDevicesNoNewWork" = "sin trabajo nuevo";
 "settingsDevicesNoSignIns" = "Todavía sin inicios de sesión";
 "settingsDevicesOtherAddress" = "Otras direcciones";
+"settingsDevicesOwnNamePart" = "su propio nombre %1$@";
 "settingsDevicesPanelCommandLabel" = "Comando nuevo · otra computadora";
 "settingsDevicesPanelCommandNetwork" = "Obtiene Infinitary de esta computadora, así que las dos necesitan estar en la misma red.";
 "settingsDevicesPanelCommandRun" = "Ejecuta esto una vez en Terminal en la otra computadora, con el usuario que debe ejecutar su trabajo.";
@@ -3860,6 +3861,11 @@
 "settingsDevicesRemovedWhenBackLine" = "Se quita cuando vuelva.";
 "settingsDevicesRemoving" = "Quitando...";
 "settingsDevicesRemovingSetUp" = "Quitando lo que Infinitary configuró %1$@…";
+"settingsDevicesRename" = "Cambiar nombre";
+"settingsDevicesRenameAsk" = "Cómo llamar a %1$@";
+"settingsDevicesRenameOwn" = "Su propio nombre sigue siendo %1$@. Déjalo vacío para volver a él.";
+"settingsDevicesRenameSave" = "Guardar";
+"settingsDevicesRenameSay" = "Todos los lugares de Infinitary muestran este nombre.";
 "settingsDevicesRowActions" = "Acciones de %1$@";
 "settingsDevicesRunningAs" = "se ejecuta como %1$@";
 "settingsDevicesRuns" = "Ejecuta %1$@";
@@ -3871,6 +3877,7 @@
 "settingsDevicesSeenSinceWhen" = "fuera de alcance desde %1$@";
 "settingsDevicesSettingUp" = "preparándose";
 "settingsDevicesShowProgress" = "Ver progreso";
+"settingsDevicesShownAsPart" = "se muestra como %1$@";
 "settingsDevicesSignInsAddAccount" = "Agregar cuenta";
 "settingsDevicesSignInsAddressFor" = "La dirección para %1$@";
 "settingsDevicesSignInsAsOf" = "a las %1$@";

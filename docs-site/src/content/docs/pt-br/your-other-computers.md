@@ -1,5 +1,5 @@
 ---
-source: e3adaab4360bb2a0
+source: 46dae1844cac70a2
 title: Seus outros computadores
 description: Adicione seus outros computadores para controlar seu imediato de qualquer um deles, deixar que eles rodem o trabalho dos seus projetos e manter uma cópia que possa assumir.
 ---
@@ -71,6 +71,14 @@ As outras seções dos Ajustes são lidas e alteradas no computador onde seu ime
 Para parar, abra Ajustes → **Dispositivos** nesse computador e pressione **Sair**.
 Para desligar um computador do computador onde seu imediato mora, abra o menu dele, os três pontos na linha dele, e escolha **Remover**.
 Um computador que só controla seu imediato precisa de um novo link para voltar.
+
+## Renomear um computador {#rename-a-computer}
+
+Cada computador que você adiciona, seu celular e o computador onde seu imediato mora podem ter um nome escolhido por você.
+Abra o menu da linha dele, os três pontos, e escolha **Renomear**, ou peça ao seu imediato para renomeá-lo.
+Digite o nome e pressione Enter: todos os lugares do Infinitary passam a mostrá-lo, e o nome próprio dele continua selecionando-o quando você pede por ele.
+Deixe o nome vazio para voltar ao nome próprio dele.
+Um nome que outro dos seus dispositivos já mostra é recusado.
 
 ## Um computador que roda trabalho {#a-computer-that-runs-work}
 

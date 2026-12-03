@@ -29,9 +29,9 @@ Map and List select by device ID, use ordinary buttons and show the same inspect
 Start with home selected; show Preferred address before Local address when available, and keep other users of this computer there.
 Only home displays a selected standby's saved takeover endpoints, with their provenance, never as a live status.
 The inspector uses the Projects list's box and the existing device row shape:
-- This computer, first and always: the name "This computer", the mono line "MacBook Pro · your first mate lives here", the summary "Runs notes · Signed in to Codex, Claude and GitHub", its task count, and no Remove.
+- This computer, first and always: the name "This computer", the mono line "MacBook Pro · your first mate lives here", the summary "Runs notes · Signed in to Codex, Claude and GitHub", its task count, and a ⋯ holding Rename alone, never Remove.
 - Running as another user, right after This computer: the name "Running as Builder", the mono line "another user on this computer · runs work only, while Builder is logged in".
-- A selected peer by its own name, drawn as text because the computer chose it: the mono line "a computer · joined today 14:06", or "a computer · sam@mini.local" when it was added by its address; a phone's reads "a phone · joined today 14:06".
+- A selected peer by the name the person chose for it (below, "Rename"), else by its own name, drawn as text because the computer chose it: the mono line "a computer · joined today 14:06", or "a computer · sam@mini.local" when it was added by its address; a phone's reads "a phone · joined today 14:06".
 
 The summary line is "Runs website and api" or "Runs no project yet", then "Signed in to Codex, Claude and GitHub" or "No sign-ins yet".
 It leads with "Controlling your first mate now" while Infinitary is open on that computer.
@@ -56,9 +56,19 @@ Every device's row has the same shape, a head, plain facts, and strips:
   A strip in `--warn` says something is wrong; the rest read `--fg-1`.
   The strips stand in this order, and a row shows only those that apply: a removal waiting, with "Keep it"; a stopped SSH connection, with "Try again"; the old address, with "Make a command"; work not set up, with "Fix it"; held on the local network, with "Add it by its address"; automatic startup, with no button; another version, with "Match"; an earlier entry, with "Carry its tasks on here"; tasks waiting on a computer out of reach, "Its 2 tasks wait until it is back.", with "Move its tasks to…"; an app behind this computer's, with no button; and the step that app is at as it follows this computer's version, with "Update app".
 
-The ⋯ holds the rare actions, in this order: "Change address", "Move your first mate here", "Keep a copy here" or "Ready to take over", then a separator and "Remove" in the danger tone.
-Each item stands only where the rules below offer it; a phone's ⋯ holds Remove alone, and a row with nothing to offer has no ⋯.
+The ⋯ holds the rare actions, in this order: "Rename", "Change address", "Move your first mate here", "Keep a copy here" or "Ready to take over", then a separator and "Remove" in the danger tone.
+Each item after Rename stands only where the rules below offer it; a phone's ⋯ holds Rename, a separator and Remove, and so every row has a ⋯.
 The ⋯ is a Tab stop; Enter or Space opens it, the arrows walk its items, Escape closes it without touching a question open beside the row, and focus comes back to the ⋯ after a pick or when the question an item opened closes.
+
+**Rename** (INF-8443's approved plan, part 2: "Rename on its row in Settings → Devices, and by asking the first mate").
+"Rename" is the first item in every row's ⋯, phones and This computer included; the first mate renames the same way when asked, and the phone offers no Rename.
+It turns the row into one question in place, Change address's shape: "What to call Kun's Mac mini", always by its own name, over two `--text-sm --fg-2` lines, "Every place in Infinitary shows this name." and "Its own name stays Kun's Mac mini.
+Leave it empty to go back to it.", then an `Input`, not mono because a person typed it, holding the name it shows now, focused with its text selected, a small primary "Save" and a ghost "Cancel".
+Enter saves, Escape or Cancel closes it with nothing saved, and focus comes back to the ⋯ either way.
+Save stands disabled while the field holds the name already shown; an empty field saves, sending the device back to its own name.
+A refusal, such as a name another device already shows, stands under the field in `--warn` and keeps the question open with what was typed.
+A renamed row draws its chosen name, and its mono line adds the part "its own name Kun's Mac mini" before its version; another user on this computer adds nothing, because its line already names Builder and its own name is this computer's.
+This computer's row keeps "This computer" in its own window, and once renamed its mono line adds "shown as mini" and "its own name MacBook Pro"; a computer that controls it shows the chosen name there, which is where its row's name comes from.
 
 **Approving secret uses** (INF-1690 piece 4, captain's pick: "In Devices, as a switch on the paired iPhone"; INF-4207 decision 8 adds a Mac "set up once on the home, like a phone").
 While Secrets are set up and open on this computer, the row of each phone, and of each Mac that controls this computer, adds, under its summary, the core `Switch` with its label "Approves secret uses" after it, then one `--text-sm --fg-2` line that says where it stands.
@@ -139,7 +149,7 @@ Remove Mac mini here.
 Nothing changes there for the other first mate.").
 The strip's button is a small secondary "Try again", except on a computer that left your first mate, whose ⋯ offers only Remove.
 A computer that left your first mate is never said to reach another computer, or to be back later, and it has no Try again and no Change address.
-"Change address" is the first item in the ⋯ of every other computer added by its address.
+"Change address" follows Rename in the ⋯ of every other computer added by its address.
 It turns the row into one question in place: "Where to reach Mac mini" over "The address you use with SSH for it now.
 This computer checks it is the same computer first.", a mono `Input` holding its address, a small primary "Change it" and a ghost "Cancel".
 While this computer looks there the summary reads "Reaching sam@studio.local with your SSH key…", with no state and no buttons; a refusal's two lines stand at the top of the tab, and the feed says "This computer reaches Mac mini at sam@studio.local now." once it is found.

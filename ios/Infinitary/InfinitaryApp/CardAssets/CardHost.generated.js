@@ -88490,6 +88490,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Other addresses`;
   }
+  function settingsDevicesOwnNamePart(input2) {
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `اسمه الخاص ${name}`;
+      case "de":
+        return `eigener Name ${name}`;
+      case "es":
+        return `su propio nombre ${name}`;
+      case "fr":
+        return `son propre nom ${name}`;
+      case "ja":
+        return `本来の名前 ${name}`;
+      case "ko":
+        return `원래 이름 ${name}`;
+      case "pt-BR":
+        return `nome próprio ${name}`;
+      case "zh-Hans":
+        return `自身名称 ${name}`;
+      case "zh-Hant":
+        return `自身名稱 ${name}`;
+      case "en-XA":
+        return `[îţš öŵñ ñáɱé ${name} ~~~~~]`;
+      case "ar-XB":
+        return `‮its own name ‬${name}`;
+    }
+    return `its own name ${name}`;
+  }
   function settingsDevicesPanelCommandLabel() {
     switch (currentLanguage()) {
       case "ar":
@@ -89950,6 +89978,143 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Removing what Infinitary set up ${where}…`;
   }
+  function settingsDevicesRename() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إعادة التسمية`;
+      case "de":
+        return `Umbenennen`;
+      case "es":
+        return `Cambiar nombre`;
+      case "fr":
+        return `Renommer`;
+      case "ja":
+        return `名前を変更`;
+      case "ko":
+        return `이름 바꾸기`;
+      case "pt-BR":
+        return `Renomear`;
+      case "zh-Hans":
+        return `重命名`;
+      case "zh-Hant":
+        return `重新命名`;
+      case "en-XA":
+        return `[Ŕéñáɱé ~~]`;
+      case "ar-XB":
+        return `‮Rename‬`;
+    }
+    return `Rename`;
+  }
+  function settingsDevicesRenameAsk(input2) {
+    const device = input2.device;
+    switch (currentLanguage()) {
+      case "ar":
+        return `ماذا تسمّي ${device}`;
+      case "de":
+        return `Wie ${device} heißen soll`;
+      case "es":
+        return `Cómo llamar a ${device}`;
+      case "fr":
+        return `Comment appeler ${device}`;
+      case "ja":
+        return `${device} の呼び名`;
+      case "ko":
+        return `${device}을(를) 부를 이름`;
+      case "pt-BR":
+        return `Como chamar ${device}`;
+      case "zh-Hans":
+        return `怎么称呼 ${device}`;
+      case "zh-Hant":
+        return `要怎麼稱呼 ${device}`;
+      case "en-XA":
+        return `[Ŵĥáţ ţö çáļļ ${device} ~~~~~]`;
+      case "ar-XB":
+        return `‮What to call ‬${device}`;
+    }
+    return `What to call ${device}`;
+  }
+  function settingsDevicesRenameOwn(input2) {
+    const device = input2.device;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يبقى اسمه الخاص ${device}. اتركه فارغًا للعودة إليه.`;
+      case "de":
+        return `Sein eigener Name bleibt ${device}. Lass das Feld leer, um zu ihm zurückzukehren.`;
+      case "es":
+        return `Su propio nombre sigue siendo ${device}. Déjalo vacío para volver a él.`;
+      case "fr":
+        return `Son propre nom reste ${device}. Laissez le champ vide pour y revenir.`;
+      case "ja":
+        return `本来の名前は ${device} のままです。空欄にすると本来の名前に戻ります。`;
+      case "ko":
+        return `원래 이름은 ${device}(으)로 남아요. 비워 두면 원래 이름으로 돌아가요.`;
+      case "pt-BR":
+        return `O nome próprio dele continua ${device}. Deixe vazio para voltar a ele.`;
+      case "zh-Hans":
+        return `它自己的名称仍是 ${device}。留空即可改回它。`;
+      case "zh-Hant":
+        return `它自己的名稱仍是 ${device}。留空即可改回它。`;
+      case "en-XA":
+        return `[Îţš öŵñ ñáɱé šţáýš ${device}. Ļéáṽé îţ éɱþţý ţö ĝö ƀáçķ ţö îţ. ~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Its own name stays ‬${device}‮. Leave it empty to go back to it.‬`;
+    }
+    return `Its own name stays ${device}. Leave it empty to go back to it.`;
+  }
+  function settingsDevicesRenameSave() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حفظ`;
+      case "de":
+        return `Speichern`;
+      case "es":
+        return `Guardar`;
+      case "fr":
+        return `Enregistrer`;
+      case "ja":
+        return `保存`;
+      case "ko":
+        return `저장`;
+      case "pt-BR":
+        return `Salvar`;
+      case "zh-Hans":
+        return `保存`;
+      case "zh-Hant":
+        return `儲存`;
+      case "en-XA":
+        return `[Šáṽé ~~]`;
+      case "ar-XB":
+        return `‮Save‬`;
+    }
+    return `Save`;
+  }
+  function settingsDevicesRenameSay() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعرض كل الأماكن في Infinitary هذا الاسم.`;
+      case "de":
+        return `Überall in Infinitary steht dieser Name.`;
+      case "es":
+        return `Todos los lugares de Infinitary muestran este nombre.`;
+      case "fr":
+        return `Partout dans Infinitary, ce nom s’affiche.`;
+      case "ja":
+        return `Infinitary のすべての場所にこの名前が表示されます。`;
+      case "ko":
+        return `Infinitary의 모든 곳에 이 이름이 보여요.`;
+      case "pt-BR":
+        return `Todos os lugares do Infinitary mostram este nome.`;
+      case "zh-Hans":
+        return `Infinitary 中的每个地方都会显示这个名称。`;
+      case "zh-Hant":
+        return `Infinitary 中的每個地方都會顯示這個名稱。`;
+      case "en-XA":
+        return `[Éṽéŕý þļáçé îñ Îñƒîñîţáŕý šĥöŵš ţĥîš ñáɱé. ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Every place in Infinitary shows this name.‬`;
+    }
+    return `Every place in Infinitary shows this name.`;
+  }
   function settingsDevicesRowActions(input2) {
     const device = input2.device;
     switch (currentLanguage()) {
@@ -90251,6 +90416,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮View progress‬`;
     }
     return `View progress`;
+  }
+  function settingsDevicesShownAsPart(input2) {
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يظهر باسم ${name}`;
+      case "de":
+        return `angezeigt als ${name}`;
+      case "es":
+        return `se muestra como ${name}`;
+      case "fr":
+        return `affiché comme ${name}`;
+      case "ja":
+        return `表示名 ${name}`;
+      case "ko":
+        return `표시 이름 ${name}`;
+      case "pt-BR":
+        return `exibido como ${name}`;
+      case "zh-Hans":
+        return `显示为 ${name}`;
+      case "zh-Hant":
+        return `顯示為 ${name}`;
+      case "en-XA":
+        return `[šĥöŵñ áš ${name} ~~~]`;
+      case "ar-XB":
+        return `‮shown as ‬${name}`;
+    }
+    return `shown as ${name}`;
   }
   function settingsDevicesSignInsAddAccount() {
     switch (currentLanguage()) {
@@ -140567,6 +140760,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsDevicesNoNewWork,
     settingsDevicesNoSignIns,
     settingsDevicesOtherAddress,
+    settingsDevicesOwnNamePart,
     settingsDevicesPanelCommandLabel,
     settingsDevicesPanelCommandNetwork,
     settingsDevicesPanelCommandRun,
@@ -140613,6 +140807,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsDevicesRemovedWhenBackLine,
     settingsDevicesRemoving,
     settingsDevicesRemovingSetUp,
+    settingsDevicesRename,
+    settingsDevicesRenameAsk,
+    settingsDevicesRenameOwn,
+    settingsDevicesRenameSave,
+    settingsDevicesRenameSay,
     settingsDevicesRowActions,
     settingsDevicesRunningAs,
     settingsDevicesRuns,
@@ -140624,6 +140823,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsDevicesSeenSinceWhen,
     settingsDevicesSettingUp,
     settingsDevicesShowProgress,
+    settingsDevicesShownAsPart,
     settingsDevicesSignInsAddAccount,
     settingsDevicesSignInsAddressFor,
     settingsDevicesSignInsAsOf,
@@ -145036,6 +145236,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsDevicesNoNewWork": [],
     "settingsDevicesNoSignIns": [],
     "settingsDevicesOtherAddress": [],
+    "settingsDevicesOwnNamePart": ["name"],
     "settingsDevicesPanelCommandLabel": [],
     "settingsDevicesPanelCommandNetwork": [],
     "settingsDevicesPanelCommandRun": [],
@@ -145082,6 +145283,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsDevicesRemovedWhenBackLine": [],
     "settingsDevicesRemoving": [],
     "settingsDevicesRemovingSetUp": ["where"],
+    "settingsDevicesRename": [],
+    "settingsDevicesRenameAsk": ["device"],
+    "settingsDevicesRenameOwn": ["device"],
+    "settingsDevicesRenameSave": [],
+    "settingsDevicesRenameSay": [],
     "settingsDevicesRowActions": ["device"],
     "settingsDevicesRunningAs": ["user"],
     "settingsDevicesRuns": ["projects"],
@@ -145093,6 +145299,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsDevicesSeenSinceWhen": ["when"],
     "settingsDevicesSettingUp": [],
     "settingsDevicesShowProgress": [],
+    "settingsDevicesShownAsPart": ["name"],
     "settingsDevicesSignInsAddAccount": [],
     "settingsDevicesSignInsAddressFor": ["who"],
     "settingsDevicesSignInsAsOf": ["time"],
@@ -159645,6 +159852,10 @@ ${startersHtml()}`;
     if (device.ownName !== void 0) return device.name;
     return device.onThisMac && device.user ? `Running as ${userDisplayName(device.user)}` : device.name;
   }
+  strictObject({
+    name: string().min(1).max(256),
+    chosen: deviceNameSchema.optional()
+  });
   const REPLY_EMOTES = ["nod", "salute", "tick", "tuck", "aww"];
   const FIRSTMATE_EMOTES = [
     "greet",

@@ -140,6 +140,14 @@ describe("a chosen name on the devices list", () => {
     expect(pairing.names.own()).toBeUndefined();
   });
 
+  // INF-8443's approved plan, part 2: This computer's row asks "What to call" its own name.
+  it("tells a window's Rename this computer's own name and the one chosen for it", () => {
+    const { pairing } = pairingIn(join(scratchDir("pairing-names-"), "devices"));
+    expect(pairing.names.ownNames(HOME)).toEqual({ name: HOME });
+    pairing.rename(OWN_COMPUTER, "Desk", HOME);
+    expect(pairing.names.ownNames(HOME)).toEqual({ name: HOME, chosen: "Desk" });
+  });
+
   it("takes a removed device's chosen name with it", () => {
     const dir = join(scratchDir("pairing-names-"), "devices");
     const { pairing } = pairingIn(dir);

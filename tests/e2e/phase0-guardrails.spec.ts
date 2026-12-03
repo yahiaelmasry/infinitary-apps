@@ -122,6 +122,7 @@ test("keeps node globals out of the page and exposes a tamper-proof bridge", asy
     "onSignIns",
     "onThisMac",
     "openSharing",
+    "ownName",
     "remove",
     "rename",
     "restart",

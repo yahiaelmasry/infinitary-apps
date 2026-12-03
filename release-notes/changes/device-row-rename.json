@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "device-row-rename",
+      "kind": "feature",
+      "title": "Rename a device from its row in Settings, Devices",
+      "body": "Every row in Settings, Devices now offers Rename first in its menu, This computer and phones included. It asks one question in place of the row, holding the name the device shows now: Enter saves, Escape cancels, and an empty name goes back to the device's own name. A renamed row's line names its own name, so you can still tell which computer it is.",
+      "area": "devices",
+      "picture": {
+        "dark": "device-row-rename-dark.webp",
+        "light": "device-row-rename-light.webp",
+        "alt": "The Devices tab asking what to call Kun's Mac mini, with Build box typed in the field beside Save and Cancel"
+      },
+      "docsSite": ["your-other-computers"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

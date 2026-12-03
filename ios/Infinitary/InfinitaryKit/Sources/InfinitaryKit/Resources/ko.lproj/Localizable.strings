@@ -3817,6 +3817,7 @@
 "settingsDevicesNoNewWork" = "새 작업 없음";
 "settingsDevicesNoSignIns" = "아직 로그인 없음";
 "settingsDevicesOtherAddress" = "기타 주소";
+"settingsDevicesOwnNamePart" = "원래 이름 %1$@";
 "settingsDevicesPanelCommandLabel" = "새 명령 · 다른 컴퓨터";
 "settingsDevicesPanelCommandNetwork" = "이 명령은 이 컴퓨터에서 Infinitary를 받아 오므로 두 컴퓨터가 같은 네트워크에 있어야 해요.";
 "settingsDevicesPanelCommandRun" = "다른 컴퓨터의 터미널에서, 그곳의 작업을 실행할 사용자로 이 명령을 한 번 실행하세요.";
@@ -3860,6 +3861,11 @@
 "settingsDevicesRemovedWhenBackLine" = "돌아오면 제거돼요.";
 "settingsDevicesRemoving" = "제거 중...";
 "settingsDevicesRemovingSetUp" = "Infinitary가 %1$@ 설정한 것을 제거하는 중…";
+"settingsDevicesRename" = "이름 바꾸기";
+"settingsDevicesRenameAsk" = "%1$@을(를) 부를 이름";
+"settingsDevicesRenameOwn" = "원래 이름은 %1$@(으)로 남아요. 비워 두면 원래 이름으로 돌아가요.";
+"settingsDevicesRenameSave" = "저장";
+"settingsDevicesRenameSay" = "Infinitary의 모든 곳에 이 이름이 보여요.";
 "settingsDevicesRowActions" = "%1$@ 동작";
 "settingsDevicesRunningAs" = "%1$@(으)로 실행 중";
 "settingsDevicesRuns" = "%1$@ 실행";
@@ -3871,6 +3877,7 @@
 "settingsDevicesSeenSinceWhen" = "%1$@부터 연락 닿지 않음";
 "settingsDevicesSettingUp" = "설정 중";
 "settingsDevicesShowProgress" = "진행 상황 보기";
+"settingsDevicesShownAsPart" = "표시 이름 %1$@";
 "settingsDevicesSignInsAddAccount" = "계정 추가";
 "settingsDevicesSignInsAddressFor" = "%1$@에서 쓸 주소";
 "settingsDevicesSignInsAsOf" = "%1$@ 기준";

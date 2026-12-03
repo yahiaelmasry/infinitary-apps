@@ -1,5 +1,5 @@
 ---
-source: e3adaab4360bb2a0
+source: 46dae1844cac70a2
 title: Deine anderen Computer
 description: Füge deine anderen Computer hinzu, damit du deinen ersten Offizier von jedem aus steuern kannst, sie die Arbeit deiner Projekte ausführen lassen kannst und eine Kopie behältst, die übernehmen kann.
 ---
@@ -71,6 +71,14 @@ Die anderen Bereiche der Einstellungen werden auf dem Computer gelesen und geän
 Um aufzuhören, öffne auf diesem Computer die Einstellungen → **Geräte** und drück **Verlassen**.
 Um einen Computer vom Computer deines ersten Offiziers abzutrennen, öffne sein Menü, die drei Punkte in seiner Zeile, und wähl **Entfernen**.
 Ein Computer, der deinen ersten Offizier nur steuert, braucht einen neuen Link, um zurückzukommen.
+
+## Einen Computer umbenennen {#rename-a-computer}
+
+Jeder Computer, den du hinzufügst, dein Telefon und der Computer, auf dem dein erster Offizier lebt, können einen Namen tragen, den du wählst.
+Öffne das Menü in seiner Zeile, die drei Punkte, und wähl **Umbenennen**, oder bitte deinen ersten Offizier, ihn umzubenennen.
+Tipp den Namen ein und drück die Eingabetaste: Überall in Infinitary steht dann dieser Name, und sein eigener Name wählt ihn weiterhin aus, wenn du danach fragst.
+Lass den Namen leer, um zu seinem eigenen Namen zurückzukehren.
+Ein Name, den schon ein anderes deiner Geräte trägt, wird abgelehnt.
 
 ## Ein Computer, der Arbeit ausführt {#a-computer-that-runs-work}
 
