@@ -1457,6 +1457,7 @@ Nothing of the home's sign-ins is sent here, and nothing of these goes to the ho
 - **Claude work, ranked within this computer's own accounts.**
   A task placed here binds the account the home ranks first among this computer's own (`actualComputerPool`, `src/core/routing/computerPool.ts`): the Prefer for crew work pin, then the allowance band and spend priority of the reading this computer took; equal ranks keep the order this computer lists, since it says nothing of when it last picked each.
   A conversation reopened here keeps the account it last ran on while that account is enabled, signed in and still lists the task's model, so a spent allowance waits for its reset rather than moving by itself (`keepsThere`).
+  That account outlives a restart on either side: the computer keeps it in the task's state and names it on the task's roster row while no conversation is open (`accountId`), and the home reads it there (`PlacedSessions.accountOf`).
 - **GitHub** (`src/core/helper/forges.ts`; `docs/forge.md`, "A computer's own sign-in"): this computer's own sign-in for its clones and pushes, kept in `forges/` by its own `ForgeSignIns`.
   GitHub's device flow runs here, its code to read goes home as a notice, the captain enters it on GitHub's page there, and this computer asks GitHub until it says yes and keeps the sign-in.
   `inf:sign-ins:cancel` stops it, and so does a newer one, since only one code is on screen at a time.

@@ -83,6 +83,12 @@ const taskStateSchema = z.object({
    * by itself. An older run drops it.
    */
   updateStop: z.enum(["stopping", "stopped", "withdrawn"]).optional(),
+  /**
+   * The computer's own account its conversation was last bound to here, kept
+   * while none is open so a home that restarted, or found this computer
+   * restarted, still reopens it there (`PlacedRosterTask.accountId`).
+   */
+  account: z.string().min(1).max(256).optional(),
 });
 export type PlacedTaskState = z.infer<typeof taskStateSchema>;
 

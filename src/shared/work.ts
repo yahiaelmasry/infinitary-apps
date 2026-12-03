@@ -1130,6 +1130,12 @@ export const placedRosterTaskSchema = z.object({
   /** The newest event number it has written. */
   seq: z.number().int().nonnegative(),
   state: placedStateSchema.optional(),
+  /**
+   * The computer's own account its conversation was last bound to there, also
+   * while none is open; absent when it was bound to none, or from a computer
+   * older than this (`claude-login-on-account-rows.md`).
+   */
+  accountId: z.string().min(1).max(256).optional(),
   /** Its working copy is there, not yet retired (`inf:working-copy:retire`). */
   workingCopy: z.boolean().optional(),
 });

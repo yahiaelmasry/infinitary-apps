@@ -131695,6 +131695,11 @@
                       "streaming"
                     ]
                   },
+                  "accountId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
                   "workingCopy": {
                     "type": "boolean"
                   }

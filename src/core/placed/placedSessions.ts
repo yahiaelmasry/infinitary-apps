@@ -689,9 +689,11 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
 
   accountOf(machine: string, taskId: string): string | undefined {
     const placed = this.placed.get(taskId);
+    const listed = this.devices.get(machine)?.roster?.tasks.get(taskId);
     const accountId =
       (placed && heldSession(placed)?.servingAccount()) ??
-      this.devices.get(machine)?.roster?.tasks.get(taskId)?.state?.accountId;
+      listed?.state?.accountId ??
+      listed?.accountId;
     return accountId ? accountKey(machine, accountId) : undefined;
   }
 

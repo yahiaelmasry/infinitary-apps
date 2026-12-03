@@ -316,6 +316,8 @@ export async function placed(
     updateReturnMs?: number;
     /** The commit name a conversation's shell carries (`workspace/commitName.ts`). */
     commitName?: SessionHostOptions["commitName"];
+    /** Which of the computer's own accounts a binding is (`OwnAccounts`). */
+    accounts?: SessionHostOptions["accounts"];
   } = {},
 ) {
   const home = standInHome();
@@ -382,6 +384,7 @@ export async function placed(
           ...(copies ? { copies } : {}),
           ...(options.leftovers ? { leftovers: options.leftovers } : {}),
           ...(options.commitName ? { commitName: options.commitName } : {}),
+          ...(options.accounts ? { accounts: options.accounts } : {}),
           ask,
           factories: {
             pi: options.toolSignal

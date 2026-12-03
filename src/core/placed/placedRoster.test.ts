@@ -17,7 +17,10 @@ import { WorkDevices } from "./workDevices";
 
 const THERE = "work-computer";
 
-function contactWith(tasks: TaskService, listed: { task: string; closed: boolean }[]) {
+function contactWith(
+  tasks: TaskService,
+  listed: { task: string; closed: boolean; accountId?: string }[],
+) {
   const paths = appPathsFor("/nowhere/infinitary-placed-roster");
   const devices = new WorkDevices();
   let contact: (heard: { deviceId: string; contact: "in-reach" | "gone" }) => void = () => {};
@@ -30,7 +33,13 @@ function contactWith(tasks: TaskService, listed: { task: string; closed: boolean
       return {
         tasksDir: join(paths.userData, "there", "tasks"),
         worktreesDir: join(paths.userData, "there", "worktrees"),
-        tasks: listed.map(({ task, closed }) => ({ task, open: false, closed, seq: 0 })),
+        tasks: listed.map(({ task, closed, accountId }) => ({
+          task,
+          open: false,
+          closed,
+          seq: 0,
+          ...(accountId ? { accountId } : {}),
+        })),
       };
     },
     onWorkDevice: (listener) => {
@@ -39,7 +48,7 @@ function contactWith(tasks: TaskService, listed: { task: string; closed: boolean
     },
     onViewDevice: () => () => {},
   });
-  new PlacedSessions({
+  const placed = new PlacedSessions({
     tasks,
     paths,
     devices,
@@ -52,6 +61,7 @@ function contactWith(tasks: TaskService, listed: { task: string; closed: boolean
   });
   return {
     asked,
+    placed,
     reach: async () => {
       contact({ deviceId: THERE, contact: "in-reach" });
       for (let turn = 0; turn < 10; turn += 1)
@@ -104,5 +114,21 @@ describe("a work computer's contact", () => {
       "inf:session:close t-elsewhere",
       "inf:session:roster",
     ]);
+  });
+
+  // The claude-midtask answer "stay": after this Mac or that computer
+  // restarted, no conversation is open there, and the roster still names the
+  // account the task's conversation ran on, which its reopen keeps.
+  it("names the computer's own account a task last ran on there while no conversation is open", async () => {
+    const tasks = new TaskService({ db: freshDatabase(), now: () => Date.now() });
+    seedTask(tasks, { id: "t-ran", title: "ran", status: "idle", deviceId: THERE });
+    seedTask(tasks, { id: "t-unbound", title: "unbound", status: "idle", deviceId: THERE });
+    const roster = contactWith(tasks, [
+      { task: "t-ran", closed: false, accountId: "acct_e4845125" },
+      { task: "t-unbound", closed: false },
+    ]);
+    await roster.reach();
+    expect(roster.placed.accountOf(THERE, "t-ran")).toBe(`acct_e4845125@${THERE}`);
+    expect(roster.placed.accountOf(THERE, "t-unbound")).toBeUndefined();
   });
 });

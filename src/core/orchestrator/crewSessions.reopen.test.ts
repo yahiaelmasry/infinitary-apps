@@ -1201,8 +1201,8 @@ describe("CrewSupervisor", () => {
     // The captain's claude-midtask answer (stay): a conversation on a
     // computer's Claude account stays on it, waiting out a spent allowance,
     // rather than moving to whichever account there ranks first now.
-    // Review finding F9: it keeps that account only while it still lists the
-    // task's model there (docs/helper.md, "Its own sign-ins").
+    // It keeps that account only while it still lists the task's model there
+    // (docs/helper.md, "Its own sign-ins").
     it.each([
       { workLists: "claude-fable-5-1", binds: "claude-work" },
       { workLists: "claude-sonnet-5-5", binds: "claude-personal" },

@@ -813,6 +813,7 @@ export class SessionHost {
       tasks: [...tasks].sort().map((task) => {
         const held = this.hold(task);
         const state = held.session ? this.stateOf(held) : undefined;
+        const account = held.account ?? held.state.account;
         return {
           task,
           open: held.session !== null,
@@ -822,6 +823,7 @@ export class SessionHost {
             : {}),
           seq: held.state.seq,
           ...(state ? { state } : {}),
+          ...(account ? { accountId: account } : {}),
           ...(copies ? { workingCopy: copies.has(task) } : {}),
         };
       }),
@@ -1021,6 +1023,8 @@ export class SessionHost {
         held.personal = personal?.held;
         held.backend = binding.backend;
         held.account = this.options.accounts?.of(binding);
+        held.state = { ...held.state, account: held.account };
+        this.writeOut(held);
         held.renewal = session.takeRenewal() ?? held.heldRenewal;
         held.heldRenewal = undefined;
         held.unsubscribe = await followCompletions(
