@@ -553,7 +553,10 @@ describe("ClaudeAuthBackend", () => {
       readStore: async () => ({ state: "absent" }),
       configDir: () => store,
     });
-    expect(await backend.health(accountRef(store))).toEqual({ state: "unsigned" });
+    expect(await backend.health(accountRef(store))).toEqual({
+      state: "unsigned",
+      claudeLogin: "terminal",
+    });
     // INF-2317: missing client cannot make a saved refresh date a sign-out.
     writeFileSync(
       join(store, ".credentials.json"),
@@ -1200,6 +1203,8 @@ describe("ClaudeAuthBackend on a computer that runs work: a code pasted back", (
     expect(client.seen.pasted).toBe("good-code#s1");
     expect(existsSync(folderOf(store))).toBe(false);
     expect(CLAUDE_LOGIN_UNFINISHED_THERE_TEXT).not.toMatch(/harness|keychain/i);
+    // The account signs in into its own folder there, which /login never reaches.
+    expect(CLAUDE_LOGIN_UNFINISHED_THERE_TEXT).not.toMatch(/\/login/);
   });
 
   it("stops the client when the sign-in is stopped while it waits for the code", async () => {

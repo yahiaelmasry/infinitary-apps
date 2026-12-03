@@ -122,6 +122,22 @@ function servesThere(account: AccountView, nowMs: number): boolean {
   return !withheldThere(account) && standingCutOff(account, nowMs) === undefined;
 }
 
+/**
+ * Whether a conversation that ran on `accountId` there resumes on it again
+ * (docs/claude-client.md, "Moving work between Claude accounts"): as a
+ * resume here keeps a healthy account, one still listed for the provider,
+ * enabled, signed in and withheld by nothing but a cut-off is kept, so a
+ * spent allowance waits for its reset rather than moving by itself.
+ */
+export function keepsThere(
+  signIns: ComputerSignIns | null | undefined,
+  accountId: string | undefined,
+  provider: string | undefined,
+): boolean {
+  const account = signIns?.accounts.find((row) => row.id === accountId);
+  return account !== undefined && account.providerId === provider && !withheldThere(account);
+}
+
 /** Whether an account a computer listed serves nothing for a reason other than a cut-off. */
 function withheldThere(account: AccountView): boolean {
   return !(

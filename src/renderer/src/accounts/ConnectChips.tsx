@@ -229,13 +229,17 @@ export function ProviderChips({
     // accounts had folders, so a second account cannot be added there. Each
     // Claude account here, and on a newer computer, keeps its login in a
     // folder of its own (docs/claude-client.md); a newer computer names
-    // which login each of its rows uses (`claudeLogin`) and an older one
-    // never does, so the row tells them apart.
+    // which login each of its Claude subscription rows uses, signed in or
+    // not (`claudeLogin`), and an older one never does, so its rows tell
+    // them apart.
     const loginTaken =
       ONE_LOGIN_PROVIDERS.has(provider.id) &&
       account !== undefined &&
       (provider.id !== CLAUDE_PROVIDER_ID ||
-        (place === "there" && account.claudeLogin === undefined));
+        (place === "there" &&
+          !accounts.some(
+            (row) => row.providerId === CLAUDE_PROVIDER_ID && row.claudeLogin !== undefined,
+          )));
     // There, Claude's chip says in place why it is off; its rest label names
     // the account the sign-in holds and how to change it, since signing in to
     // another account in a terminal there is the one way to another Claude

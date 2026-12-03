@@ -46,14 +46,13 @@ The client passes the label on to every command it runs, and the account evaluat
 For sign-in, `claudeAuth.ts` lets the client open the browser.
 The app does not open that page again on its own; the person can, and can paste a code the page shows or cancel.
 One Claude sign-in runs at a time.
-On this computer, Connect never uses a login already there: it signs in afresh into the account's own folder ("Each Claude account's own folder", below).
-On a computer that runs work, where the code is pasted back, Connect uses the login already in that computer's `~/.claude`, and a second Connect waiting behind the first uses the login the first one saved.
-There, the row's Sign in shows only once Anthropic refused the saved sign-in, so it runs the client's own login over that sign-in, even when the app cannot read it now, and never uses it once more (INF-2319).
+Connect never uses a login already there, on this computer or on a computer that runs work, where the code is pasted back: it signs in afresh into the account's own folder ("Each Claude account's own folder", below).
+A Claude account a computer that runs work connected before its accounts had folders keeps that computer's `~/.claude`; its row's Sign in shows only once Anthropic refused the saved sign-in, so it runs the client's own login over that sign-in, even when the app cannot read it now, and never uses it once more (INF-2319).
 It counts only a new login: a different credential in the store, or, where the store cannot be read, a clean finish and the client's word that it is signed in.
 Both login paths bypass the credential cache when taking the before and after readings under the store lease, including after a status call, so writes within one modification-date tick neither hide a new login nor count a pre-existing credential as one.
 Those reads keep prompting disabled; ordinary health and allowance reads retain their modification-date cache.
 A second Sign in while one is open is refused in a sentence, and a sign-in asks macOS nothing itself.
-When that sign-in ends with no reason, the person is told Claude failed, and to run /login in the Claude Code CLI, whose saved login the first mate then uses.
+When that sign-in ends with no reason, the person is told Claude failed: on this computer, to run /login in the Claude Code CLI, whose saved login the first mate then uses; on a computer that runs work, to try again.
 
 ### Each Claude account's own folder
 

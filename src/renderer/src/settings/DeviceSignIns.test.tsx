@@ -370,6 +370,45 @@ describe("a computer's Claude account row", () => {
     expect(chips).not.toContain("one sign-in per computer");
   });
 
+  // Review finding F4: whether a computer takes another Claude account is
+  // its own fact, not the sign-in state of the first row it listed.
+  it("offers another Claude account beside an own-folder account there that is signed out", () => {
+    const signedOut = {
+      ...claude,
+      label: "alex@example.com",
+      connected: false,
+      claudeLogin: "own-folder" as const,
+    };
+    const signedOutRow = row(undefined, undefined, signedOut, "Mac mini");
+    expect(signedOutRow).not.toContain("Claude sign-in on Mac mini");
+    expect(signedOutRow).not.toContain("signed in for Infinitary only");
+    const chips = renderToStaticMarkup(
+      <ProviderChips
+        providers={[
+          {
+            id: "anthropic-claude",
+            name: "Claude",
+            tier: "subscription",
+            authTypes: ["oauth"],
+            connected: true,
+            billedPerToken: false,
+          },
+        ]}
+        accounts={[
+          // Access a company set up for Claude Code there names no login of its own.
+          { ...claude, id: "claude-org", label: "Organization", access: "organization" as const },
+          signedOut,
+        ]}
+        busyProviderId={null}
+        onConnect={noop}
+        variant="foot"
+        place="there"
+      />,
+    );
+    expect(chips).toContain("Add another Claude account");
+    expect(chips).not.toContain("one sign-in per computer");
+  });
+
   it("keeps this Mac's own Retry, which asks macOS here", () => {
     expect(row(refused(KEYCHAIN_VALUE_FAILURE_DETAIL.keychain_needs_grant), noop)).toContain(
       ">Retry<",

@@ -169,10 +169,12 @@ export interface AccountBackend {
 
 /** `status()` is this projection so existing connected-badge callers keep working. */
 export function statusFromHealth(health: CredentialHealth): AccountStatus {
-  if (health.state === "unsigned") return { connected: false };
+  const login = health.claudeLogin ? { claudeLogin: health.claudeLogin } : {};
+  if (health.state === "unsigned") return { connected: false, ...login };
   if (health.state === "needs_reauth") {
     return {
       connected: false,
+      ...login,
       reason:
         health.reason === REFRESH_TOKEN_LAPSED || health.reason === undefined
           ? "unrenewable"
@@ -186,7 +188,7 @@ export function statusFromHealth(health: CredentialHealth): AccountStatus {
     ...(health.access ? { access: health.access } : {}),
     ...(health.gateway ? { gateway: health.gateway } : {}),
     ...(health.sentThrough ? { sentThrough: health.sentThrough } : {}),
-    ...(health.claudeLogin ? { claudeLogin: health.claudeLogin } : {}),
+    ...login,
     ...(health.reason ? { reason: health.reason } : {}),
     ...(health.detail ? { detail: health.detail } : {}),
   };

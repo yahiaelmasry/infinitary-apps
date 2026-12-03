@@ -16,8 +16,10 @@ import { contractChange } from "../connection/contractChanges";
 import { capWithOverflow } from "../overflow";
 import { crewmateHandoverDir, crewmateSessionsDir, crewmateTempDir } from "../paths";
 import { NeedsNewConversation, NothingOpenedThere } from "../placed/crewMachines";
+import { parseAccountKey } from "../placed/placedAccounts";
 import { sameModel } from "../placed/placedSpecs";
 import { namedPremiumUnasked } from "../program/programScript";
+import { keepsThere } from "../routing/computerPool";
 import type { PiModelRef } from "../routing/routingEngine";
 import { crewRunbookText } from "../runbooks/runbooks";
 import { summaryCompaction } from "../session/compaction";
@@ -900,11 +902,21 @@ export class CrewSessions {
     const rerouted = routedAgain;
     const target = move ?? rerouted;
     // A task on a computer that runs work binds that computer's own
-    // account again there; no account of this Mac's is chosen for it.
+    // account again there, the one it last ran on while that one is still
+    // healthy (`keepsThere`); no account of this Mac's is chosen for it.
+    const servedThere =
+      !target && machine !== LOCAL_MACHINE_ID
+        ? await this.keptThere(
+            machine,
+            record.id,
+            previousProvider ??
+              (record.model ? parseOfferingKey(record.model).provider : undefined),
+          )
+        : undefined;
     const selecting = target
       ? { ...(target.accountId ? { accountId: target.accountId } : {}), changed: false }
       : machine !== LOCAL_MACHINE_ID
-        ? { changed: false }
+        ? { ...(servedThere ? { accountId: servedThere } : {}), changed: false }
         : custom
           ? { accountId: record.accountId ?? undefined, changed: false }
           : (this.core.options.accounts?.reselectForResume(record.id, record.accountId) ?? {
@@ -1629,6 +1641,20 @@ export class CrewSessions {
   }
 
   /** Candidate credentials may replace a connection only between matching turns. */
+  /** The computer's own account a task last ran on there, when a resume keeps it (`keepsThere`). */
+  private async keptThere(
+    machine: string,
+    taskId: string,
+    provider: string | undefined,
+  ): Promise<string | undefined> {
+    const machines = this.core.options.machines;
+    const key = machines?.accountOf(machine, taskId);
+    const accountId = key ? parseAccountKey(key)?.accountId : undefined;
+    if (!machines || !accountId) return undefined;
+    const signIns = await machines.signInsOf(machine).catch(() => null);
+    return keepsThere(signIns, accountId, provider) ? accountId : undefined;
+  }
+
   accountHasActiveTurns(accountId: string): boolean {
     return [...this.core.tasks.values()].some(
       (task) => task.accountId === accountId && (task.turn.busy || task.session?.isStreaming()),

@@ -183,9 +183,14 @@ export const CLAUDE_LOGIN_UNREADABLE_THERE_TEXT =
 export const CLAUDE_LOGIN_UNFINISHED_TEXT =
   "Claude failed to sign in. Open Terminal, start the Claude Code CLI, and run /login. Then connect Claude here again.";
 
-/** The same on a computer that runs work (`pasteCode`), read at its home. */
+/**
+ * The same on a computer that runs work (`pasteCode`), read at its home.
+ * Each account there signs in into its own folder, which a /login in that
+ * computer's Claude Code CLI never reaches, so the sentence offers only
+ * another try.
+ */
 export const CLAUDE_LOGIN_UNFINISHED_THERE_TEXT =
-  "Claude failed to sign in there. On that computer, start the Claude Code CLI and run /login. Then try again.";
+  "Claude failed to sign in there. Try again, and paste the code Claude's sign-in page shows.";
 
 export type ClaudeAuthBackendOptions = {
   /** Injectable for tests; production spawns the real client. */
@@ -824,7 +829,11 @@ export class ClaudeAuthBackend implements AccountBackend {
     return { ...health, state: "degraded", reason: issue, ...(detail ? { detail } : {}) };
   }
 
-  /** A subscription's health, saying which login it is when it has one (`AccountView.claudeLogin`). */
+  /**
+   * A subscription's health, saying which login it is (`AccountView.claudeLogin`),
+   * signed in or not: a computer's home reads it off any of its Claude rows to
+   * know whether that computer takes another Claude account.
+   */
   private async subscriptionHealth(
     account: AccountRef,
     version: string | undefined,
@@ -834,7 +843,6 @@ export class ClaudeAuthBackend implements AccountBackend {
       ...(await this.storeHealth(this.folderOf(account), version)),
       ...(gateway ? { gateway } : {}),
     };
-    if (health.state === "unsigned") return health;
     return { ...health, claudeLogin: readOwnFolder(account.dir) ? "own-folder" : "terminal" };
   }
 
