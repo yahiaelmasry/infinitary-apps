@@ -46,6 +46,7 @@ import { automationHistoryOf } from "./dispatcher/automationHistory";
 import { cardMediaHandlers } from "./dispatcher/cardMedia";
 import { type CoreHandlers, createCatalogDispatch } from "./dispatcher/catalogDispatch";
 import { crewGroupingHandlers } from "./dispatcher/crewGroupingHandlers";
+import { deviceCustomHandlers } from "./dispatcher/deviceCustomHandlers";
 import { projectHandlers } from "./dispatcher/projectHandlers";
 import { moveRepositories } from "./dispatcher/repositoryMove";
 import { resetHandlers } from "./dispatcher/resetHandlers";
@@ -595,25 +596,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     "inf:devices:forge-sign-in-browser": (...a) => services.deviceSignIns.forgeBrowser(...a),
     "inf:devices:forge-sign-out": (deviceId, host) =>
       services.deviceSignIns.signOutForge(deviceId, host),
-    // The key rides connect once and is parsed out of the answer before it returns.
-    "inf:devices:custom:address": (deviceId, baseUrl) =>
-      services.deviceSignIns.custom(deviceId, "inf:sign-ins:custom-address", [baseUrl]),
-    "inf:devices:custom:profiles": (deviceId) =>
-      services.deviceSignIns.custom(deviceId, "inf:sign-ins:custom-profiles", []),
-    "inf:devices:custom:review": (deviceId, baseUrl, mode, pem) =>
-      services.deviceSignIns.custom(deviceId, "inf:sign-ins:custom-review", [baseUrl, mode, pem]),
-    "inf:devices:custom:connect": (deviceId, input) =>
-      services.deviceSignIns.custom(deviceId, "inf:sign-ins:custom-connect", [input]),
-    "inf:devices:custom:check": (deviceId, draftId, modelId) =>
-      services.deviceSignIns.custom(deviceId, "inf:sign-ins:custom-check", [draftId, modelId]),
-    "inf:devices:custom:discover": (deviceId, draftId) =>
-      services.deviceSignIns.custom(deviceId, "inf:sign-ins:custom-discover", [draftId]),
-    "inf:devices:custom:cancel": (deviceId, draftId) =>
-      services.deviceSignIns.custom(deviceId, "inf:sign-ins:custom-cancel", [draftId]),
-    "inf:devices:custom:save": (deviceId, draftId, paused) =>
-      services.deviceSignIns.custom(deviceId, "inf:sign-ins:custom-save", [draftId, paused]),
-    "inf:devices:custom:recheck": (deviceId, accountId) =>
-      services.deviceSignIns.custom(deviceId, "inf:sign-ins:custom-recheck", [accountId]),
+    ...deviceCustomHandlers(services),
 
     "inf:cards:list": () => services.supervisor.cards.ended.stack(),
 
