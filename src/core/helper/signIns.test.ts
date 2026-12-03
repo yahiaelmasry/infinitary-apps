@@ -539,20 +539,19 @@ describe("a computer that runs work signs in to its own subscriptions from its h
   // INF-142's review of FI3-1806: a read that waited on the store is no try.
   it("reads Claude's model list there once a session there lets go of the login's store", async () => {
     const world = await joined({ claudeLogin: "live" });
-    // A crewmate's Claude session there holds the login's store, so a list read there waits.
-    const release = await acquireSessionLease(world.claudeDir);
     await signInToClaude(world);
     const { accounts } = await world.held();
     const account = accounts.vault.list().find((row) => row.providerId === CLAUDE_PROVIDER_ID);
     if (!account) throw new Error("The computer kept no Claude account.");
-    // The ended message precedes the sign-in's model-list and allowance work.
-    // Keep the lease until that work finishes, not merely until the message arrives.
-    await expect.poll(() => world.claude.allowanceReads.includes("sign-in")).toBe(true);
-    expect(world.claude.listReads).toBe(0);
-    // The session ends; the next allowance reading asks Claude's client for its list.
+    // The sign-in read the list once, in the account's own folder.
+    await expect.poll(() => world.claude.listReads).toBe(1);
+    // A crewmate's Claude session there holds the account's own store, so a list read there waits.
+    const release = await acquireSessionLease(world.claude.ownFolder(account.id));
+    await accounts.readModels?.(account.id);
+    expect(world.claude.listReads).toBe(1);
     release();
     await accounts.readAllowance("interval");
-    await expect.poll(() => world.claude.listReads).toBe(1);
+    await expect.poll(() => world.claude.listReads).toBe(2);
   });
 
   it("signs a new Claude account in there over the login in that computer's saved passwords, and never lets macOS ask", async () => {
