@@ -29,6 +29,14 @@ const ACCOUNT = {
   dir: "/nonexistent/accounts/google-antigravity/acct_agy",
 };
 
+/** An account in a folder of its own, where the sign-in's check runs the program. */
+function account() {
+  return { ...ACCOUNT, dir: scratchDir("infinitary-agy-account-") };
+}
+
+/** A program that answers the check as one with no sign-in: `auth_required` at `session/new`. */
+const SIGNED_OUT: AgyScenario = { auth: "required", turns: [] };
+
 /** The program's own words around Google's link, read from a real `agy acp --login`. */
 const LINK = "https://accounts.google.com/o/oauth2/auth?access_type=offline&client_id=agy";
 const LOGIN_WORDS = `Open this link in a browser to log in with Google:\n\n  ${LINK}\n\nThen paste the authorization code, or the full URL of the page you land on, and press Enter:\n`;
@@ -77,32 +85,45 @@ describe("signing in to Antigravity", () => {
     // The program's own words, read from a real `agy acp --login`, with its
     // link cut to the parts the sign-in reads.
     const link = LINK;
-    const agy = program({ login: { stdout: LOGIN_WORDS, readCode: true, exit: 0 } });
+    const agy = program({
+      acp: SIGNED_OUT,
+      login: { stdout: LOGIN_WORDS, readCode: true, exit: 0 },
+    });
     const backend = new AntigravityAuthBackend({ program: agy.program });
     const login = bridge("4/0Abc-code");
 
-    await backend.login({ ...ACCOUNT, type: "oauth", bridge: login.value });
+    const ref = account();
+    await backend.login({ ...ref, type: "oauth", bridge: login.value });
 
     expect(login.opened).toEqual([link]);
     expect(login.notices).toContainEqual(expect.objectContaining({ kind: "auth_url", url: link }));
     expect(login.prompts.map((prompt) => prompt.kind)).toEqual(["manual_code"]);
-    expect(agy.log()).toContainEqual(expect.objectContaining({ args: ["acp", "--login"] }));
-    expect(agy.log().at(-1)).toEqual({ code: "4/0Abc-code" });
+    // The check met a signed-out program first, then the program's own
+    // sign-in ran and took the code.
+    expect(agy.log()).toEqual([
+      expect.objectContaining({ args: ["acp", "--gemini-dir", join(ref.dir, "check")] }),
+      expect.objectContaining({ started: expect.anything() }),
+      expect.objectContaining({ method: "initialize" }),
+      expect.objectContaining({ method: "session/new" }),
+      expect.objectContaining({ args: ["acp", "--login"] }),
+      { code: "4/0Abc-code" },
+    ]);
     // Removing the account never signs the program out.
     expect(await backend.logout({ ...ACCOUNT })).toEqual({ login: "kept" });
   });
 
   it("says the sign-in did not finish when the program exits without signing in", async () => {
-    const agy = program({ login: { stderr: "login cancelled\n", exit: 1 } });
+    const agy = program({ acp: SIGNED_OUT, login: { stderr: "login cancelled\n", exit: 1 } });
     const backend = new AntigravityAuthBackend({ program: agy.program });
 
     await expect(
-      backend.login({ ...ACCOUNT, type: "oauth", bridge: bridge().value }),
+      backend.login({ ...account(), type: "oauth", bridge: bridge().value }),
     ).rejects.toThrow(ANTIGRAVITY_LOGIN_WORDS.unfinished);
   });
 
   it("stops the program when the person stops the sign-in", async () => {
     const agy = program({
+      acp: SIGNED_OUT,
       login: {
         stdout: "Open https://accounts.google.com/o/oauth2/auth?client_id=agy\n",
         hang: true,
@@ -111,7 +132,7 @@ describe("signing in to Antigravity", () => {
     const backend = new AntigravityAuthBackend({ program: agy.program });
     const login = bridge();
 
-    const signingIn = backend.login({ ...ACCOUNT, type: "oauth", bridge: login.value });
+    const signingIn = backend.login({ ...account(), type: "oauth", bridge: login.value });
     await vi.waitFor(() =>
       expect(login.notices.map((notice) => notice.kind)).toContain("auth_url"),
     );
@@ -125,6 +146,7 @@ describe("signing in to Antigravity", () => {
     // Reviewer's finding: a left prompt kept the program waiting until the
     // sign-in's timeout, and its one login refused another try meanwhile.
     const agy = program({
+      acp: SIGNED_OUT,
       login: {
         stdout:
           "Open this link in a browser to log in with Google:\n\n  https://accounts.google.com/o/oauth2/auth?client_id=agy\n\n",
@@ -135,7 +157,7 @@ describe("signing in to Antigravity", () => {
     const backend = new AntigravityAuthBackend({ program: agy.program });
 
     await expect(
-      backend.login({ ...ACCOUNT, type: "oauth", bridge: bridge(new Error("cancelled")).value }),
+      backend.login({ ...account(), type: "oauth", bridge: bridge(new Error("cancelled")).value }),
     ).rejects.toThrow("The sign-in was stopped.");
     expect(agy.log()).toContainEqual({ stopped: true });
   });
@@ -173,10 +195,6 @@ describe("signing in to Antigravity", () => {
 describe("checking Antigravity's sign-in first", () => {
   const TIER = "Antigravity Starter Quota";
   const GEMINI = [{ id: "gemini-4-hydrogen-high", name: "Gemini 4 Hydrogen (High)" }];
-
-  function account() {
-    return { ...ACCOUNT, dir: scratchDir("infinitary-agy-account-") };
-  }
 
   type Entry = Record<string, unknown>;
   const ranLogin = (log: Entry[]) =>
@@ -244,6 +262,8 @@ describe("checking Antigravity's sign-in first", () => {
       expect(agy.log().at(-1)).toEqual({ code: "4/0Abc-code" });
       expect((await backend.health(ref)).identity).toBeUndefined();
     },
+    // The silent case waits out its 1 s check; its fastest Mac run took 1.06 s (docs/test-cohorts.md, "Budgets").
+    10_000,
   );
 
   it("signs in with another Google account with no check, forgetting the tier it read", async () => {
@@ -305,7 +325,9 @@ describe("checking Antigravity's sign-in first", () => {
       if (!ranLogin(log)) expect(opened, context).toBe(true);
       expect(methods(log), context).not.toContain("session/prompt");
     }
-  }, 60_000);
+    // 40 sign-ins, each starting the stand-in program up to twice; the fastest
+    // of three Mac runs took 13.1 s (docs/test-cohorts.md, "Budgets").
+  }, 70_000);
 });
 
 describe("reading the Antigravity allowance", () => {

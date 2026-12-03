@@ -98,7 +98,9 @@ export type AccountLoginRequest = AccountRef & {
    * The account already exists and signs in again (`AccountVault.signIn`):
    * the login its store holds is the one the provider refused or that went
    * away, so the provider's own login runs rather than that login being
-   * used once more. Absent on a first connect (`AccountVault.add`).
+   * used once more. Antigravity, whose program keeps its own sign-in, asks
+   * the program live first, as a first connect does (docs/antigravity-client.md,
+   * "Signing in"). Absent on a first connect (`AccountVault.add`).
    */
   again?: boolean;
   /**

@@ -687,8 +687,8 @@ export class AccountVault {
    * provider flow as `add`, same bridge tagging, but the registry row, its
    * label, its pin and its siblings all stay exactly where they are - only
    * the store's contents change, and only the harness writes them. The
-   * backend hears it is a sign-in again (`again`), or for `another` account,
-   * so it runs the provider's own login rather than reusing a refused one.
+   * backend hears `again` and `another`: it does not reuse a refused login
+   * (Antigravity asks its program live first, docs/antigravity-client.md).
    */
   async signIn(accountId: string, bridge: AuthInteractionBridge, another = false): Promise<void> {
     const account = this.requireAccount(accountId);

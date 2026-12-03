@@ -101,7 +101,12 @@ export async function checkSignIn(options: SignInCheckOptions): Promise<SignInCh
     clearTimeout(timer);
     options.signal?.removeEventListener("abort", stop);
     await acp.close(500);
-    rmSync(folder, { recursive: true, force: true });
+    // Only the program's answer decides. A folder something still holds,
+    // such as a helper the stopped program started or, on Windows, a
+    // process working in it, stays for the next check to reuse.
+    try {
+      rmSync(folder, { recursive: true, force: true });
+    } catch {}
   }
 }
 
