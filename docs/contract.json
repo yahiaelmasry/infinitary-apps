@@ -36192,11 +36192,24 @@
         "prefixItems": [
           {
             "type": "string"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "another": {
+                "type": "boolean",
+                "const": true
+              }
+            },
+            "required": [
+              "another"
+            ],
+            "additionalProperties": false
           }
         ],
         "items": false,
         "minItems": 1,
-        "maxItems": 1
+        "maxItems": 2
       },
       "response": {
         "type": "object",

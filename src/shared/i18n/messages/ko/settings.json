@@ -1507,6 +1507,8 @@
   "settingsSubscriptionsMenuPrefer": "선원 작업에 우선 사용",
   "settingsSubscriptionsMenuRename": "이름 바꾸기",
   "settingsSubscriptionsMenuResetSlots": "모델 수준 재설정",
+  "settingsSubscriptionsMenuSignInAnother": "다른 Google 계정으로 로그인",
+  "settingsSubscriptionsMenuSignInAnotherDetail": "터미널의 Antigravity가 쓰는 계정도 바뀝니다",
   "settingsSubscriptionsMenuStopUsingResets": "저장된 재설정 자동 사용 그만하기",
   "settingsSubscriptionsMenuUseReset": "저장된 재설정 사용",
   "settingsSubscriptionsMenuUseResetDetail": "Codex가 로그인해 가장 먼저 만료되는 재설정을 사용해요",

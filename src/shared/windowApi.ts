@@ -1158,8 +1158,11 @@ export type FirstmateApi = {
       type: "oauth" | "api_key",
       options?: { enterpriseHost: string },
     ) => Promise<AccountView>;
-    /** Sign an existing account in again, into its own store; nothing else moves. */
-    signIn: (accountId: string) => Promise<AccountView>;
+    /**
+     * Sign an existing account in again, into its own store; nothing else
+     * moves. `another` signs in with another account of the provider's.
+     */
+    signIn: (accountId: string, options?: { another: true }) => Promise<AccountView>;
     remove: (accountId: string) => Promise<{ ok: true }>;
     /** With `deviceId`, rename, pause and prefer act on that computer that runs work's own account. */
     rename: (accountId: string, label: string, deviceId?: string) => Promise<{ ok: true }>;

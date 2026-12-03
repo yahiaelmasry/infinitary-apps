@@ -1513,6 +1513,8 @@
   "settingsSubscriptionsMenuPrefer": "乗組員の作業で優先",
   "settingsSubscriptionsMenuRename": "名前を変更",
   "settingsSubscriptionsMenuResetSlots": "モデルのレベルをリセット",
+  "settingsSubscriptionsMenuSignInAnother": "別の Google アカウントでサインイン",
+  "settingsSubscriptionsMenuSignInAnotherDetail": "ターミナルの Antigravity が使うアカウントも切り替わります",
   "settingsSubscriptionsMenuStopUsingResets": "保存済みのリセットの自動使用をやめる",
   "settingsSubscriptionsMenuUseReset": "保存済みのリセットを使う",
   "settingsSubscriptionsMenuUseResetDetail": "Codex がサインインし、期限が最も近いものを使います",

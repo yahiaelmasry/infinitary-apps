@@ -1663,6 +1663,8 @@
   "settingsSubscriptionsMenuPrefer": "التفضيل لعمل الطاقم",
   "settingsSubscriptionsMenuRename": "إعادة التسمية",
   "settingsSubscriptionsMenuResetSlots": "إعادة تعيين مستويات النماذج",
+  "settingsSubscriptionsMenuSignInAnother": "تسجيل الدخول بحساب Google آخر",
+  "settingsSubscriptionsMenuSignInAnotherDetail": "يبدّل أيضًا الحساب الذي يستخدمه Antigravity في الطرفية",
   "settingsSubscriptionsMenuStopUsingResets": "إيقاف استخدام إعادات التعيين المحفوظة تلقائيًا",
   "settingsSubscriptionsMenuUseReset": "استخدم إعادة تعيين محفوظة",
   "settingsSubscriptionsMenuUseResetDetail": "يسجّل Codex الدخول ويستخدم الأقرب انتهاءً",

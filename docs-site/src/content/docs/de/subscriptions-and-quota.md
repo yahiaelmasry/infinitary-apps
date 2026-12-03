@@ -1,5 +1,5 @@
 ---
-source: c42ca3bca496d713
+source: 4b4693e0c19eb812
 title: Abos und Kontingent
 description: Wie du deine KI-Abos hinzufügst, das Kontingent deines Tarifs ablesen kannst und was deine Crew tut, wenn es aufgebraucht ist.
 ---
@@ -62,6 +62,8 @@ Auch dein erster Offizier kann damit arbeiten: Wähle unter **Modell des ersten 
 Solange er über Antigravity läuft, liest dein erster Offizier Gmail, Kalender und andere Google-Inhalte nicht selbst, weil Antigravity eine eigene Kopie des Gesprächs behält, die **Google-Inhalte löschen** nicht erreicht; deine Crewmitglieder lesen sie weiterhin.
 Bevor du dich anmeldest, zeigt Infinitary, was Googles Bedingungen sagen: Sie erlauben einer anderen App, Antigravity unverändert auszuführen, und wenn Google entscheidet, dass eine Nutzung gegen die Bedingungen verstößt, kann es deinen Zugang zu Antigravity sperren, wogegen du Einspruch einlegen kannst.
 Antigravitys eigene Google-Anmeldung meldet dich an, sodass Infinitary dein Passwort oder deine Tokens nie sieht, und du kannst ein Antigravity-Konto verbinden.
+Ist Antigravity auf deinem Computer schon angemeldet, nutzt **Mit Google anmelden** diese Anmeldung, ohne Googles Seite zu öffnen, und das Konto zeigt deinen Tarif, etwa Antigravity Starter Quota.
+Um ein anderes Google-Konto zu nutzen, wähle im Menü des Kontos **Mit einem anderen Google-Konto anmelden**; das wechselt auch das Konto, das Antigravity in deinem Terminal nutzt.
 Sein Kontingent wird alle fünf Minuten gelesen, solange deine Crew oder dein erster Offizier damit arbeitet, und wenn du **Intelligenz** öffnest.
 
 ## Das Kontingent deines Tarifs ablesen {#read-your-plans-allowance}

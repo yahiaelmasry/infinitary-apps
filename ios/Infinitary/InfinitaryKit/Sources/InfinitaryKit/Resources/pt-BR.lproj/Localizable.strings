@@ -4,6 +4,7 @@
 "accountsAntigravityInstallFirst" = "instale o Antigravity primeiro";
 "accountsAntigravityLinkFaq" = "Perguntas frequentes do Google";
 "accountsAntigravityLinkTerms" = "Termos do Google";
+"accountsAntigravityLoginChecking" = "Verificando se o Antigravity já está com login neste computador...";
 "accountsAntigravityLoginCode" = "Cole o código que a página mostra depois do login.";
 "accountsAntigravityLoginCodePlaceholder" = "cole o código";
 "accountsAntigravityLoginFinish" = "Termine o login no navegador e depois volte aqui.";
@@ -4759,6 +4760,8 @@
 "settingsSubscriptionsMenuPrefer" = "Preferir para o trabalho da tripulação";
 "settingsSubscriptionsMenuRename" = "Renomear";
 "settingsSubscriptionsMenuResetSlots" = "Redefinir níveis dos modelos";
+"settingsSubscriptionsMenuSignInAnother" = "Fazer login com outra conta do Google";
+"settingsSubscriptionsMenuSignInAnotherDetail" = "Também troca a conta que o Antigravity usa no seu terminal";
 "settingsSubscriptionsMenuStopUsingResets" = "Parar de usar redefinições salvas por conta própria";
 "settingsSubscriptionsMenuUseReset" = "Usar uma redefinição salva";
 "settingsSubscriptionsMenuUseResetDetail" = "O Codex faz login e usa a que vence primeiro";

@@ -61,6 +61,8 @@ Your first mate can run on it too: pick a Gemini model under **First mate model*
 While it runs on Antigravity, your first mate does not read Gmail, Calendar or other Google content itself, because Antigravity keeps its own copy of the conversation, which **Delete Google content** cannot reach; your crewmates still read it.
 Before you sign in, Infinitary shows what Google's terms say: they let another app run Antigravity unchanged, and if Google decides a use breaks its terms, it can suspend your Antigravity access, which you can appeal.
 Antigravity's own Google sign-in signs you in, so Infinitary never sees your password or tokens, and you can connect one Antigravity account.
+If Antigravity is already signed in on your computer, **Sign in with Google** uses that sign-in without opening Google's page, and the account shows your plan, such as Antigravity Starter Quota.
+To use another Google account, choose **Sign in with another Google account** in the account's menu; it also switches the account Antigravity uses in your terminal.
 Its allowance is read every five minutes while your crew or first mate works on it, and when you open **Intelligence**.
 
 ## Read your plan's allowance

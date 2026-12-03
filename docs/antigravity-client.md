@@ -13,7 +13,7 @@ Google's FAQ (`https://antigravity.google/docs/faq`) still says other apps may n
 ## What it may and may not do
 
 The program holds the person's Google sign-in, and only the program uses it.
-Infinitary never reads the program's saved sign-in, never calls Google itself, never names itself as another client, never switches the program's sign-in, and never touches its AI credits setting.
+Infinitary never reads the program's saved sign-in, never calls Google itself, never names itself as another client, never switches the program's sign-in unless the person asks ("Signing in"), and never touches its AI credits setting.
 It names itself `infinitary` in the protocol's `initialize`.
 It offers Gemini models only: a session moves off a non-Gemini default to a Gemini model the sign-in offers, and refuses a non-Gemini model asked for by name.
 A program that lists no models keeps its own model only when that one is Gemini.
@@ -115,13 +115,20 @@ A turn the program ends with no usage ended on a failure it said in words, such 
 Antigravity serves crewmates and the first mate in the catalog (`google-antigravity`, `src/shared/providers.ts`), backed by `AntigravityAuthBackend` (`antigravityAuth.ts`), and the seat stands on its `antigravity-login` binding (`SEAT_BINDINGS`).
 Its chip is off, with "install Antigravity first", on a computer without the program.
 Pressing it shows Google's terms before anything starts, in the catalog entry's own words (`signInWarning`, `ANTIGRAVITY_SIGN_IN_WORDS` in `src/shared/antigravity.ts`): five sentences (what runs where, who holds the sign-in, what the terms allow, what a breach costs, and that the FAQ lags the terms), links to Google's terms and FAQ, and "Sign in with Google" beside "Not now" (design skill `components/core/ConnectChips`).
-Only "Sign in with Google" runs the program's own sign-in, `agy acp --login`.
+Only "Sign in with Google" starts anything, and it first asks the program whether it is signed in already (`checkSignIn`, `antigravitySignInCheck.ts`).
+The check runs `agy acp --gemini-dir <folder>` in a folder of the account's own in the vault, never the person's own Antigravity folder, with the program's automatic update off and its account line hidden, as the allowance runs ("The allowance").
+It sends `initialize`, then `session/new` with no tool servers, then `session/close`, and stops the program; it sends no prompt, so it spends nothing of the plan, takes 20 seconds at most, and removes its folder afterwards.
+Only an opened session counts as signed in: the account is added at once with no Google page, and the program's models from that session go to `AntigravityOffers` as a session's do ("The model list").
+The program answers a missing, expired or revoked sign-in with the protocol's `auth_required` (-32000); that, the time limit, an exit, or any other answer runs the program's own sign-in, `agy acp --login`.
+The row names the plan tier the opened session reported (`_meta.antigravity.tier.name`, such as Antigravity Starter Quota), kept in the account's folder (`antigravity-tier.json`), and never the Google address.
+The row's menu offers "Sign in with another Google account" (`inf:accounts:sign-in` with `another`), which runs `agy acp --login` with no check and forgets the tier; its line says it also switches the account the person's terminal Antigravity uses, since the program keeps one sign-in for the whole user.
 The program opens no browser: it prints Google's sign-in link and waits on its stdin for the code Google's page shows after the person signs in.
 The app opens that link in the browser, also shows it in the sign-in's aside, and asks for the code in one prompt, which it writes to the program's stdin; the program's exit says whether it signed in.
 Stopping the sign-in stops the program.
 The program keeps one sign-in for the whole user, so the vault keeps one Antigravity account at most and runs one sign-in at a time (`MachineLogins`, `src/core/pi/machineLogins.ts`), as it does for Claude.
 Removing the account never signs the program out.
-Nothing asks Google whether the sign-in still holds: a session that meets the protocol's sign-in error, at any step while its conversation opens or reopens or during a turn, records the typed `signed_out` cut-off (`onCutOff` when no turn exists yet to carry it), which withholds the account until its row's Sign in runs the program's sign-in again (`docs/quota.md`, "Typed cut-offs").
+Apart from the check on the person's press, nothing asks whether the sign-in still holds: a session that meets the protocol's sign-in error, at any step while its conversation opens or reopens or during a turn, records the typed `signed_out` cut-off (`onCutOff` when no turn exists yet to carry it), which withholds the account until its row's Sign in runs again (`docs/quota.md`, "Typed cut-offs").
+That Sign in checks first too, so a program signed in again from the terminal clears the cut-off with no Google page; the program's live answer, not a refused login, decides.
 
 ## The model list
 

@@ -132,6 +132,18 @@ export type AgyScenario = {
   otherConversationSays?: string;
   /** Its `session/new` answer offers models but names none as current. */
   newNamesNoModel?: true;
+  /**
+   * The plan tier its `session/new` answer names (`_meta.antigravity.tier`),
+   * as the installed 1.5.20 names a signed-in Google AI plan.
+   */
+  tier?: string;
+  /** It exits with code 1 as this request arrives, answering nothing. */
+  exitAt?: string;
+  /**
+   * It answers this request with a line that is not a message, then a result
+   * that is not the method's shape.
+   */
+  malformedAt?: string;
   /** Each prompt's steps, in order across every process the log holds. */
   turns: AgyStep[][];
 };
@@ -485,6 +497,12 @@ async function handle(message: Message): Promise<void> {
     send({ id: message.id, error: { code: -32000, message: "Authentication required" } });
     return;
   }
+  if (scenario.exitAt !== undefined && message.method === scenario.exitAt) process.exit(1);
+  if (scenario.malformedAt !== undefined && message.method === scenario.malformedAt) {
+    process.stdout.write("Loaded cached credentials.\n");
+    send({ id: message.id, result: "ok" });
+    return;
+  }
   switch (message.method) {
     case "initialize":
       if (scenario.silent) return;
@@ -520,9 +538,21 @@ async function handle(message: Message): Promise<void> {
       const offered = scenario.newNamesNoModel
         ? configOptions().map((option) => ({ ...(option as object), currentValue: undefined }))
         : configOptions();
-      send({ id: message.id, result: { sessionId: id, configOptions: offered } });
+      send({
+        id: message.id,
+        result: {
+          sessionId: id,
+          configOptions: offered,
+          ...(scenario.tier
+            ? { _meta: { antigravity: { tier: { name: scenario.tier, id: "free-tier" } } } }
+            : {}),
+        },
+      });
       return;
     }
+    case "session/close":
+      send({ id: message.id, result: {} });
+      return;
     case "session/resume": {
       const known = logged().some((entry) => entry.created === sessionId);
       if (!known) {

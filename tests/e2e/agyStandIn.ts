@@ -21,7 +21,7 @@ export function standInAgy(scenario: AgyCommandScenario) {
     readFileSync(logPath, "utf8")
       .split("\n")
       .filter(Boolean)
-      .map((line) => JSON.parse(line) as { args?: string[]; code?: string });
+      .map((line) => JSON.parse(line) as { args?: string[]; code?: string; method?: string });
   return { scenarioPath, logPath, log };
 }
 

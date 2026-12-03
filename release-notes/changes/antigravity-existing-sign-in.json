@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "antigravity-existing-sign-in",
+      "kind": "improvement",
+      "area": "subscriptions",
+      "title": "Antigravity connects with no Google page when it is already signed in",
+      "body": "If Antigravity on your computer is already signed in, Sign in with Google now uses that sign-in at once, without opening Google's page or asking for a code, and the account shows your plan, such as Antigravity Starter Quota. To use another Google account, choose Sign in with another Google account in the account's menu; it also switches the account Antigravity uses in your terminal.",
+      "picture": {
+        "dark": "antigravity-existing-sign-in-dark.webp",
+        "light": "antigravity-existing-sign-in-light.webp",
+        "alt": "Settings, Intelligence: the Antigravity account connected under Claude, its line naming the plan Antigravity Starter Quota, with its weekly allowance at 98%"
+      },
+      "docsSite": ["subscriptions-and-quota"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

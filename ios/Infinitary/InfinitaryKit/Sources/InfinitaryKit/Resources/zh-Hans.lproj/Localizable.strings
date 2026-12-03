@@ -4,6 +4,7 @@
 "accountsAntigravityInstallFirst" = "请先安装 Antigravity";
 "accountsAntigravityLinkFaq" = "Google 常见问题";
 "accountsAntigravityLinkTerms" = "Google 条款";
+"accountsAntigravityLoginChecking" = "正在检查此电脑上的 Antigravity 是否已登录...";
 "accountsAntigravityLoginCode" = "登录后，粘贴页面上显示的代码。";
 "accountsAntigravityLoginCodePlaceholder" = "粘贴代码";
 "accountsAntigravityLoginFinish" = "请在浏览器中完成登录，然后回到这里。";
@@ -4759,6 +4760,8 @@
 "settingsSubscriptionsMenuPrefer" = "优先用于船员工作";
 "settingsSubscriptionsMenuRename" = "重命名";
 "settingsSubscriptionsMenuResetSlots" = "重置模型级别";
+"settingsSubscriptionsMenuSignInAnother" = "使用其他 Google 账户登录";
+"settingsSubscriptionsMenuSignInAnotherDetail" = "也会切换终端中 Antigravity 使用的账户";
 "settingsSubscriptionsMenuStopUsingResets" = "停止自动使用已保存的重置";
 "settingsSubscriptionsMenuUseReset" = "使用已保存的重置";
 "settingsSubscriptionsMenuUseResetDetail" = "Codex 登录后使用最先到期的那一次";

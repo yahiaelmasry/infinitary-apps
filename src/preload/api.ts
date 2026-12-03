@@ -760,8 +760,12 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
         readableRequest("inf:accounts:add", () =>
           invoke("inf:accounts:add", providerId, type, options),
         ),
-      signIn: (accountId) =>
-        readableRequest("inf:accounts:sign-in", () => invoke("inf:accounts:sign-in", accountId)),
+      signIn: (accountId, options) =>
+        readableRequest("inf:accounts:sign-in", () =>
+          options
+            ? invoke("inf:accounts:sign-in", accountId, options)
+            : invoke("inf:accounts:sign-in", accountId),
+        ),
       remove: (accountId) =>
         readableRequest("inf:accounts:remove", () => invoke("inf:accounts:remove", accountId)),
       rename: (accountId, label, deviceId) =>

@@ -1,10 +1,12 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ANTIGRAVITY_PROVIDER_ID, antigravityMissingText } from "@shared/antigravity";
 import type { AuthNotice, AuthPromptView } from "@shared/providers";
 import { describe, expect, it, vi } from "vitest";
 import type { AgyCommandScenario } from "../../../tests/helpers/agyCommandStandIn";
+import type { AgyScenario } from "../../../tests/helpers/agyStandIn";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { pickFrom, seededRandom } from "../../../tests/helpers/seededRandom";
 import type { AuthInteractionBridge } from "../pi/piAuth";
 import { ANTIGRAVITY_LOGIN_WORDS, AntigravityAuthBackend, signInLink } from "./antigravityAuth";
 import { readUsageReport, STOP_GRACE_MS } from "./antigravityUsage";
@@ -27,6 +29,10 @@ const ACCOUNT = {
   dir: "/nonexistent/accounts/google-antigravity/acct_agy",
 };
 
+/** The program's own words around Google's link, read from a real `agy acp --login`. */
+const LINK = "https://accounts.google.com/o/oauth2/auth?access_type=offline&client_id=agy";
+const LOGIN_WORDS = `Open this link in a browser to log in with Google:\n\n  ${LINK}\n\nThen paste the authorization code, or the full URL of the page you land on, and press Enter:\n`;
+
 function program(scenario: AgyCommandScenario) {
   const dir = scratchDir("infinitary-agy-command-");
   const scenarioPath = join(dir, "scenario.json");
@@ -37,12 +43,13 @@ function program(scenario: AgyCommandScenario) {
     command: process.execPath,
     args: [STAND_IN, scenarioPath, logPath, ...args],
   });
+  const program = () => ({ command: process.execPath, args: [STAND_IN, scenarioPath, logPath] });
   const log = () =>
     readFileSync(logPath, "utf8")
       .split("\n")
       .filter(Boolean)
       .map((line) => JSON.parse(line) as Record<string, unknown>);
-  return { launch, log };
+  return { launch, program, log };
 }
 
 function bridge(answer: string | Error = "") {
@@ -69,15 +76,9 @@ describe("signing in to Antigravity", () => {
   it("opens the link the program prints and hands the program the code Google's page shows", async () => {
     // The program's own words, read from a real `agy acp --login`, with its
     // link cut to the parts the sign-in reads.
-    const link = "https://accounts.google.com/o/oauth2/auth?access_type=offline&client_id=agy";
-    const agy = program({
-      login: {
-        stdout: `Open this link in a browser to log in with Google:\n\n  ${link}\n\nThen paste the authorization code, or the full URL of the page you land on, and press Enter:\n`,
-        readCode: true,
-        exit: 0,
-      },
-    });
-    const backend = new AntigravityAuthBackend({ launch: agy.launch(["acp", "--login"]) });
+    const link = LINK;
+    const agy = program({ login: { stdout: LOGIN_WORDS, readCode: true, exit: 0 } });
+    const backend = new AntigravityAuthBackend({ program: agy.program });
     const login = bridge("4/0Abc-code");
 
     await backend.login({ ...ACCOUNT, type: "oauth", bridge: login.value });
@@ -85,17 +86,15 @@ describe("signing in to Antigravity", () => {
     expect(login.opened).toEqual([link]);
     expect(login.notices).toContainEqual(expect.objectContaining({ kind: "auth_url", url: link }));
     expect(login.prompts.map((prompt) => prompt.kind)).toEqual(["manual_code"]);
-    expect(agy.log()).toEqual([
-      expect.objectContaining({ args: ["acp", "--login"] }),
-      { code: "4/0Abc-code" },
-    ]);
+    expect(agy.log()).toContainEqual(expect.objectContaining({ args: ["acp", "--login"] }));
+    expect(agy.log().at(-1)).toEqual({ code: "4/0Abc-code" });
     // Removing the account never signs the program out.
     expect(await backend.logout({ ...ACCOUNT })).toEqual({ login: "kept" });
   });
 
   it("says the sign-in did not finish when the program exits without signing in", async () => {
     const agy = program({ login: { stderr: "login cancelled\n", exit: 1 } });
-    const backend = new AntigravityAuthBackend({ launch: agy.launch(["acp", "--login"]) });
+    const backend = new AntigravityAuthBackend({ program: agy.program });
 
     await expect(
       backend.login({ ...ACCOUNT, type: "oauth", bridge: bridge().value }),
@@ -109,7 +108,7 @@ describe("signing in to Antigravity", () => {
         hang: true,
       },
     });
-    const backend = new AntigravityAuthBackend({ launch: agy.launch(["acp", "--login"]) });
+    const backend = new AntigravityAuthBackend({ program: agy.program });
     const login = bridge();
 
     const signingIn = backend.login({ ...ACCOUNT, type: "oauth", bridge: login.value });
@@ -133,7 +132,7 @@ describe("signing in to Antigravity", () => {
         exit: 0,
       },
     });
-    const backend = new AntigravityAuthBackend({ launch: agy.launch(["acp", "--login"]) });
+    const backend = new AntigravityAuthBackend({ program: agy.program });
 
     await expect(
       backend.login({ ...ACCOUNT, type: "oauth", bridge: bridge(new Error("cancelled")).value }),
@@ -149,7 +148,7 @@ describe("signing in to Antigravity", () => {
   });
 
   it("offers no sign-in, and says why, on a computer without the program", async () => {
-    const backend = new AntigravityAuthBackend({ launch: () => undefined });
+    const backend = new AntigravityAuthBackend({ program: () => undefined });
 
     expect(backend.authTypes(ANTIGRAVITY_PROVIDER_ID)).toEqual([]);
     expect(backend.unavailable()?.detail).toBe(antigravityMissingText());
@@ -161,6 +160,152 @@ describe("signing in to Antigravity", () => {
       detail: antigravityMissingText(),
     });
   });
+});
+
+/**
+ * Intent: INF-8539's approved plan, the captain's answer A ("Use it at
+ * once: no question; switch afterwards from the row"): before `agy acp
+ * --login`, the sign-in asks the installed program whether it is signed in
+ * already, and only an opened session skips Google's page. Each case plays
+ * the program over its own protocol (`tests/helpers/agyStandIn.ts`) and
+ * reads from the stand-in's log whether the program's own sign-in ran.
+ */
+describe("checking Antigravity's sign-in first", () => {
+  const TIER = "Antigravity Starter Quota";
+  const GEMINI = [{ id: "gemini-4-hydrogen-high", name: "Gemini 4 Hydrogen (High)" }];
+
+  function account() {
+    return { ...ACCOUNT, dir: scratchDir("infinitary-agy-account-") };
+  }
+
+  type Entry = Record<string, unknown>;
+  const ranLogin = (log: Entry[]) =>
+    log.some((entry) => Array.isArray(entry.args) && entry.args.includes("--login"));
+  const methods = (log: Entry[]) =>
+    log.flatMap((entry) => (typeof entry.method === "string" ? [entry.method] : []));
+
+  it("uses a signed-in program's sign-in with no Google page, and names its plan tier", async () => {
+    const agy = program({
+      acp: { tier: TIER, models: GEMINI, turns: [] },
+      login: { stdout: LOGIN_WORDS, readCode: true, exit: 0 },
+    });
+    const offered: unknown[] = [];
+    const backend = new AntigravityAuthBackend({
+      program: agy.program,
+      onOffered: (accountId, models) => offered.push([accountId, models]),
+    });
+    const ref = account();
+    const login = bridge("4/0Abc-code");
+
+    await backend.login({ ...ref, type: "oauth", bridge: login.value });
+
+    expect(ranLogin(agy.log())).toBe(false);
+    expect(login.opened).toEqual([]);
+    expect(login.prompts).toEqual([]);
+    // The check opens a conversation and closes it; it sends no prompt.
+    expect(methods(agy.log())).toEqual(["initialize", "session/new", "session/close"]);
+    expect(agy.log()).toContainEqual({
+      method: "session/new",
+      params: { cwd: join(ref.dir, "check"), mcpServers: [] },
+    });
+    // It runs in the account's own folder, never the person's Antigravity folder,
+    // with the program's account line hidden, and leaves that folder behind it.
+    expect(agy.log()[0]).toEqual({
+      args: ["acp", "--gemini-dir", join(ref.dir, "check")],
+      env: { AGY_CLI_DISABLE_AUTO_UPDATE: "1", AGY_CLI_HIDE_ACCOUNT_INFO: "1" },
+    });
+    expect(existsSync(join(ref.dir, "check"))).toBe(false);
+    expect(await backend.health(ref)).toEqual({
+      state: "healthy",
+      authType: "oauth",
+      identity: { plan: TIER },
+    });
+    expect(offered).toEqual([[ref.accountId, GEMINI]]);
+  });
+
+  it.each([
+    ["signed out", { auth: "required", turns: [] }],
+    ["silent", { silent: true, turns: [] }],
+    ["exiting", { exitAt: "session/new", turns: [] }],
+    ["malformed", { malformedAt: "session/new", turns: [] }],
+  ] satisfies [string, AgyScenario][])(
+    "runs Google's sign-in when the program is %s",
+    async (_case, acp) => {
+      const agy = program({ acp, login: { stdout: LOGIN_WORDS, readCode: true, exit: 0 } });
+      const backend = new AntigravityAuthBackend({ program: agy.program, checkTimeoutMs: 1_000 });
+      const ref = account();
+      const login = bridge("4/0Abc-code");
+
+      await backend.login({ ...ref, type: "oauth", bridge: login.value });
+
+      expect(methods(agy.log())).toContain("initialize");
+      expect(ranLogin(agy.log())).toBe(true);
+      expect(login.opened).toEqual([LINK]);
+      expect(agy.log().at(-1)).toEqual({ code: "4/0Abc-code" });
+      expect((await backend.health(ref)).identity).toBeUndefined();
+    },
+  );
+
+  it("signs in with another Google account with no check, forgetting the tier it read", async () => {
+    const agy = program({
+      acp: { tier: TIER, turns: [] },
+      login: { stdout: LOGIN_WORDS, readCode: true, exit: 0 },
+    });
+    const backend = new AntigravityAuthBackend({ program: agy.program });
+    const ref = account();
+    await backend.login({ ...ref, type: "oauth", bridge: bridge().value });
+    expect((await backend.health(ref)).identity).toEqual({ plan: TIER });
+    const checks = methods(agy.log()).length;
+
+    await backend.login({
+      ...ref,
+      type: "oauth",
+      again: true,
+      another: true,
+      bridge: bridge("4/0Abc-code").value,
+    });
+
+    expect(methods(agy.log())).toHaveLength(checks);
+    expect(ranLogin(agy.log())).toBe(true);
+    expect((await backend.health(ref)).identity).toBeUndefined();
+  });
+
+  it("adds an account without the program's own sign-in only when the check opened a session", async () => {
+    // Formal verification of the plan's one rule, over generated programs:
+    // whatever the program answers, the sign-in skipped Google's page only
+    // if the program's log shows a conversation it opened, and the check
+    // never sends a prompt. Fixed seed, so a failure replays.
+    const next = seededRandom(8539);
+    const tiers = [undefined, TIER, "", "Google AI Pro"];
+    const steps = ["initialize", "session/new", "session/close"] as const;
+    // Each case plays one answer at one step of the check, or none.
+    const answers = [
+      () => ({}),
+      () => ({ authAt: pickFrom(next, steps) }),
+      () => ({ exitAt: pickFrom(next, steps) }),
+      () => ({ malformedAt: pickFrom(next, steps) }),
+      () => ({ silent: true as const }),
+    ];
+    for (let index = 0; index < 40; index += 1) {
+      const tier = pickFrom(next, tiers);
+      const acp = {
+        ...pickFrom(next, answers)(),
+        ...(tier !== undefined ? { tier } : {}),
+        turns: [],
+      };
+      const agy = program({ acp, login: { stdout: "", exit: 0 } });
+      const backend = new AntigravityAuthBackend({ program: agy.program, checkTimeoutMs: 600 });
+      const ref = account();
+
+      await backend.login({ ...ref, type: "oauth", bridge: bridge().value });
+
+      const log = agy.log();
+      const opened = log.some((entry) => typeof entry.created === "string");
+      const context = JSON.stringify({ index, acp, log });
+      if (!ranLogin(log)) expect(opened, context).toBe(true);
+      expect(methods(log), context).not.toContain("session/prompt");
+    }
+  }, 60_000);
 });
 
 describe("reading the Antigravity allowance", () => {

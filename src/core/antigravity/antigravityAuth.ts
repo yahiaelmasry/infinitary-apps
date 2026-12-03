@@ -1,5 +1,7 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   ANTIGRAVITY_PROVIDER_ID,
   antigravityChipInstallNote,
@@ -18,7 +20,10 @@ import {
 } from "../accounts/accountBackend";
 import type { CredentialHealth, RenewalOutcome } from "../accounts/credentialHealth";
 import { hostEnv } from "../hostEnv";
+import type { OfferedModel } from "./acpReading";
 import { resolveAgyExecutable } from "./agyExecutable";
+import { checkSignIn } from "./antigravitySignInCheck";
+import { usageEnv } from "./antigravityUsage";
 
 /**
  * The account backend for a Google AI plan run through the Antigravity
@@ -30,11 +35,13 @@ import { resolveAgyExecutable } from "./agyExecutable";
  * program's sign-in.
  *
  * The program keeps one sign-in for the whole user, so the vault keeps one
- * account for it (`MACHINE_LOGINS`). Nothing here asks Google whether that
- * sign-in still holds: a session that meets the protocol's sign-in error
- * records the typed `signed_out` cut-off, which withholds the account until
- * the row's Sign in runs the program's login again (docs/quota.md, "Typed
- * cut-offs").
+ * account for it (`MACHINE_LOGINS`). A sign-in first asks the program
+ * whether it is signed in already (`checkSignIn`, INF-8539's approved plan)
+ * and uses that sign-in when a session opens; only "Sign in with another
+ * Google account" skips the check. Nothing else asks: a session that meets
+ * the protocol's sign-in error records the typed `signed_out` cut-off,
+ * which withholds the account until the row's Sign in checks again
+ * (docs/quota.md, "Typed cut-offs").
  */
 
 /** How long the program's own sign-in may take, a browser page included. */
@@ -63,40 +70,56 @@ export const ANTIGRAVITY_LOGIN_WORDS = {
   get keyRefused() {
     return m.accountsAntigravityLoginKeyRefused();
   },
+  get checking() {
+    return m.accountsAntigravityLoginChecking();
+  },
 };
 
-/** How the backend starts the program's sign-in; a stand-in replaces it in tests. */
-export type AgyLoginLaunch = (
+/**
+ * How the backend starts the program: the command and any leading
+ * arguments, to which the sign-in adds `acp --login` and the check `acp
+ * --gemini-dir <folder>`. A stand-in replaces it in tests.
+ */
+export type AgyProgram = (
   env: NodeJS.ProcessEnv,
 ) => { command: string; args: string[] } | undefined;
 
-export const defaultAgyLoginLaunch: AgyLoginLaunch = (env) => {
+export const defaultAgyProgram: AgyProgram = (env) => {
   const command = resolveAgyExecutable(env);
-  return command ? { command, args: ["acp", "--login"] } : undefined;
+  return command ? { command, args: [] } : undefined;
 };
 
+/** The file in an account's folder that names the plan tier the check last read. */
+const TIER_FILE = "antigravity-tier.json";
+
 export type AntigravityAuthBackendOptions = {
-  /** Where the program is and how its sign-in starts; the installed `agy` by default. */
-  launch?: AgyLoginLaunch;
+  /** Where the program is; the installed `agy` by default. */
+  program?: AgyProgram;
   /** The environment the program runs in; the host's by default. */
   env?: () => NodeJS.ProcessEnv;
   loginTimeoutMs?: number;
+  /** How long the sign-in check may take (`SIGN_IN_CHECK_MS` by default). */
+  checkTimeoutMs?: number;
+  /** This app's version, which the check names itself with. */
+  clientVersion?: string;
+  /** Hears the models a check's opened session offered, as each session's are heard. */
+  onOffered?: (accountId: string, models: readonly OfferedModel[]) => void;
 };
 
 export class AntigravityAuthBackend implements AccountBackend {
   readonly id = "antigravity" as const;
-  private readonly launch: AgyLoginLaunch;
+  private readonly program: AgyProgram;
   private readonly env: () => NodeJS.ProcessEnv;
   private readonly loginTimeoutMs: number;
 
-  constructor(options: AntigravityAuthBackendOptions = {}) {
-    this.launch = options.launch ?? defaultAgyLoginLaunch;
+  constructor(private readonly options: AntigravityAuthBackendOptions = {}) {
+    this.program = options.program ?? defaultAgyProgram;
     this.env = options.env ?? (() => hostEnv());
     this.loginTimeoutMs = options.loginTimeoutMs ?? LOGIN_TIMEOUT_MS;
   }
 
   private installed(): boolean {
-    return this.launch(this.env()) !== undefined;
+    return this.program(this.env()) !== undefined;
   }
 
   /** A Google AI plan signs in through the program; there is no key to paste here. */
@@ -112,23 +135,69 @@ export class AntigravityAuthBackend implements AccountBackend {
   }
 
   /**
-   * Runs the program's own sign-in (`agy acp --login`). The program opens
-   * no browser: it prints Google's sign-in link and waits on its stdin for
-   * the code Google's page shows after the person signs in. So the link
-   * opens in the browser and goes to the sign-in's aside, and the code
-   * comes back as the answer to one prompt, written to the program's stdin.
-   * The program's exit says whether it signed in; stopping the sign-in
-   * stops the program.
+   * Uses the program's sign-in when it already holds one, and otherwise runs
+   * the program's own sign-in. Unless the person asked to sign in with
+   * another Google account (`another`), the check runs first, on this press:
+   * a session it opened adds the account with no Google page and names the
+   * plan tier for the row. Any other answer runs the program's sign-in.
    */
   async login(request: AccountLoginRequest): Promise<void> {
     if (request.type !== "oauth") throw new Error(ANTIGRAVITY_LOGIN_WORDS.keyRefused);
     const env = this.env();
-    const launch = this.launch(env);
-    if (!launch) throw new Error(antigravityMissingText());
+    const program = this.program(env);
+    if (!program) throw new Error(antigravityMissingText());
+    if (!request.another && (await this.signedInAlready(request, env, program))) return;
+    // A tier the check read before names an earlier sign-in, perhaps another account's.
+    rmSync(join(request.dir, TIER_FILE), { force: true });
+    await this.programLogin(request, env, program);
+  }
+
+  /** Asks the program whether it is signed in; true when its session opened and was used. */
+  private async signedInAlready(
+    request: AccountLoginRequest,
+    env: NodeJS.ProcessEnv,
+    program: { command: string; args: string[] },
+  ): Promise<boolean> {
+    const { bridge } = request;
+    const where = { providerId: request.providerId, accountId: request.accountId };
+    bridge.notify({ ...where, kind: "progress", message: ANTIGRAVITY_LOGIN_WORDS.checking });
+    const checked = await checkSignIn({
+      program,
+      env: usageEnv(env),
+      folder: join(request.dir, "check"),
+      clientVersion: this.options.clientVersion ?? "0.0.0",
+      ...(this.options.checkTimeoutMs !== undefined ? { waitMs: this.options.checkTimeoutMs } : {}),
+      ...(bridge.signal ? { signal: bridge.signal } : {}),
+    });
+    if (bridge.signal?.aborted) throw new Error("The sign-in was stopped.");
+    if (!checked.signedIn) return false;
+    writeFileSync(join(request.dir, TIER_FILE), JSON.stringify({ tier: checked.tier ?? null }), {
+      mode: 0o600,
+    });
+    this.options.onOffered?.(request.accountId, checked.offered);
+    return true;
+  }
+
+  /**
+   * Runs the program's own sign-in (`agy acp --login`). The program prints
+   * Google's sign-in link and waits on its stdin for the code Google's page
+   * shows after the person signs in. So the link opens in the browser and
+   * goes to the sign-in's aside, and the code comes back as the answer to
+   * one prompt, written to the program's stdin. The program's exit says
+   * whether it signed in; stopping the sign-in stops the program.
+   */
+  private async programLogin(
+    request: AccountLoginRequest,
+    env: NodeJS.ProcessEnv,
+    program: { command: string; args: string[] },
+  ): Promise<void> {
     const { bridge } = request;
     const where = { providerId: request.providerId, accountId: request.accountId };
     bridge.notify({ ...where, kind: "progress", message: ANTIGRAVITY_LOGIN_WORDS.opening });
-    const child = spawn(launch.command, launch.args, { env, stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawn(program.command, [...program.args, "acp", "--login"], {
+      env,
+      stdio: ["pipe", "pipe", "pipe"],
+    });
     let output = "";
     let asked = false;
     let timedOut = false;
@@ -199,15 +268,17 @@ export class AntigravityAuthBackend implements AccountBackend {
   }
 
   /**
-   * The program on this computer is the one fact read here: nothing asks
-   * Google, and a sign-out is learned only from a session's typed refusal.
-   * No program is a fact beside the sign-in, never a sign-out.
+   * The program on this computer, and the plan tier the last check read,
+   * are the facts read here: nothing asks Google, and a sign-out is learned
+   * only from a session's typed refusal. No program is a fact beside the
+   * sign-in, never a sign-out.
    */
-  async health(_account: AccountRef): Promise<CredentialHealth> {
+  async health(account: AccountRef): Promise<CredentialHealth> {
     if (!this.installed()) {
       return { state: "degraded", reason: CLIENT_MISSING, detail: antigravityMissingText() };
     }
-    return { state: "healthy", authType: "oauth" };
+    const tier = readTier(account.dir);
+    return { state: "healthy", authType: "oauth", ...(tier ? { identity: { plan: tier } } : {}) };
   }
 
   /** The program renews its own sign-in; the app has nothing to renew. */
@@ -221,6 +292,17 @@ export class AntigravityAuthBackend implements AccountBackend {
 
   binding(_account: AccountRef): AccountBinding {
     return { via: "antigravity-login" };
+  }
+}
+
+/** The plan tier the check last read into an account's folder: the program's name for it, never a Google address. */
+function readTier(dir: string): string | undefined {
+  try {
+    const saved: unknown = JSON.parse(readFileSync(join(dir, TIER_FILE), "utf8"));
+    const tier = (saved as { tier?: unknown } | null)?.tier;
+    return typeof tier === "string" && tier ? tier : undefined;
+  } catch {
+    return undefined;
   }
 }
 

@@ -1573,6 +1573,8 @@
   "settingsSubscriptionsMenuPrefer": "Preferir para el trabajo de la tripulación",
   "settingsSubscriptionsMenuRename": "Cambiar nombre",
   "settingsSubscriptionsMenuResetSlots": "Restablecer los niveles de modelos",
+  "settingsSubscriptionsMenuSignInAnother": "Iniciar sesión con otra cuenta de Google",
+  "settingsSubscriptionsMenuSignInAnotherDetail": "También cambia la cuenta que usa Antigravity en tu terminal",
   "settingsSubscriptionsMenuStopUsingResets": "Dejar de usar restablecimientos guardados por sí solo",
   "settingsSubscriptionsMenuUseReset": "Usar un restablecimiento guardado",
   "settingsSubscriptionsMenuUseResetDetail": "Codex inicia sesión y usa el que vence primero",

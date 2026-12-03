@@ -687,17 +687,16 @@ export class AccountVault {
    * provider flow as `add`, same bridge tagging, but the registry row, its
    * label, its pin and its siblings all stay exactly where they are - only
    * the store's contents change, and only the harness writes them. The
-   * backend hears it is a sign-in again (`again`), so it runs the
-   * provider's own login rather than using the refused one once more.
+   * backend hears it is a sign-in again (`again`), or for `another` account,
+   * so it runs the provider's own login rather than reusing a refused one.
    */
-  async signIn(accountId: string, bridge: AuthInteractionBridge): Promise<void> {
+  async signIn(accountId: string, bridge: AuthInteractionBridge, another = false): Promise<void> {
     const account = this.requireAccount(accountId);
     if (isCustomApiProvider(account.providerId))
       throw new Error("Review or replace this connection's key in Intelligence.");
     const backend = this.requireBackend(account.providerId);
     const type = account.kind === "api_key" ? "api_key" : "oauth";
-    // Sign in runs the vendor's own login over the one it holds, so a
-    // second press while the first is open would start a second login.
+    // A second press while this login is open would start a second login.
     const releaseLogin = this.machineLogins.claim(account.providerId);
     let release: (() => void) | undefined;
     try {
@@ -709,6 +708,7 @@ export class AccountVault {
         type,
         bridge,
         again: true,
+        another,
         ...claudeLoginContext(account.providerId, accountId, this.liveAccounts(), (a) =>
           this.refFor(a),
         ),

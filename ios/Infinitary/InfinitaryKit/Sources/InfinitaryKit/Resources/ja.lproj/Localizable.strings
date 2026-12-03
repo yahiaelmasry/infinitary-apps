@@ -4,6 +4,7 @@
 "accountsAntigravityInstallFirst" = "先に Antigravity をインストールしてください";
 "accountsAntigravityLinkFaq" = "Google の FAQ";
 "accountsAntigravityLinkTerms" = "Google の規約";
+"accountsAntigravityLoginChecking" = "このコンピューターの Antigravity がすでにサインインしているか確認しています...";
 "accountsAntigravityLoginCode" = "サインイン後にページに表示されるコードを貼り付けてください。";
 "accountsAntigravityLoginCodePlaceholder" = "コードを貼り付け";
 "accountsAntigravityLoginFinish" = "ブラウザでサインインを終えたら、ここに戻ってください。";
@@ -4759,6 +4760,8 @@
 "settingsSubscriptionsMenuPrefer" = "乗組員の作業で優先";
 "settingsSubscriptionsMenuRename" = "名前を変更";
 "settingsSubscriptionsMenuResetSlots" = "モデルのレベルをリセット";
+"settingsSubscriptionsMenuSignInAnother" = "別の Google アカウントでサインイン";
+"settingsSubscriptionsMenuSignInAnotherDetail" = "ターミナルの Antigravity が使うアカウントも切り替わります";
 "settingsSubscriptionsMenuStopUsingResets" = "保存済みのリセットの自動使用をやめる";
 "settingsSubscriptionsMenuUseReset" = "保存済みのリセットを使う";
 "settingsSubscriptionsMenuUseResetDetail" = "Codex がサインインし、期限が最も近いものを使います";

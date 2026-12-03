@@ -1,4 +1,5 @@
 import { ACCOUNT_LABEL_MAX, type AccountView, standingCutOff } from "@shared/accounts";
+import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import { isCustomApiProvider } from "@shared/customApi";
 import { hereAs } from "@shared/deviceNames";
 import * as m from "@shared/i18n/messages.generated";
@@ -382,6 +383,7 @@ export function AccountRow({
   onSetEnabled,
   onDisconnect,
   onSignIn,
+  onSignInAnother,
   onRetry,
   onShowModels,
   onResetSlots,
@@ -410,6 +412,12 @@ export function AccountRow({
   onSetEnabled: (enabled: boolean) => void;
   onDisconnect: () => void;
   onSignIn: () => void;
+  /**
+   * Signs in with another account of the provider's, skipping the sign-in
+   * its program already holds (Antigravity's "Sign in with another Google
+   * account"); absent where the row offers none.
+   */
+  onSignInAnother?: () => void;
   /**
    * Reads this account's allowance again, asking macOS when it must. Absent
    * for an account on a computer that runs work, which never asks there:
@@ -479,6 +487,14 @@ export function AccountRow({
       ],
       [
         onUseSavedReset ? savedResetItem(quotaRow, onUseSavedReset) : null,
+        onSignInAnother
+          ? {
+              id: "sign-in-another",
+              label: m.settingsSubscriptionsMenuSignInAnother(),
+              detail: m.settingsSubscriptionsMenuSignInAnotherDetail(),
+              onSelect: onSignInAnother,
+            }
+          : null,
         own.rename,
         ...(hasModels
           ? [
@@ -930,13 +946,13 @@ export function SubscriptionsTab() {
   }, []);
 
   const signIn = useCallback(
-    (account: AccountView) => {
+    (account: AccountView, options?: { another: true }) => {
       setBusyAccount(account.id);
       setSignInEnded(null);
       cancelled.current = false;
       forgetSignInNotice(account.providerId);
       void window.infinitary.accounts
-        .signIn(account.id)
+        .signIn(account.id, options)
         .then(() => {
           void window.infinitary.app.controlWindow("front").catch(() => {});
         })
@@ -1296,6 +1312,9 @@ export function SubscriptionsTab() {
                   onSetEnabled={(enabled) => setEnabled(account, enabled)}
                   onDisconnect={() => disconnect(account)}
                   onSignIn={() => signIn(account)}
+                  {...(account.providerId === ANTIGRAVITY_PROVIDER_ID
+                    ? { onSignInAnother: () => signIn(account, { another: true }) }
+                    : {})}
                   onRetry={refreshQuota}
                   onShowModels={() => {
                     setModelsOpen(true);

@@ -1268,10 +1268,10 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
       return added;
     },
 
-    "inf:accounts:sign-in": async (accountId) => {
-      await stoppable((bridge) => services.vault.signIn(accountId, bridge)).finally(() =>
-        services.claudeSignInEnded(accountId),
-      );
+    "inf:accounts:sign-in": async (accountId, options) => {
+      await stoppable((bridge) =>
+        services.vault.signIn(accountId, bridge, options?.another === true),
+      ).finally(() => services.claudeSignInEnded(accountId));
       void services.servedModels.refresh(accountId);
       const view = (await services.vault.views()).find((entry) => entry.id === accountId);
       if (!view) throw new Error("The account is no longer registered.");

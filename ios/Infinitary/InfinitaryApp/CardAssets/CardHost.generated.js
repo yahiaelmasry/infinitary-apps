@@ -6633,6 +6633,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Google's terms`;
   }
+  function accountsAntigravityLoginChecking() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `جارٍ التحقق مما إذا كان Antigravity على هذا الحاسوب قد سجّل الدخول بالفعل...`;
+      case "de":
+        return `Es wird geprüft, ob Antigravity auf diesem Computer bereits angemeldet ist...`;
+      case "es":
+        return `Comprobando si Antigravity ya tiene la sesión iniciada en esta computadora...`;
+      case "fr":
+        return `Vérification de la connexion d'Antigravity sur cet ordinateur...`;
+      case "ja":
+        return `このコンピューターの Antigravity がすでにサインインしているか確認しています...`;
+      case "ko":
+        return `이 컴퓨터의 Antigravity가 이미 로그인되어 있는지 확인하는 중...`;
+      case "pt-BR":
+        return `Verificando se o Antigravity já está com login neste computador...`;
+      case "zh-Hans":
+        return `正在检查此电脑上的 Antigravity 是否已登录...`;
+      case "zh-Hant":
+        return `正在檢查這台電腦上的 Antigravity 是否已登入...`;
+      case "en-XA":
+        return `[Çĥéçķîñĝ ŵĥéţĥéŕ Åñţîĝŕáṽîţý öñ ţĥîš çöɱþûţéŕ îš áļŕéáðý šîĝñéð îñ... ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Checking whether Antigravity on this computer is already signed in...‬`;
+    }
+    return `Checking whether Antigravity on this computer is already signed in...`;
+  }
   function accountsAntigravityLoginCode() {
     switch (currentLanguage()) {
       case "ar":
@@ -116395,6 +116422,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Reset model slots`;
   }
+  function settingsSubscriptionsMenuSignInAnother() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تسجيل الدخول بحساب Google آخر`;
+      case "de":
+        return `Mit einem anderen Google-Konto anmelden`;
+      case "es":
+        return `Iniciar sesión con otra cuenta de Google`;
+      case "fr":
+        return `Se connecter avec un autre compte Google`;
+      case "ja":
+        return `別の Google アカウントでサインイン`;
+      case "ko":
+        return `다른 Google 계정으로 로그인`;
+      case "pt-BR":
+        return `Fazer login com outra conta do Google`;
+      case "zh-Hans":
+        return `使用其他 Google 账户登录`;
+      case "zh-Hant":
+        return `使用其他 Google 帳號登入`;
+      case "en-XA":
+        return `[Šîĝñ îñ ŵîţĥ áñöţĥéŕ Ĝööĝļé áççöûñţ ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Sign in with another Google account‬`;
+    }
+    return `Sign in with another Google account`;
+  }
+  function settingsSubscriptionsMenuSignInAnotherDetail() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يبدّل أيضًا الحساب الذي يستخدمه Antigravity في الطرفية`;
+      case "de":
+        return `Wechselt auch das Konto, das Antigravity in deinem Terminal nutzt`;
+      case "es":
+        return `También cambia la cuenta que usa Antigravity en tu terminal`;
+      case "fr":
+        return `Change aussi le compte qu'utilise Antigravity dans votre terminal`;
+      case "ja":
+        return `ターミナルの Antigravity が使うアカウントも切り替わります`;
+      case "ko":
+        return `터미널의 Antigravity가 쓰는 계정도 바뀝니다`;
+      case "pt-BR":
+        return `Também troca a conta que o Antigravity usa no seu terminal`;
+      case "zh-Hans":
+        return `也会切换终端中 Antigravity 使用的账户`;
+      case "zh-Hant":
+        return `也會切換終端機中 Antigravity 使用的帳號`;
+      case "en-XA":
+        return `[Åļšö šŵîţçĥéš ţĥé áççöûñţ ýöûŕ ţéŕɱîñáļ'š Åñţîĝŕáṽîţý ûšéš ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Also switches the account your terminal's Antigravity uses‬`;
+    }
+    return `Also switches the account your terminal's Antigravity uses`;
+  }
   function settingsSubscriptionsMenuStopUsingResets() {
     switch (currentLanguage()) {
       case "ar":
@@ -137784,6 +137865,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     accountsAntigravityInstallFirst,
     accountsAntigravityLinkFaq,
     accountsAntigravityLinkTerms,
+    accountsAntigravityLoginChecking,
     accountsAntigravityLoginCode,
     accountsAntigravityLoginCodePlaceholder,
     accountsAntigravityLoginFinish,
@@ -141505,6 +141587,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSubscriptionsMenuPrefer,
     settingsSubscriptionsMenuRename,
     settingsSubscriptionsMenuResetSlots,
+    settingsSubscriptionsMenuSignInAnother,
+    settingsSubscriptionsMenuSignInAnotherDetail,
     settingsSubscriptionsMenuStopUsingResets,
     settingsSubscriptionsMenuUseReset,
     settingsSubscriptionsMenuUseResetDetail,
@@ -142252,6 +142336,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "accountsAntigravityInstallFirst": [],
     "accountsAntigravityLinkFaq": [],
     "accountsAntigravityLinkTerms": [],
+    "accountsAntigravityLoginChecking": [],
     "accountsAntigravityLoginCode": [],
     "accountsAntigravityLoginCodePlaceholder": [],
     "accountsAntigravityLoginFinish": [],
@@ -145973,6 +146058,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSubscriptionsMenuPrefer": [],
     "settingsSubscriptionsMenuRename": [],
     "settingsSubscriptionsMenuResetSlots": [],
+    "settingsSubscriptionsMenuSignInAnother": [],
+    "settingsSubscriptionsMenuSignInAnotherDetail": [],
     "settingsSubscriptionsMenuStopUsingResets": [],
     "settingsSubscriptionsMenuUseReset": [],
     "settingsSubscriptionsMenuUseResetDetail": [],

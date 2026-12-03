@@ -1543,6 +1543,8 @@
   "settingsSubscriptionsMenuPrefer": "Für Crew-Arbeit bevorzugen",
   "settingsSubscriptionsMenuRename": "Umbenennen",
   "settingsSubscriptionsMenuResetSlots": "Modellstufen zurücksetzen",
+  "settingsSubscriptionsMenuSignInAnother": "Mit einem anderen Google-Konto anmelden",
+  "settingsSubscriptionsMenuSignInAnotherDetail": "Wechselt auch das Konto, das Antigravity in deinem Terminal nutzt",
   "settingsSubscriptionsMenuStopUsingResets": "Gespeicherte Resets nicht mehr selbst einlösen",
   "settingsSubscriptionsMenuUseReset": "Gespeicherten Reset einlösen",
   "settingsSubscriptionsMenuUseResetDetail": "Codex meldet sich an und löst den ein, der zuerst abläuft",

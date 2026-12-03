@@ -23,8 +23,9 @@ import { createAntigravitySessionFactory } from "./session";
  * allowance"). `connect` wires the allowance once the quota service exists.
  */
 export class AntigravityHome {
-  readonly backend = new AntigravityAuthBackend();
   readonly offers = new AntigravityOffers();
+  /** A sign-in check that opened a session hands over its models, as a session does. */
+  readonly backend: AntigravityAuthBackend;
   private allowance: AntigravityAllowance | undefined;
   private quota: Pick<QuotaService, "latest" | "refresh"> | undefined;
   private noteCutOff: ((accountId: string, cutOff: CutOff) => void) | undefined;
@@ -37,7 +38,15 @@ export class AntigravityHome {
       home?: AntigravitySessionDeps["home"];
       readUsage?: () => Promise<UsageRead>;
     } = {},
-  ) {}
+    options: { clientVersion?: string } = {},
+  ) {
+    this.backend = new AntigravityAuthBackend({
+      ...(options.clientVersion ? { clientVersion: options.clientVersion } : {}),
+      onOffered: (accountId, models) => {
+        this.offers.note(accountId, models);
+      },
+    });
+  }
 
   connect(
     vault: AccountVault,

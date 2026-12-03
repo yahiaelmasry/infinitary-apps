@@ -1573,6 +1573,8 @@
   "settingsSubscriptionsMenuPrefer": "Privilégier pour le travail de l’équipage",
   "settingsSubscriptionsMenuRename": "Renommer",
   "settingsSubscriptionsMenuResetSlots": "Réinitialiser les niveaux des modèles",
+  "settingsSubscriptionsMenuSignInAnother": "Se connecter avec un autre compte Google",
+  "settingsSubscriptionsMenuSignInAnotherDetail": "Change aussi le compte qu'utilise Antigravity dans votre terminal",
   "settingsSubscriptionsMenuStopUsingResets": "Ne plus utiliser les réinitialisations enregistrées d’office",
   "settingsSubscriptionsMenuUseReset": "Utiliser une réinitialisation enregistrée",
   "settingsSubscriptionsMenuUseResetDetail": "Codex se connecte et utilise celle qui expire en premier",

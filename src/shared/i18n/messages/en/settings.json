@@ -1543,6 +1543,8 @@
   "settingsSubscriptionsMenuPrefer": "Prefer for crew work",
   "settingsSubscriptionsMenuRename": "Rename",
   "settingsSubscriptionsMenuResetSlots": "Reset model slots",
+  "settingsSubscriptionsMenuSignInAnother": "Sign in with another Google account",
+  "settingsSubscriptionsMenuSignInAnotherDetail": "Also switches the account your terminal's Antigravity uses",
   "settingsSubscriptionsMenuStopUsingResets": "Stop using saved resets on their own",
   "settingsSubscriptionsMenuUseReset": "Use a saved reset",
   "settingsSubscriptionsMenuUseResetDetail": "Codex signs in and uses the one that expires first",

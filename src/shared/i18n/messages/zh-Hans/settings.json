@@ -1513,6 +1513,8 @@
   "settingsSubscriptionsMenuPrefer": "优先用于船员工作",
   "settingsSubscriptionsMenuRename": "重命名",
   "settingsSubscriptionsMenuResetSlots": "重置模型级别",
+  "settingsSubscriptionsMenuSignInAnother": "使用其他 Google 账户登录",
+  "settingsSubscriptionsMenuSignInAnotherDetail": "也会切换终端中 Antigravity 使用的账户",
   "settingsSubscriptionsMenuStopUsingResets": "停止自动使用已保存的重置",
   "settingsSubscriptionsMenuUseReset": "使用已保存的重置",
   "settingsSubscriptionsMenuUseResetDetail": "Codex 登录后使用最先到期的那一次",

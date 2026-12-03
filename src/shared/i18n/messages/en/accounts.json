@@ -4,6 +4,7 @@
   "accountsAntigravityInstallFirst": "install Antigravity first",
   "accountsAntigravityLinkFaq": "Google's FAQ",
   "accountsAntigravityLinkTerms": "Google's terms",
+  "accountsAntigravityLoginChecking": "Checking whether Antigravity on this computer is already signed in...",
   "accountsAntigravityLoginCode": "Paste the code the page shows once you have signed in.",
   "accountsAntigravityLoginCodePlaceholder": "paste the code",
   "accountsAntigravityLoginFinish": "Finish signing in with your browser, then come back here.",
