@@ -797,8 +797,11 @@ The person can give any device on the list, and this computer, a name of their o
   This computer's chosen name is read on each use, so its welcome and every place that names it follow a rename without a restart.
 - **Both names select it.**
   Runs on (`resolveWorkComputer`), the first mate's window lookups and the files command (`docs/files.md`) take the chosen name or the device's own, in any case (`deviceNamed`).
+  In Runs on and the files command, for another user on this Mac the second word is that user, never this Mac's name, which selects the home (`ownPlaceWord`); its sign-in words name it by the chosen name too (`signInPlace`).
+  A crewmate's list of the captain's computers names a renamed one by its chosen name and once by its own.
 - **What is refused.**
-  A name another device shows or answers to, its own or the one chosen for it, in any case and this computer's included, so one word never selects two computers.
+  A name another device shows or answers to, its own or the one chosen for it, in any case and this computer's included, so a rename never makes one word select two computers.
+  Only a rename is checked: a computer that joins later under a name already chosen, or one whose words in the files command match another's once spaces and punctuation are dropped, can still share a word, and the command then refuses and names both.
   An empty name, or the device's own, goes back to its own name.
 - **A device with none** reads exactly as it did before names could be chosen: no `ownName`, and its own name everywhere.
 - **Removed, moved, kept.**

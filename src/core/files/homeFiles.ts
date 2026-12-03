@@ -27,7 +27,7 @@ export function startHomeFiles(options: {
   homeName: () => string | undefined;
   /** This computer's own name, which the command answers to beside `homeName`. */
   homeOwnName?: string;
-  /** `ownNameOf`: a computer's own name while the person chose another, which the command answers to too. */
+  /** `ownNameOf`: the word that still selects a renamed computer (`ownPlaceWord`), which the command answers to too. */
   machines: Pick<CrewMachines, "computers" | "nameOf" | "ownNameOf" | "placeOf"> & {
     answersFiles(machine: string): boolean;
   };

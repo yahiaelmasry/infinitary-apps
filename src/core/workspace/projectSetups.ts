@@ -437,7 +437,7 @@ function setupCard(
       )
     : "";
   const option = (device: DeviceView) =>
-    `<option value="${escapeCardText(device.id)}"${device.id === proposed.runsOn ? " selected" : ""}>${escapeCardText(signInPlace({ name: device.name, user: device.user, onThisMac: device.onThisMac ?? false }).label)}</option>`;
+    `<option value="${escapeCardText(device.id)}"${device.id === proposed.runsOn ? " selected" : ""}>${escapeCardText(signInPlace({ ...device, onThisMac: device.onThisMac ?? false }).label)}</option>`;
   const macs = computers.filter((device) => !device.onThisMac);
   const users = computers.filter((device) => device.onThisMac);
   const runsOn = checked.origin

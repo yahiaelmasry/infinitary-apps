@@ -17983,13 +17983,14 @@ ${events}` : prompt;
     step: signInStepSchema
   });
   function signInPlace(device) {
-    const user = device.onThisMac && device.user ? userDisplayName(device.user) : void 0;
+    const renamed = device.ownName !== void 0;
+    const user = device.onThisMac && device.user ? renamed ? device.name : userDisplayName(device.user) : void 0;
     return {
       label: deviceLabel(device),
       where: user ? `as ${user}` : `on ${device.name}`,
       who: user ?? device.name,
       said: {
-        label: user ? { m: "placeRunningAs", a: { user } } : device.name,
+        label: user && !renamed ? { m: "placeRunningAs", a: { user } } : device.name,
         where: user ? { m: "placeAs", a: { user } } : { m: "placeOn", a: { computer: device.name } },
         who: user ?? device.name
       }
@@ -18022,6 +18023,7 @@ ${events}` : prompt;
     if (device)
       return signInPlace({
         name: device.name,
+        ownName: device.ownName,
         user: device.user,
         onThisMac: device.onThisMac ?? false
       });

@@ -398,6 +398,24 @@ describe("where a task runs", () => {
     expect(crewmateComputersNote(there!)).not.toContain("SSH");
   });
 
+  // Intent: INF-8443's approved plan, part 1 - the served text names a
+  // renamed computer by its chosen name and once by its own, so either word
+  // from the captain resolves.
+  it("names a computer the captain renamed by that name and once by its own in a crewmate's list", () => {
+    const machines = {
+      ...oneComputer().machines,
+      nameOf: () => "Build box",
+      ownNameOf: () => MINI_NAME,
+      placeOf: () => ({ label: "Build box", where: "on Build box", who: "Build box" }),
+    } as unknown as CrewMachines;
+    const { supervisor } = setup(fakeCrewmate(), { machines });
+    const home = supervisor.placement.computersFor(LOCAL_MACHINE_ID).computers;
+    expect(home?.workers).toEqual([{ name: "Build box", ownName: MINI_NAME }]);
+    expect(crewmateComputersNote(home!)).toContain(
+      `Build box (also called ${MINI_NAME}), which runs work`,
+    );
+  });
+
   // Intent: INF-4461, main's failing check - docs/helper.md, "A quit lifts no
   // more of these gates". A computer's new sign-in starts the tasks held for
   // it one after another; a quit during one of those starts, after which the

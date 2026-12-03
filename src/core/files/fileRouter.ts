@@ -49,9 +49,9 @@ export type FileComputer = {
 export type FileRouterOptions = {
   /** The home's own files. */
   here: FileReach;
-  /** The home's own name, once read; the command takes `home` too. */
+  /** The home as every place names it, once read: the name the person chose, or its own; the command takes `home` too. */
   homeName: () => string | undefined;
-  /** The home's own name, which the command answers to beside `homeName`. */
+  /** The home's own name while the person chose another, which the command answers to beside `homeName`. */
   homeOwnName?: () => string | undefined;
   computers: () => readonly FileComputer[];
   ask: (machine: string, channel: FileOrderChannel, args: unknown) => Promise<unknown>;

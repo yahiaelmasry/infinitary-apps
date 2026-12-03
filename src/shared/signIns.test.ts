@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ownPlaceWord } from "./devices";
 import { inLanguage } from "./i18n/current";
 import { englishOf, wordSaid } from "./i18n/said";
 import { runsOnSaid } from "./repos";
@@ -81,6 +82,36 @@ describe("where a sign-in or connection lives, in the reader's language", () => 
       who: "Builder",
     });
     expect(gone).toMatchObject({ where: "on the other computer", who: "The other computer" });
+  });
+
+  // Intent: INF-8443's approved plan, part 1 - every place that names a
+  // computer shows the name the person chose, and both names select it; for
+  // another user on this Mac the other word is that user, since this Mac's
+  // own name selects the first mate's computer.
+  it("names a renamed computer by its chosen name, another user on this computer included, and keeps its earlier word", () => {
+    const studio = {
+      id: "d-studio",
+      name: "Studio box",
+      ownName: "Kun's Mac mini",
+      user: "builder",
+      onThisMac: true,
+    };
+    const mini = { id: "d-mini", name: "Build box", ownName: "Mac mini", onThisMac: false };
+    expect(devicePlace([studio], "d-studio")).toMatchObject({
+      label: "Studio box",
+      where: "as Studio box",
+      who: "Studio box",
+    });
+    expect(inLanguage("de", () => wordedPlace(devicePlace([studio], "d-studio")).label)).toBe(
+      "Studio box",
+    );
+    expect(devicePlace([mini], "d-mini")).toMatchObject({
+      label: "Build box",
+      where: "on Build box",
+      who: "Build box",
+    });
+    expect([ownPlaceWord(studio), ownPlaceWord(mini)]).toEqual(["Builder", "Mac mini"]);
+    expect(ownPlaceWord({ user: "builder", onThisMac: true })).toBeUndefined();
   });
 
   it("fills a saved line's blank with the place, so the line reads whole in each language", () => {

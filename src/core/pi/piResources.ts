@@ -151,9 +151,10 @@ export type CrewmateComputers = {
    * Every computer that runs work on the list: its name, whether it is
    * another user on the computer where the first mate lives, and, told only
    * to a crewmate there, whether that computer reaches it with the captain's
-   * own SSH, as one added by its address.
+   * own SSH, as one added by its address. `ownName` is the word that still
+   * selects it while the person chose `name` for it (`ownPlaceWord`).
    */
-  workers: readonly { name: string; sameComputer?: boolean; ssh?: true }[];
+  workers: readonly { name: string; ownName?: string; sameComputer?: boolean; ssh?: true }[];
   /** Its shell has `infinitary-files-axi`, which copies a file from another of them (docs/files.md). */
   files?: boolean;
   /** False when this task's computer is on another contract major, so its emit_card has no files. */
@@ -169,9 +170,11 @@ export const CAPTAIN_PLACE_RULE =
   "Beside each of the captain's choices and replies, and in emit_card's answer, the app names the computer or phone whose window they used, which is where they are, whatever a card's words said. A card that needs the captain at one of these computers names that computer, the one they are using now, and how to reach it from there. When their choice comes from another one than your next step needs them at, say so on a card before you start anything that waits on them there.";
 
 function workerWords(worker: CrewmateComputers["workers"][number]): string {
+  // i18n-exempt: served to a crewmate model, not shown to a person
+  const called = worker.ownName ? `${worker.name} (also called ${worker.ownName})` : worker.name;
   const name = worker.sameComputer
-    ? `${worker.name}, another user on ${HOME.the}, which runs work`
-    : `${worker.name}, which runs work`;
+    ? `${called}, another user on ${HOME.the}, which runs work`
+    : `${called}, which runs work`;
   // i18n-exempt: served to a crewmate model, not shown to a person
   return worker.ssh ? `${name} and which this computer reaches with the captain's own SSH` : name;
 }

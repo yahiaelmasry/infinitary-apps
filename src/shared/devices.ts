@@ -1451,6 +1451,21 @@ export function deviceLabel(device: {
     : device.name;
 }
 
+/**
+ * The word besides its chosen name that still selects a renamed computer,
+ * as its place named it before (`signInPlace`): its own name or, for another
+ * user on this Mac, that user, never this Mac's name, which selects the
+ * home. Undefined while the person chose no name.
+ */
+export function ownPlaceWord(
+  device:
+    | { ownName?: string | undefined; user?: string | undefined; onThisMac?: boolean | undefined }
+    | undefined,
+): string | undefined {
+  if (device?.ownName === undefined) return undefined;
+  return device.onThisMac && device.user ? userDisplayName(device.user) : device.ownName;
+}
+
 /** The device's own name, whatever the person chose to call it. */
 export function ownNameOf(device: { name: string; ownName?: string | undefined }): string {
   return device.ownName ?? device.name;

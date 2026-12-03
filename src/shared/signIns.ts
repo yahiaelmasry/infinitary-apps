@@ -689,20 +689,28 @@ export type PlaceWords = Pick<SignInPlace, "label" | "where" | "who">;
 /**
  * How the home names a computer that runs work in its words about sign-ins
  * (the design skill's `components/devices/SignInOnAMac`): another Mac by its
- * own name, and another macOS user on this Mac by that user.
+ * own name, and another macOS user on this Mac by that user. A name the
+ * person chose (`ownName` beside it) stands where either would.
  */
 export function signInPlace(device: {
   name: string;
+  ownName?: string | undefined;
   user?: string | undefined;
   onThisMac: boolean;
 }): SignInPlace {
-  const user = device.onThisMac && device.user ? userDisplayName(device.user) : undefined;
+  const renamed = device.ownName !== undefined;
+  const user =
+    device.onThisMac && device.user
+      ? renamed
+        ? device.name
+        : userDisplayName(device.user)
+      : undefined;
   return {
     label: deviceLabel(device),
     where: user ? `as ${user}` : `on ${device.name}`,
     who: user ?? device.name,
     said: {
-      label: user ? { m: "placeRunningAs", a: { user } } : device.name,
+      label: user && !renamed ? { m: "placeRunningAs", a: { user } } : device.name,
       where: user ? { m: "placeAs", a: { user } } : { m: "placeOn", a: { computer: device.name } },
       who: user ?? device.name,
     },
@@ -821,6 +829,7 @@ export function devicePlace(
   devices: readonly {
     id: string;
     name: string;
+    ownName?: string | undefined;
     user?: string | undefined;
     onThisMac?: boolean | undefined;
   }[],
@@ -830,6 +839,7 @@ export function devicePlace(
   if (device)
     return signInPlace({
       name: device.name,
+      ownName: device.ownName,
       user: device.user,
       onThisMac: device.onThisMac ?? false,
     });
