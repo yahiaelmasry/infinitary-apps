@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "formal-verification-rule-list",
+      "kind": "improvement",
+      "area": "cards",
+      "title": "The Formal verification block lists each rule with how it was checked",
+      "body": "With the Formal verification runbook on, a merge card's Formal verification block now lists each rule as a row led by its method, such as Property test, 2,000 cases tried, Spec check or Proof. Press a row to see what the check found, the bugs added on purpose to show it can fail, and any bug it found and fixed in the change. Each point the check did not reach has its own Not checked row, and the block ends by saying what is yours to judge: whether the rule says what you want, and whether any point not checked matters to you.",
+      "picture": {
+        "dark": "formal-verification-rule-list-dark.webp",
+        "light": "formal-verification-rule-list-light.webp",
+        "alt": "A merge card's Formal verification block with one rule row labeled Property test, 2,000 cases tried, a Not checked row under it and a Your part row, and the footer reading Formal verification 1 rule"
+      },
+      "docsSite": ["runbooks"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

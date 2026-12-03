@@ -73,7 +73,7 @@ Seis empiezan desactivados hasta que los activas: **Batched pull requests**, **P
 - **Advanced architecture**: traza un mapa de las partes de un proyecto y de cómo se conectan, y muestra lo que un cambio mueve en ese mapa.
   Es un experimento.
 - **Formal verification**: cuando un cambio crea o modifica una regla que debe cumplirse en todos los casos, como quién puede hacer qué o en qué orden pueden ocurrir las cosas, un tripulante comprueba esa regla contra el código real de tu proyecto, por defecto en muchos casos generados, o con un modelo pequeño o una demostración cuando encajan, y su tarjeta de fusión nombra la regla, cómo se comprobó y qué quedó sin comprobar.
-  La tarjeta los muestra en un bloque titulado Formal verification que dice cuán fuerte fue cada comprobación, por ejemplo 2,000 casos generados probados, no es una demostración, y solo dice demostrado para una demostración real; el pie de la tarjeta cuenta las reglas comprobadas.
+  La tarjeta los muestra en un bloque titulado Formal verification que lista cada regla como una fila encabezada, en inglés, por cómo se comprobó, por ejemplo Property test · 2,000 cases tried, y solo escribe Proof para una demostración real; al pulsar una fila ves lo que encontró la comprobación, cada punto sin comprobar tiene su propia fila Not checked, y el pie de la tarjeta cuenta las reglas comprobadas.
   Un cambio sin una regla así solo añade una línea a su informe.
   Es un experimento.
 

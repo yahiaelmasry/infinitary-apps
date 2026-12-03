@@ -1,1 +1,1 @@
-{{#method=property}}Tried {{cases}} generated {{#cases=1}}case{{/cases=1}}{{^cases=1}}cases{{/cases=1}} · seed {{seed}} · not a proof{{/method=property}}{{#method=bounded}}Checked every case up to {{bound}} · not a proof{{/method=bounded}}{{#method=proof}}Proved for all inputs{{/method=proof}}
+{{>label}}: {{>covered}}

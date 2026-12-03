@@ -5,8 +5,9 @@ Each of these is a finding:
 - a rule that restates what the code does instead of what the user asked;
 - a check whose expected answer comes from the code under test;
 - a check with no recorded failure against code that breaks its rule;
-- a model with no test tying it to the real code;
-- a claim word stronger than its method, such as proved for a sampled or bounded check;
+- a spec check with no test tying it to the real code;
+- a check of a written spec declared as method bounded, which says the real code ran;
+- a claim word stronger than its method, such as proved for a sampled, bounded or spec check;
 - a change that makes or changes a rule that must hold in every case and states none.
 
 A rule the user's words leave unsettled is a question for the user, not a finding to fix by choosing.

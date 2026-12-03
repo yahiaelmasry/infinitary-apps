@@ -1,0 +1,1 @@
+{{#method=property}}Property test{{/method=property}}{{#method=bounded}}Bounded check{{/method=bounded}}{{#method=spec}}Spec check{{/method=spec}}{{#method=proof}}Proof{{/method=proof}}

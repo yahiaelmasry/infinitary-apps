@@ -24,6 +24,7 @@ import {
   FORMAL_NO_RULE_REASON,
   FORMAL_NO_RULE_TITLE,
   FORMAL_RULE,
+  FORMAL_RULE_EARLIER,
   FORMAL_RULE_MARKER,
   FORMAL_RULE_TITLE,
   FORMAL_WORDED_MARKER,
@@ -33,6 +34,7 @@ import {
   formalVerificationStory,
 } from "./scenarios/formalVerificationStory";
 import { clickInBody, factsStrip, showCard, shownCard, stageAtRest } from "./stack";
+import { pressKey } from "./windowKeys";
 
 /**
  * INF-8227, the captain's ask to make it obvious that formal verification
@@ -44,21 +46,31 @@ import { clickInBody, factsStrip, showCard, shownCard, stageAtRest } from "./sta
  * English it was saved with.
  *
  * INF-8259 moved the block into the runbook's own card section files
- * (docs/runbooks.md, "Card sections"): the words expected here are copied
- * from the cards INF-8233 showed before the move, never computed from those
- * files. A person's copy of the runbook with an edited card template draws
- * the edited block, and the crewmate's own section draws at its place.
+ * (docs/runbooks.md, "Card sections"), and INF-8540's approved plan redrew it
+ * as a list of rules: each rule a row led by its method label and what the
+ * check covered, closed until a press or Enter, each point not checked its
+ * own row shown without a press, and one Your part row. A story in the data
+ * shape older builds send draws in the same rows. The words expected here are
+ * typed from that plan, never computed from those files. A person's copy of
+ * the runbook with an edited card template draws the edited block, and the
+ * crewmate's own section draws at its place.
  *
  * Its data is a disposable local project and the scripted crewmate in
  * `scenarios/formalVerificationStory.ts`. Its completion signals are the
  * merge cards' bodies, read in their frames, and their foot strips.
  */
 
-// e2e-typed-words: copied from the cards INF-8233 showed before INF-8259 moved the block into the
-// runbook's own files, so this journey fails if those files ever draw different words.
+// e2e-typed-words: typed from INF-8540's approved plan card, so this journey fails if the
+// runbook's own files ever draw different words.
 const APPROVED = {
-  count: "1 rule checked by machine",
-  strength: "Tried 2,000 generated cases · seed 20261201 · not a proof",
+  count: "1 rule that must always hold",
+  label: "Property test",
+  covered: "2,000 cases tried",
+  strength: "Property test: 2,000 cases tried",
+  found: "The rule held in each of 2,000 generated cases.",
+  seed: "20261201 makes the same cases again.",
+  yourPart:
+    "Confirm the rule says what you want. Ask for a check of any point marked Not checked that matters to you.",
   noRule: "Formal verification: no rule.",
 };
 /** The heading the person's copy of the runbook draws in its edited card template. */
@@ -131,10 +143,28 @@ test("a merge card names the rule formal verification checked, or why there was 
       const block = frame.locator("[data-formal-verification]");
       await expect(block).toContainText("Formal verification");
       await expect(block).toContainText(APPROVED.count);
-      await expect(block).toContainText(FORMAL_RULE.rule);
-      await expect(block).toContainText(APPROVED.strength);
-      await expect(block).toContainText(FORMAL_RULE.breakCheck);
-      await expect(block).toContainText(FORMAL_RULE.unchecked);
+      const row = block.locator("[data-formal-rule] details");
+      const summary = row.locator("summary");
+      await expect(summary).toContainText(APPROVED.label);
+      await expect(summary).toContainText(APPROVED.covered);
+      await expect(summary).toContainText(FORMAL_RULE.rule);
+      // Closed at first, while each point not checked shows without a press.
+      await expect(row).not.toHaveAttribute("open", "");
+      await expect(row.getByText(APPROVED.found)).toBeHidden();
+      await expect(block.locator("[data-formal-gap]")).toHaveText(
+        `Not checked${FORMAL_RULE.unknown[0]}`,
+      );
+      await expect(block.locator("[data-formal-gap]")).toBeVisible();
+      await expect(block.locator("[data-formal-your-part]")).toContainText(APPROVED.yourPart);
+      await pressKey(summary, "Enter");
+      await expect(row).toHaveAttribute("open", "");
+      await expect(row.getByText(APPROVED.found)).toBeVisible();
+      await expect(row).toContainText(FORMAL_RULE.eachCase);
+      for (const each of FORMAL_RULE.breaks) await expect(row).toContainText(each);
+      await expect(row).toContainText(FORMAL_RULE.test);
+      await expect(row).toContainText(APPROVED.seed);
+      await pressKey(summary, "Enter");
+      await expect(row).not.toHaveAttribute("open", "");
       const foot = factsStrip(frame);
       await expect(foot.cell("section")).toContainText("Formal verification");
       await expect(foot.section).toHaveText("1 rule");
@@ -150,7 +180,7 @@ test("a merge card names the rule formal verification checked, or why there was 
             // The row the merge line shares with the buttons.
             foot.mergeLine.locator("xpath=.."),
           ],
-          name: "formal-verification-block",
+          name: "formal-verification-rule-list",
         });
     });
 
@@ -198,8 +228,14 @@ test("a merge card names the rule formal verification checked, or why there was 
       });
       await expect(page.locator("html")).toHaveAttribute("lang", "de");
       const frame = cardBodyIn(page, FORMAL_WORDED_TITLE, "de");
-      await expect(frame.locator("[data-formal-verification]")).toContainText(
-        "Formal verification",
+      const block = frame.locator("[data-formal-verification]");
+      await expect(block).toContainText("Formal verification");
+      // A rule in the earlier data shape draws in the same rows.
+      await expect(block.locator("[data-formal-rule] summary")).toContainText(
+        `${APPROVED.label}${APPROVED.covered}${FORMAL_RULE_EARLIER.rule}`,
+      );
+      await expect(block.locator("[data-formal-gap]")).toHaveText(
+        `Not checked${FORMAL_RULE_EARLIER.unchecked}`,
       );
       const foot = factsStrip(frame);
       await expect(foot.cell("section")).toContainText("Formale Verifikation");
@@ -253,9 +289,7 @@ test("a merge card names the rule formal verification checked, or why there was 
       // It sits under Checked, after the checked facts the app draws.
       const checked = frame.getByRole("heading", { name: TIERED_STORY_HEADINGS[3], exact: true });
       await expect(checked).toBeVisible();
-      const own = frame.getByText(
-        "Held 200 readings a second for ten minutes with no reading lost.",
-      );
+      const own = frame.getByText(LOAD_TEST_WORDS);
       await expect(own).toBeVisible();
       // Its title, as the crewmate gave it, heads its body on the card.
       // e2e-typed-words: the scripted crewmate's own section title

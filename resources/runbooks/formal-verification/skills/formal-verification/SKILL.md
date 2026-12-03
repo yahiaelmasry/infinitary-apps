@@ -63,14 +63,17 @@ Where the project's own instructions refuse new packages, write a seeded loop ov
 
 ## The words for the card
 
-On the merge card and in the report, for each rule: the rule in one plain sentence, the method, what it covered and what it leaves unchecked.
-Say what it covered in the words that match the method, and no stronger:
+On the merge card and in the report, for each rule: the rule in one plain sentence, the method, what it covered, what it found and each point it leaves unchecked.
+Name the method by its label and say what it covered in the words that match it, and no stronger:
 
-- a property test: tried N generated cases, with the seed;
-- a model: checked every state up to a named bound, such as three actors and two restarts;
-- a proof: proved for all inputs, only for a complete machine-checked proof of the real code; a proof run with a bound says checked up to that bound.
+- Property test (method property): N cases tried, with the seed and what each case varied;
+- Bounded check (method bounded): every case up to a named bound, such as 6 items, run on the real code;
+- Spec check (method spec): every order of events up to a named bound, such as three actors and two restarts, in a written spec of the design, as `models.md` builds one; never call it a model in words a person reads, since the app's people read model as an AI model;
+- Proof (method proof): proved for every input, only for a complete machine-checked proof of the real code; a proof run with a bound is a bounded check.
 
-Never write proved, verified or guaranteed for a sampled or bounded check.
-On a change's merge card, give the change story's section formal-verification each rule as its data, with method property, bounded or proof and its cases and seed or its bound; the runbook's own templates draw it under the label Formal verification and write these covered words from the method, so a proof run with a bound is method bounded.
+Never write proved, verified or guaranteed for a sampled, bounded or spec check, and give no score, share or confidence level.
+On a change's merge card, give the change story's section formal-verification each rule as its data: the method with its cases, seed and eachCase or its bound; breaks, each bug you added on purpose that made the check fail, as a short phrase; unknown, each point the check did not reach, one line each; and where they apply, conditions when the rule says all of several hold, fixed for each bug the check found in your change and you fixed, and test for the committed check's path.
+The runbook's own templates draw each rule as a row under the label Formal verification, led by its method's label and what it covered, and write the found and covered words from the method.
+A section saved in the earlier shape, with breakCheck and unchecked sentences, still draws; give the shape above.
 A change with no rule gives the section formal-verification-none instead, its reason one line on why.
 In the report, open each line about it with "Formal verification:".

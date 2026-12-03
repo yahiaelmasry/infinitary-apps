@@ -31,7 +31,13 @@
       "schema": "sections/rules.schema.json",
       "card": "sections/rules.card.html",
       "pullRequest": "sections/rules.pull-request.md",
-      "partials": { "strength": "sections/strength.txt", "count": "sections/count.txt" },
+      "partials": {
+        "strength": "sections/strength.txt",
+        "count": "sections/count.txt",
+        "label": "sections/label.txt",
+        "covered": "sections/covered.txt",
+        "found": "sections/found.txt"
+      },
       "foot": {
         "label": "footLabel",
         "value": "footRules",

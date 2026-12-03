@@ -17,14 +17,16 @@ import { Runbooks } from "./runbooks";
  * The Formal verification runbook's own card section files
  * (resources/runbooks/formal-verification/sections), which INF-8259's
  * approved plan moved out of app code: the merge card and the pull request
- * draw the block the captain approved in INF-8227, and its words never claim
- * more than the declared method shows (the formal-verification skill, "The
- * words for the card").
+ * draw the block as INF-8540's approved plan redrew it - a list of rules, each
+ * led by the method that checked it - and its words never claim more than the
+ * declared method shows (the formal-verification skill, "The words for the
+ * card").
  *
  * The rule, in one sentence: the card and the pull request say proved only
  * when a rule declares method proof, and never say verified or guaranteed.
- * A property test over generated rules with a fixed seed; the rules' own
- * words never use a claim word, so any claim word is the templates'.
+ * A property test over generated rules in both data shapes with a fixed
+ * seed; the rules' own words never use a claim word, so any claim word is the
+ * templates'.
  */
 const ROOT = join(process.cwd(), "resources/runbooks/formal-verification");
 const SECTIONS = readCardSections(
@@ -55,10 +57,26 @@ const UNCHECKED = [
   "More than three restarts in a row.",
 ];
 const BOUNDS = ["3 actors and 2 restarts", "lists of up to 6 items", "2 clicks and a restart"];
+const EACH_CASE = [
+  "A reading of 0 to 10,000 in liters, gallons or cubic meters, saved and loaded back.",
+  "A bill of 0.01 to 5,000.00 split among 2 to 9 people.",
+];
+const CONDITIONS = [
+  "It is not the first model.",
+  "The first model passed its own check there.",
+  "The home's check counts.",
+  "Its line equals the home's.",
+];
+const FIXED = [
+  "A retry after a restart shipped an order whose payment had failed.",
+  "A reading in gallons loaded back in liters.",
+];
+const TESTS = ["src/meter/readings.test.ts", "src/bills/split.test.ts"];
 
-type Rule = Record<string, string | number> & { method: string };
+type Rule = Record<string, string | number | string[]> & { method: string };
 
-function rule(next: () => number): Rule {
+/** A rule in the earlier sentence shape, as rules.schema.json took it before INF-8540. */
+function earlierRule(next: () => number): Rule {
   const method = pickFrom(next, ["property", "bounded", "proof"]);
   const words = {
     rule: pickFrom(next, RULES),
@@ -75,6 +93,32 @@ function rule(next: () => number): Rule {
   if (method === "bounded") return { ...words, method, bound: pickFrom(next, BOUNDS) };
   return { ...words, method };
 }
+
+const some = (next: () => number, from: readonly string[], least: number) =>
+  from.slice(0, least + Math.floor(next() * (from.length - least + 1)));
+
+/** A rule in the list shape INF-8540's plan added, with each optional field present or not. */
+function listedRule(next: () => number): Rule {
+  const method = pickFrom(next, ["property", "bounded", "spec", "proof"]);
+  const rule: Rule = {
+    rule: pickFrom(next, RULES),
+    method,
+    breaks: some(next, BREAKS, 1),
+    unknown: some(next, UNCHECKED, 1),
+  };
+  if (next() < 0.5) rule.conditions = some(next, CONDITIONS, 2);
+  if (next() < 0.5) rule.fixed = some(next, FIXED, 1);
+  if (next() < 0.5) rule.test = pickFrom(next, TESTS);
+  if (method === "property") {
+    rule.cases = 1 + Math.floor(next() * 100_000);
+    rule.seed = String(Math.floor(next() * 1e9));
+    rule.eachCase = pickFrom(next, EACH_CASE);
+  }
+  if (method === "bounded" || method === "spec") rule.bound = pickFrom(next, BOUNDS);
+  return rule;
+}
+
+const rule = (next: () => number) => (next() < 0.5 ? earlierRule(next) : listedRule(next));
 
 const HEAD = "c40687d8d4f738056e62db6ab98b90f7f7d17497";
 function story(section: Parameters<typeof filledSections>[0][number]): ChangePresentation {
@@ -131,6 +175,29 @@ const TWO_RULES: { rules: Rule[] } = {
   ],
 };
 
+const LISTED: { rules: Rule[] } = {
+  rules: [
+    {
+      rule: RULES[0] as string,
+      method: "property",
+      cases: 2000,
+      seed: "20261201",
+      eachCase: EACH_CASE[0] as string,
+      breaks: ["Dropping the unit on save", "Rounding the reading to a whole number"],
+      unknown: [UNCHECKED[0] as string, UNCHECKED[2] as string],
+      test: TESTS[0] as string,
+    },
+    {
+      rule: RULES[2] as string,
+      method: "spec",
+      bound: "3 actors and 2 restarts",
+      breaks: ["Moving the ship step before the payment check"],
+      fixed: [FIXED[0] as string],
+      unknown: ["A payment service that answers twice."],
+    },
+  ],
+};
+
 describe("the Formal verification runbook's card sections", () => {
   it("say proved only for a declared proof, and never verified or guaranteed", () => {
     const next = seededRandom(SEED);
@@ -155,32 +222,123 @@ describe("the Formal verification runbook's card sections", () => {
     expect(proofs).toBeLessThan(CASES);
   });
 
-  it("draw the approved block first under Checked, in the words INF-8227 published", () => {
-    const shown = story({ id: "formal-verification", data: TWO_RULES });
-    // Copied from INF-8233's published pull request description, before the block moved to the runbook.
+  // INF-8540's approved plan: each rule is a row led by its method label and what the check
+  // covered, its details folded behind the row, each point not checked its own row shown without
+  // a press, and one Your part row; the pull request is the same facts as a flat list.
+  it("draw each rule as a row led by its method, first under Checked", () => {
+    const shown = story({ id: "formal-verification", data: LISTED });
     expect(presentationMarkdown(shown, new Map(), "passed")).toContain(`## Checked
 
-**Formal verification** · 2 rules checked by machine
+**Formal verification** · 2 rules that must always hold
 
-* Loading a saved meter reading gives back exactly the reading that was saved, unit included\\.
-  - Tried 2,000 generated cases · seed 20261201 · not a proof
-  - Break check: Dropping the unit on save failed 37 of 2,000 cases, then the code was restored\\.
-  - Not checked: Readings saved by an earlier version of the meter\\.
-* The parts of a split bill always sum to the total, to the cent\\.
-  - Checked every case up to lists of up to 6 items · not a proof
-  - Break check: Rounding each part down failed on a bill of 10\\.01 split three ways\\.
-  - Not checked: Bills in currencies with three decimal places\\.
+* **Property test** (2,000 cases tried): Loading a saved meter reading gives back exactly the reading that was saved, unit included\\.
+  - Found: The rule held in each of 2,000 generated cases. A case outside those could still break it.
+  - Each case: A reading of 0 to 10,000 in liters, gallons or cubic meters, saved and loaded back\\.
+  - Caught a bug added on purpose to test the check: Dropping the unit on save
+  - Caught a bug added on purpose to test the check: Rounding the reading to a whole number
+  - Kept in: src\\/meter\\/readings\\.test\\.ts
+  - Seed: 20261201
+  - **Not checked:** Readings saved by an earlier version of the meter\\.
+  - **Not checked:** More than three restarts in a row\\.
+* **Spec check** (every order up to 3 actors and 2 restarts, in a spec · found and fixed 1 bug): An order is never shipped before it is paid, across retries and restarts\\.
+  - Found: The rule held in every order of events up to 3 actors and 2 restarts, in a written spec of the design. The spec is not the code, and a larger case could still break it.
+  - Caught a bug added on purpose to test the check: Moving the ship step before the payment check
+  - Found in this change and fixed: A retry after a restart shipped an order whose payment had failed\\.
+  - **Not checked:** A payment service that answers twice\\.
 
 - [x] Meter unit tests: 12 of 12 passed three runs in a row\\.`);
+    expect(presentationMarkdown(shown, new Map(), "passed")).not.toContain("Your part");
     const card = presentationCardBody(shown);
     const block = card.indexOf("data-formal-verification");
     expect(block).toBeGreaterThan(card.indexOf("<h3>Checked</h3>"));
     expect(block).toBeLessThan(card.indexOf("Meter unit tests"));
     expect(card).toContain(
-      '<strong style="font-size:14px;color:var(--fg-1)">Formal verification</strong> <span style="color:var(--fg-2)">2 rules checked by machine</span>',
+      '<strong style="font-size:14px;color:var(--fg-1)">Formal verification</strong> <span style="color:var(--fg-2)">2 rules that must always hold</span>',
     );
-    expect(card).toContain("Tried 2,000 generated cases · seed 20261201 · not a proof");
-    expect(card).toContain("Checked every case up to lists of up to 6 items · not a proof");
+    const rows = card.split("<div data-formal-rule").slice(1);
+    expect(rows).toHaveLength(2);
+    const [first = "", second = ""] = rows;
+    // The label, what was covered and the rule sit in the row's summary; the details hold the rest.
+    const summary = first.slice(first.indexOf("<summary"), first.indexOf("</summary>"));
+    expect(summary).toContain(">Property test</span>");
+    expect(summary).toContain("2,000 cases tried");
+    expect(summary).toContain("Loading a saved meter reading");
+    const details = first.slice(first.indexOf("</summary>"), first.indexOf("</details>"));
+    expect(details).toContain("The rule held in each of 2,000 generated cases.");
+    expect(details).toContain(">Each case</span>");
+    expect(details).toContain("<li>Rounding the reading to a whole number</li>");
+    expect(details).toContain(">Kept in</span>");
+    expect(details).toContain("20261201 makes the same cases again.");
+    expect(first).not.toContain("<details open");
+    // Each point not checked is its own row after the fold, shown without a press.
+    const after = first.slice(first.indexOf("</details>"));
+    expect(after.match(/data-formal-gap/g)).toHaveLength(2);
+    expect(after).toContain("More than three restarts in a row.");
+    expect(second).toContain(">Spec check</span>");
+    expect(second).toContain(" · found and fixed 1 bug");
+    expect(second).toContain(">Fixed</span>");
+    expect(card.match(/data-formal-your-part/g)).toHaveLength(1);
+    expect(card).toContain(
+      "Confirm each rule says what you want. Ask for a check of any point marked Not checked that matters to you.",
+    );
+  });
+
+  it("draw a rule in the earlier sentence shape in the same rows", () => {
+    const shown = story({ id: "formal-verification", data: TWO_RULES });
+    expect(
+      presentationMarkdown(shown, new Map(), "passed"),
+    ).toContain(`**Formal verification** · 2 rules that must always hold
+
+* **Property test** (2,000 cases tried): Loading a saved meter reading gives back exactly the reading that was saved, unit included\\.
+  - Found: The rule held in each of 2,000 generated cases. A case outside those could still break it.
+  - The check failed against code broken on purpose to test it: Dropping the unit on save failed 37 of 2,000 cases, then the code was restored\\.
+  - Seed: 20261201
+  - **Not checked:** Readings saved by an earlier version of the meter\\.
+* **Bounded check** (every case up to lists of up to 6 items): The parts of a split bill always sum to the total, to the cent\\.
+  - Found: The rule held in every case up to lists of up to 6 items, run on the real code. A larger case could still break it.
+  - The check failed against code broken on purpose to test it: Rounding each part down failed on a bill of 10\\.01 split three ways\\.
+  - **Not checked:** Bills in currencies with three decimal places\\.
+`);
+    const card = presentationCardBody(shown);
+    expect(card).toContain(">Bounded check</span>");
+    expect(card).toContain(
+      "The check failed against code broken on purpose to test it. Rounding each part down failed on a bill of 10.01 split three ways.",
+    );
+    expect(card.match(/data-formal-gap/g)).toHaveLength(2);
+  });
+
+  // INF-8540's done-when: a story in today's shape still saves and draws in the new layout, since
+  // a work computer on an older build still sends it. A property test over the earlier shape at its
+  // limits; the expected words are each rule's own, which hold no character HTML escapes.
+  it("accept and draw every rule the earlier schema took", () => {
+    const next = seededRandom(SEED + 1);
+    for (let index = 0; index < CASES; index++) {
+      const rules = Array.from({ length: 1 + Math.floor(next() * 6) }, () => {
+        const each = earlierRule(next);
+        if (each.method === "property" && next() < 0.2) each.cases = 1;
+        if (next() < 0.1) each.unchecked = `${"x".repeat(999)}.`;
+        return each;
+      });
+      const context = `case ${index} (seed ${SEED + 1}): ${JSON.stringify(rules)}`;
+      const shown = story({ id: "formal-verification", data: { rules } });
+      const card = presentationCardBody(shown);
+      const rows = card.split("<div data-formal-rule").slice(1);
+      expect(rows, context).toHaveLength(rules.length);
+      rules.forEach((each, at) => {
+        const row = rows[at] ?? "";
+        expect(row, context).toContain(
+          {
+            property: ">Property test</span>",
+            bounded: ">Bounded check</span>",
+            proof: ">Proof</span>",
+          }[each.method],
+        );
+        expect(row, context).toContain(each.rule as string);
+        expect(row, context).toContain(each.breakCheck as string);
+        const gap = row.slice(row.indexOf("data-formal-gap"));
+        expect(gap, context).toContain(each.unchecked as string);
+      });
+    }
   });
 
   it("put the no-rule line first under How it was checked", () => {
@@ -213,6 +371,10 @@ Ran the meter's unit tests three times\\.`);
     expect(one?.foot?.value.en).toBe("1 rule");
     expect(two?.foot?.value.en).toBe("2 rules");
     expect(one?.foot?.value.de).toBe("1 Regel");
+    // The strip's hover words give each rule, then its label and what the check covered.
+    expect(one?.foot?.rest).toBe(
+      "Loading a saved meter reading gives back exactly the reading that was saved, unit included. Property test: 2,000 cases tried.",
+    );
     expect(Object.keys(one?.foot?.value ?? {}).sort()).toEqual(
       ["ar", "de", "en", "es", "fr", "ja", "ko", "pt-BR", "zh-Hans", "zh-Hant"].sort(),
     );
@@ -224,11 +386,22 @@ Ran the meter's unit tests three times\\.`);
       breakCheck: BREAKS[1] as string,
       unchecked: UNCHECKED[1] as string,
     };
+    const listed = {
+      rule: RULES[1] as string,
+      breaks: [BREAKS[1] as string],
+      unknown: [UNCHECKED[1] as string],
+    };
     for (const [rules, path] of [
       [[{ ...words, method: "property", cases: 2000 }], "rules.0"],
       [[{ ...words, method: "proof", cases: 2000, seed: "1" }], "rules.0"],
       [[{ ...words, method: "bounded" }], "rules.0"],
       [Array.from({ length: 7 }, () => ({ ...words, method: "proof" })), "rules"],
+      // INF-8540: a spec check exists only in the list shape, a property test there says what
+      // each case varied, and a rule never mixes the two shapes.
+      [[{ ...words, method: "spec", bound: "3 actors" }], "rules.0"],
+      [[{ ...listed, method: "property", cases: 2000, seed: "1" }], "rules.0"],
+      [[{ ...listed, method: "proof", unchecked: words.unchecked }], "rules.0"],
+      [[{ ...listed, method: "proof", breaks: [] }], "rules.0"],
     ] satisfies [Rule[], string][]) {
       expect(() =>
         filledSections([{ id: "formal-verification", data: { rules } }], lookup),
@@ -262,9 +435,9 @@ Ran the meter's unit tests three times\\.`);
       lookupCopy,
     );
     expect(section?.card).toBe(
-      "<section data-my-checks><h4>Formal verification</h4><p>Loading a saved meter reading gives back exactly the reading that was saved, unit included. (Tried 2,000 generated cases · seed 20261201 · not a proof)</p></section>",
+      "<section data-my-checks><h4>Formal verification</h4><p>Loading a saved meter reading gives back exactly the reading that was saved, unit included. (Property test: 2,000 cases tried)</p></section>",
     );
     // The pull request template the copy left alone still draws the approved words.
-    expect(section?.markdown).toContain("**Formal verification** · 1 rule checked by machine");
+    expect(section?.markdown).toContain("**Formal verification** · 1 rule that must always hold");
   });
 });

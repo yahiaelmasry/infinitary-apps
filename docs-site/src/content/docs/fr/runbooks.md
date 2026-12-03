@@ -73,7 +73,7 @@ Six restent désactivées jusqu’à ce que vous les activiez : **Demandes de t
 - **Architecture avancée** : cartographie les parties d’un projet et leurs liens, et montre ce qu’une modification déplace sur cette carte.
   C’est une expérimentation.
 - **Vérification formelle** : quand une modification crée ou change une règle qui doit tenir dans tous les cas, comme qui peut faire quoi ou dans quel ordre les choses peuvent arriver, un membre d’équipage vérifie cette règle sur le vrai code de votre projet, par défaut à travers de nombreux cas générés, ou avec un petit modèle ou une preuve quand ils conviennent, et sa carte de fusion nomme la règle, la manière dont elle a été vérifiée et ce qui reste non vérifié.
-  La carte les montre dans un bloc intitulé en anglais Formal verification qui dit en anglais la force de chaque vérification, par exemple Tried 2,000 generated cases · not a proof, et n’écrit Proved for all inputs que pour une vraie preuve ; le pied de la carte compte les règles vérifiées.
+  La carte les montre dans un bloc intitulé en anglais Formal verification qui liste chaque règle sur une ligne menée, en anglais, par la façon dont elle a été vérifiée, par exemple Property test · 2,000 cases tried, et n’écrit Proof que pour une vraie preuve ; appuyer sur une ligne montre ce que la vérification a trouvé, chaque point non vérifié a sa propre ligne Not checked, et le pied de la carte compte les règles vérifiées.
   Une modification sans règle de ce genre ne coûte qu’une ligne dans son rapport.
   C’est une expérimentation.
 

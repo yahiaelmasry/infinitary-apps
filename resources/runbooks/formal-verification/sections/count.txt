@@ -1,1 +1,1 @@
-{{rules.length}} {{#rules.length=1}}rule{{/rules.length=1}}{{^rules.length=1}}rules{{/rules.length=1}} checked by machine
+{{rules.length}} {{#rules.length=1}}rule{{/rules.length=1}}{{^rules.length=1}}rules{{/rules.length=1}} that must always hold

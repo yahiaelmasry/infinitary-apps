@@ -1,0 +1,1 @@
+{{#method=property}}{{cases}} {{#cases=1}}case{{/cases=1}}{{^cases=1}}cases{{/cases=1}} tried{{/method=property}}{{#method=bounded}}every case up to {{bound}}{{/method=bounded}}{{#method=spec}}every order up to {{bound}}, in a spec{{/method=spec}}{{#method=proof}}proved for every input{{/method=proof}}

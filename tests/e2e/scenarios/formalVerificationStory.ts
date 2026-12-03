@@ -10,8 +10,8 @@ import { mergeShellCall, mergeShellTurn } from "./mergeShell";
  * Formal verification runbook, name what formal verification found: one
  * rule checked by a property test, or no rule and why. A third shows its
  * card first with no section while the runbook is on, is refused, and shows
- * it again with its no-rule section. A fourth shows the rule again for a
- * window in another language. A fifth shows the rule while a person's copy
+ * it again with its no-rule section. A fourth shows the rule again, in the
+ * data shape older builds send, for a window in another language. A fifth shows the rule while a person's copy
  * of the runbook with an edited card template is on. A sixth gives a
  * section of its own, written to its card body folder. A hermetic replay
  * of the host's part, not a claim that a live model writes a good rule.
@@ -36,8 +36,20 @@ const FREE_SECTION = {
   text: ["Held 200 readings a second for 10 minutes with no reading lost."],
 };
 
+/** The rule in the list shape INF-8540's approved plan added. */
 export const FORMAL_RULE = {
   rule: "Loading a saved meter reading gives back exactly the reading that was saved, unit included.",
+  method: "property" as const,
+  cases: 2000,
+  seed: "20261201",
+  eachCase: "A reading of 0 to 10,000 in liters, gallons or cubic meters, saved and loaded back.",
+  breaks: ["Dropping the unit on save", "Rounding the reading to a whole number"],
+  unknown: ["Readings saved by an earlier version of the meter."],
+  test: "src/meter/readings.test.ts",
+};
+/** The same rule in the earlier sentence shape, which a work computer on an older build still sends. */
+export const FORMAL_RULE_EARLIER = {
+  rule: FORMAL_RULE.rule,
   method: "property" as const,
   cases: 2000,
   seed: "20261201",
@@ -58,6 +70,10 @@ const RULE: Story = {
   checked: [{ check: "Meter unit tests", result: "12 of 12 passed three runs in a row." }],
   sections: [{ id: "formal-verification", data: { rules: [FORMAL_RULE] } }],
 };
+const EARLIER: Story = {
+  ...RULE,
+  sections: [{ id: "formal-verification", data: { rules: [FORMAL_RULE_EARLIER] } }],
+};
 const STORIES: Record<string, { title: string; file: string; stories: Story[]; free?: boolean }> = {
   [FORMAL_RULE_MARKER]: { title: FORMAL_RULE_TITLE, file: "reading", stories: [RULE] },
   [FORMAL_NO_RULE_MARKER]: { title: FORMAL_NO_RULE_TITLE, file: "label", stories: [NO_RULE] },
@@ -67,7 +83,7 @@ const STORIES: Record<string, { title: string; file: string; stories: Story[]; f
     file: "unit",
     stories: [{ ...MOCK_GITHUB_STORY, checked: NO_RULE.checked }, NO_RULE],
   },
-  [FORMAL_WORDED_MARKER]: { title: FORMAL_WORDED_TITLE, file: "worded", stories: [RULE] },
+  [FORMAL_WORDED_MARKER]: { title: FORMAL_WORDED_TITLE, file: "worded", stories: [EARLIER] },
   [FORMAL_COPY_MARKER]: { title: FORMAL_COPY_TITLE, file: "copy", stories: [RULE] },
   [FREE_SECTION_MARKER]: { title: FREE_SECTION_TITLE, file: "load", stories: [], free: true },
 };
