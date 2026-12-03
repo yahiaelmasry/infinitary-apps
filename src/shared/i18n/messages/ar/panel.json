@@ -27,6 +27,7 @@
   "panelChangeDecisionUseOff": "إيقاف أحد استخدامات نموذج القرارات",
   "panelChangeDeviceFixWork": "إصلاح حاسوب ينفّذ العمل",
   "panelChangeDeviceKeep": "إبقاء حاسوب في القائمة",
+  "panelChangeDeviceRename": "إعادة تسمية جهاز",
   "panelChangeDeviceTryAgain": "إعادة محاولة حاسوب",
   "panelChangeDictation": "الإملاء",
   "panelChangeFirstmateAccount": "حساب نائب القبطان",

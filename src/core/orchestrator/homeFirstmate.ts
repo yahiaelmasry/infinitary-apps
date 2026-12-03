@@ -112,7 +112,8 @@ export function startHomeFirstmate({
   computers: Pick<Computers, "list">;
   /** Whether Infinitary let its own key in at an address, which no task's SSH can use. */
   ownKeyAt: (address: string) => boolean;
-  homeComputerName: string;
+  /** This computer as every place names it: the name the person chose, or its own. */
+  homeComputerName: () => string;
   host: HostCapabilities;
   runbooks: Runbooks;
   paths: AppPaths;
@@ -174,7 +175,11 @@ export function startHomeFirstmate({
     correctionCase: (request) => corrections.cases.handle(request),
     computerVersions: () =>
       runningComputerVersions({
-        home: { name: homeComputerName, version: host.app.version },
+        home: {
+          name: homeComputerName(),
+          ownName: sourceLocation.computer,
+          version: host.app.version,
+        },
         devices: computers.list(),
         running: workDevices.runningVersions(),
         ownKeyAt,

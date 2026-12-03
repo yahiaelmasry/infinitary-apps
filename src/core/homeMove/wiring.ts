@@ -120,7 +120,7 @@ export function outgoingHomeMove(
     homeNumber: () => services.devices.homeNumber(),
     raiseHomeNumber: (homeNumber) => services.devices.raiseHomeNumber(homeNumber),
     homeKey: () => services.devices.identity().pin,
-    addMovedHome: (name) => services.devices.addMovedHome(name),
+    addMovedHome: (name, destinationId) => services.devices.addMovedHome(name, destinationId),
     removeMovedHome: (deviceId) => services.devices.removeMovedHome(deviceId),
     localTasks: async (to) => {
       const found: LocalTask[] = [];

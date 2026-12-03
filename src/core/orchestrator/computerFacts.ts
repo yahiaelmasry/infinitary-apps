@@ -21,6 +21,8 @@ export type ComputerSshFact = {
 export type RunningComputerVersion = {
   id: string;
   name: string;
+  /** Its own name while the person chose another (`name`); either selects it. */
+  ownName?: string;
   role: string;
   connected: boolean;
   version: string | null;
@@ -60,7 +62,7 @@ export function reachedByCaptainKey(
  * reading not connected with its version unknown (INF-1607).
  */
 export function runningComputerVersions(input: {
-  home: { name: string; version: string };
+  home: { name: string; ownName?: string; version: string };
   devices: readonly DeviceView[];
   running: readonly RunningDeviceVersion[];
   /** Whether Infinitary let its own key in at that address (`DevicePairing.ownKeyPlacedIn`). */
@@ -70,18 +72,23 @@ export function runningComputerVersions(input: {
     {
       id: "this-mac",
       name: input.home.name,
+      ...(input.home.ownName && input.home.ownName !== input.home.name
+        ? { ownName: input.home.ownName }
+        : {}),
       role: "home",
       connected: true,
       version: input.home.version,
     },
     ...input.devices.flatMap((device): RunningComputerVersion[] => {
       const ssh = sshFact(device, input.ownKeyAt);
+      const named = device.ownName ? { ownName: device.ownName } : {};
       const live = input.running.filter((row) => row.deviceId === device.id);
       const lines =
         live.length > 0
           ? live.map((row) => ({
               id: device.id,
               name: device.name,
+              ...named,
               role: row.role,
               connected: true,
               version: row.version,
@@ -90,6 +97,7 @@ export function runningComputerVersions(input: {
               {
                 id: device.id,
                 name: device.name,
+                ...named,
                 role: device.kind,
                 connected: false,
                 version: null,

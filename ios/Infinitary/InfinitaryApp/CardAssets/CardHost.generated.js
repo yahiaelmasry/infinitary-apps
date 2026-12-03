@@ -58826,6 +58826,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Keep a computer on the list`;
   }
+  function panelChangeDeviceRename() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إعادة تسمية جهاز`;
+      case "de":
+        return `Ein Gerät umbenennen`;
+      case "es":
+        return `Cambiar el nombre de un dispositivo`;
+      case "fr":
+        return `Renommer un appareil`;
+      case "ja":
+        return `デバイスの名前を変更`;
+      case "ko":
+        return `기기 이름 바꾸기`;
+      case "pt-BR":
+        return `Renomear um dispositivo`;
+      case "zh-Hans":
+        return `重命名设备`;
+      case "zh-Hant":
+        return `重新命名裝置`;
+      case "en-XA":
+        return `[Ŕéñáɱé á ðéṽîçé ~~~~~]`;
+      case "ar-XB":
+        return `‮Rename a device‬`;
+    }
+    return `Rename a device`;
+  }
   function panelChangeDeviceTryAgain() {
     switch (currentLanguage()) {
       case "ar":
@@ -139547,6 +139574,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     panelChangeDecisionUseOff,
     panelChangeDeviceFixWork,
     panelChangeDeviceKeep,
+    panelChangeDeviceRename,
     panelChangeDeviceTryAgain,
     panelChangeDictation,
     panelChangeFirstmateAccount,
@@ -144015,6 +144043,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "panelChangeDecisionUseOff": [],
     "panelChangeDeviceFixWork": [],
     "panelChangeDeviceKeep": [],
+    "panelChangeDeviceRename": [],
     "panelChangeDeviceTryAgain": [],
     "panelChangeDictation": [],
     "panelChangeFirstmateAccount": [],
@@ -153526,6 +153555,7 @@ ${FRAME_KEYBOARD_SCRIPT}
     "device-invite": ["credential", "Makes a joining link for a new computer"],
     "private-site-allow": ["consent", "Widens what every task browser may reach"],
     "device-remove": ["destructive", "Removes a computer and the work it holds"],
+    "device-rename": true,
     "device-update": ["other-computer", "Installs a new version on another computer"],
     "device-sign-in": ["credential", "Signs another computer in to a subscription"],
     "device-address": ["not-a-setting", "A link carries every address; nothing is chosen"],
@@ -159089,7 +159119,17 @@ ${startersHtml()}`;
   const deviceViewSchema = strictObject({
     id: string().min(1).max(64),
     kind: deviceKindSchema,
+    /**
+     * The name every place shows: the one the person chose for it
+     * (docs/devices.md, "A name the person chooses"), or its own.
+     */
     name: deviceNameSchema,
+    /**
+     * The device's own name, only while the person chose another (`name`):
+     * either word still selects it (`deviceNamed`). A view that does not list
+     * `device-saved-names` is sent the list without it.
+     */
+    ownName: deviceNameSchema.optional(),
     /** When it joined, in milliseconds since the epoch. */
     pairedAt: number().int().nonnegative(),
     /**
@@ -159602,6 +159642,7 @@ ${startersHtml()}`;
     return joined.found ? `${joined.name} joined your devices. ${foundWords(joined.found)}${way}` : `${joined.name} joined your devices.${way}`;
   }
   function deviceLabel(device) {
+    if (device.ownName !== void 0) return device.name;
     return device.onThisMac && device.user ? `Running as ${userDisplayName(device.user)}` : device.name;
   }
   const REPLY_EMOTES = ["nod", "salute", "tick", "tuck", "aww"];

@@ -71,7 +71,7 @@ function fixture() {
       changedElsewhere: (change) => {
         elsewhere.push(change);
       },
-      homeName: HOME_NAME,
+      homeName: () => HOME_NAME,
     });
     controller.registerBroker(broker);
     return controller;

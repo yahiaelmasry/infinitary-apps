@@ -27,6 +27,7 @@
   "panelChangeDecisionUseOff": "Desactivar un uso del modelo de decisiones",
   "panelChangeDeviceFixWork": "Arreglar una computadora que ejecuta trabajo",
   "panelChangeDeviceKeep": "Mantener una computadora en la lista",
+  "panelChangeDeviceRename": "Cambiar el nombre de un dispositivo",
   "panelChangeDeviceTryAgain": "Volver a intentar con una computadora",
   "panelChangeDictation": "Dictado",
   "panelChangeFirstmateAccount": "La cuenta del primer oficial",

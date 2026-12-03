@@ -38,10 +38,49 @@ export const OWN_KEY_COMMENT = "infinitary";
 export const OWN_KEY_COMMENTS = [OWN_KEY_COMMENT, "firstmate-3000"] as const;
 const KEYGEN_TIMEOUT_MS = 15_000;
 
-export const ownKeyPlacedSchema = z.strictObject({
+const ownKeyPlacedSchema = z.strictObject({
   version: z.literal(1),
   addresses: z.array(z.string().min(1).max(255)).max(4096),
 });
+
+/**
+ * The addresses where the key is let in, kept in `OWN_KEY_PLACED_FILE`.
+ * `DevicePairing` hands its own write in and stays the devices folder's one
+ * writer. A list that cannot be read is never written over; this run still
+ * uses each address it learns.
+ */
+export class OwnKeyPlaced {
+  private readonly addresses = new Set<string>();
+  private unreadable = false;
+
+  constructor(
+    dir: string,
+    private readonly writeFile: (file: string, value: unknown) => void,
+    onProblem: (text: string) => void,
+  ) {
+    const path = join(dir, OWN_KEY_PLACED_FILE);
+    if (!existsSync(path)) return;
+    try {
+      const read = ownKeyPlacedSchema.parse(JSON.parse(readFileSync(path, "utf8")));
+      for (const address of read.addresses) this.addresses.add(address);
+    } catch {
+      this.unreadable = true;
+      // i18n-exempt: a line in the app's log, never shown
+      onProblem("Where Infinitary's own SSH key is let in cannot be read.");
+    }
+  }
+
+  has(address: string): boolean {
+    return this.addresses.has(address);
+  }
+
+  add(address: string): void {
+    if (this.addresses.has(address)) return;
+    this.addresses.add(address);
+    if (this.unreadable) return;
+    this.writeFile(OWN_KEY_PLACED_FILE, { version: 1, addresses: [...this.addresses] });
+  }
+}
 
 /** The public half as one `authorized_keys` line. */
 const PUBLIC_LINE = new RegExp(

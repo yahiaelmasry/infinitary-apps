@@ -27,6 +27,7 @@
   "panelChangeDecisionUseOff": "판단 모델의 용도 하나 끄기",
   "panelChangeDeviceFixWork": "작업 실행 컴퓨터 고치기",
   "panelChangeDeviceKeep": "목록에 컴퓨터 유지",
+  "panelChangeDeviceRename": "기기 이름 바꾸기",
   "panelChangeDeviceTryAgain": "컴퓨터 다시 시도",
   "panelChangeDictation": "받아쓰기",
   "panelChangeFirstmateAccount": "일등항해사의 계정",

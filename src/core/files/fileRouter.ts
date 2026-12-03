@@ -33,6 +33,8 @@ export type FileComputer = {
   id: string;
   /** Its name, as the crewmate's computers paragraph gives it. */
   name: string;
+  /** Its own name while the person chose another (`name`): the command answers to both. */
+  ownName?: string;
   inReach: boolean;
   /** It answers the file orders. */
   answers: boolean;
@@ -49,6 +51,8 @@ export type FileRouterOptions = {
   here: FileReach;
   /** The home's own name, once read; the command takes `home` too. */
   homeName: () => string | undefined;
+  /** The home's own name, which the command answers to beside `homeName`. */
+  homeOwnName?: () => string | undefined;
   computers: () => readonly FileComputer[];
   ask: (machine: string, channel: FileOrderChannel, args: unknown) => Promise<unknown>;
   /** The computer a task runs on: `local`, or its device id. */
@@ -172,15 +176,19 @@ export class FileRouter {
 
   private rows(taskId: string): Record<string, unknown>[] {
     const runsOn = this.options.machineOf(taskId);
+    const homeName = this.options.homeName();
+    const homeOwn = this.options.homeOwnName?.();
     return [
       {
-        name: this.options.homeName() ?? HOME_ALIAS,
+        name: homeName ?? HOME_ALIAS,
+        ...(homeOwn && homeName && homeOwn !== homeName ? { ownName: homeOwn } : {}),
         role: HOME.the,
         reach: "in reach",
         thisTask: runsOn === LOCAL_MACHINE_ID,
       },
       ...this.options.computers().map((computer) => ({
         name: computer.name,
+        ...(computer.ownName ? { ownName: computer.ownName } : {}),
         role: "runs work",
         reach: !computer.inReach
           ? "out of reach"
@@ -348,9 +356,19 @@ export class FileRouter {
     const home = { id: LOCAL_MACHINE_ID, name: homeName ?? HOME_ALIAS };
     const computers = this.options.computers();
     const want = plain(named);
+    const homeOwn = this.options.homeOwnName?.();
     const matches = [
-      ...(want === HOME_ALIAS || (homeName && plain(homeName) === want) ? [home] : []),
-      ...computers.filter((computer) => plain(computer.name) === want || computer.id === named),
+      ...(want === HOME_ALIAS ||
+      (homeName && plain(homeName) === want) ||
+      (homeOwn && plain(homeOwn) === want)
+        ? [home]
+        : []),
+      ...computers.filter(
+        (computer) =>
+          plain(computer.name) === want ||
+          (computer.ownName !== undefined && plain(computer.ownName) === want) ||
+          computer.id === named,
+      ),
     ];
     if (matches.length === 0) {
       const names = [home.name, ...computers.map((computer) => computer.name)].join(", ");

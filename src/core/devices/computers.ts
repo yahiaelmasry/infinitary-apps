@@ -19,6 +19,7 @@ import {
   deviceRunsWork,
   installedThere,
   installItThereWords,
+  ownNameOf,
   servedAwayWord,
 } from "@shared/devices";
 import { refusalLines } from "@shared/deviceUpdateNudge";
@@ -286,7 +287,7 @@ export class Computers {
         .filter(
           (other) =>
             other.id !== device.id &&
-            other.name === device.name &&
+            ownNameOf(other) === ownNameOf(device) &&
             device.user !== undefined &&
             other.user === device.user &&
             other.pairedAt < device.pairedAt &&

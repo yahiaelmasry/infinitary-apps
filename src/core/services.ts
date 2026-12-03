@@ -684,6 +684,7 @@ export async function createServices(
     remoteLogin,
     signIns: deviceSignIns,
   } = homeDevices;
+  const deviceById = (id: string) => devices.list().find((device) => device.id === id);
   // A phone that left the list drops its Diagnostics install ID
   // (docs/sharing.md, "A phone's events"); an unreadable list drops none.
   const keepPhones = () => {
@@ -751,6 +752,7 @@ export async function createServices(
     board: () => taskProtocol.board(),
   });
   const sourceComputer = await ownComputerName({ packaged: host.app.packaged, env: process.env });
+  const homeName = (): string => devices.names.own() ?? sourceComputer;
   const sourceLocation = {
     isPackaged: host.app.packaged,
     resourcesPath: host.app.resourcesDir,
@@ -925,7 +927,8 @@ export async function createServices(
   // Files on the captain's other computers, for every crewmate (docs/files.md).
   const files = startHomeFiles({
     paths,
-    homeName: sourceComputer,
+    homeName,
+    homeOwnName: sourceComputer,
     machines: placed,
     onThisMac: (deviceId) => devices.onThisMac(deviceId),
     work: workDevices,
@@ -953,7 +956,7 @@ export async function createServices(
     eligible: (record): boolean => supervisor.placement.automaticFor(record),
     forgeSignIns: () => forgeSignIns.view().signIns,
     knownForgeHosts: () => forgeSignIns.knownHosts(),
-    homeName: () => sourceComputer,
+    homeName,
     chooser: computerChooser(decisions, knowledge.directions),
   });
   // What a closed task left running on this Mac stops at its close, before
@@ -964,7 +967,7 @@ export async function createServices(
   // them at a named computer (docs/devices.md, "Where the captain is").
   const captainPlaces = new CaptainPlaces({
     devices: () => devices.list(),
-    homeName: sourceComputer,
+    homeName,
     now: ticker.now,
     onPhone: () => emit("inf:window:captain-on-phone", {}),
   });
@@ -1067,8 +1070,8 @@ export async function createServices(
     supervisor,
     tasks,
     emit,
-    ...(sourceComputer ? { homeName: sourceComputer } : {}),
-    computerName: (device) => devices.list().find((one) => one.id === device)?.name,
+    homeName,
+    computerName: (device) => deviceById(device)?.name,
     approvingMac: (id) =>
       workDevices.viewSupports(id, SIGNED_SECRET_REMOVALS) &&
       devices.list().some((device) => device.id === id && device.system === "macos"),
@@ -1253,7 +1256,6 @@ export async function createServices(
     integrationInbox,
     runbooks,
   });
-  const homeComputerName = await ownComputerName({ packaged: host.app.packaged, env: process.env });
   const decisionUses = { db, tasks, models: decisions, settings, ticker };
   const corrections = startCorrections({
     ...decisionUses,
@@ -1270,7 +1272,7 @@ export async function createServices(
     workDevices,
     computers,
     ownKeyAt: (address) => devices.ownKeyPlacedIn(address),
-    homeComputerName,
+    homeComputerName: homeName,
     host,
     runbooks,
     paths,
@@ -1330,7 +1332,7 @@ export async function createServices(
   });
   homeDevices.cardAdds.attach((wake) => firstmate.notifyOp(wake, "agent"));
   const observeFseventsd = startHomeFseventsd({
-    sourceComputer,
+    homeName,
     app: host.app,
     watched: () => fseventsdWatched,
     supervisor,
@@ -1674,6 +1676,7 @@ export async function createServices(
     secretBrings,
     savedOutsideData,
     devices,
+    ownComputerName: sourceComputer,
     settledBeforeAct,
     computers,
     inviteDevice: homeDevices.inviteDevice,
@@ -1697,7 +1700,7 @@ export async function createServices(
     computerLoads,
     automaticPlacement,
     placed,
-    keptRunning: keptRunningAt(placed.keptJobs, workDevices, devices, () => sourceComputer),
+    keptRunning: keptRunningAt(placed.keptJobs, workDevices, devices, homeName),
     leftovers: leftoverPrograms,
     deviceSignIns,
     forgeChanges: forges.changes,

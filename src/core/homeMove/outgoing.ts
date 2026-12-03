@@ -147,7 +147,11 @@ export type OutgoingHost = {
   /** How long the destination stays out of reach before Start here is offered; `START_HERE_OFFER_MS` unless a development run stands in a shorter wait. */
   offerMs?: number;
   homeKey: () => string;
-  addMovedHome: (name: string) => { deviceId: string; key: string; cert: string };
+  /** Adds this home's own entry, by its own name, and hands `destinationId`'s chosen name to the new home. */
+  addMovedHome: (
+    name: string,
+    destinationId: string,
+  ) => { deviceId: string; key: string; cert: string };
   removeMovedHome: (deviceId: string) => void;
   /** The started tasks on this computer, each read against moving to `to`. */
   localTasks: (to: string) => Promise<LocalTask[]>;
@@ -638,7 +642,7 @@ export class OutgoingHomeMove {
       this.host.hold(words.holding(running.name));
       await this.host.quiesce();
       const ownName = await this.host.ownName();
-      movedHome = this.host.addMovedHome(ownName);
+      movedHome = this.host.addMovedHome(ownName, running.to);
       if (typeof running.secrets === "object")
         running.secrets.sealed = await (
           this.host.moveSecrets?.seal(running.move, {

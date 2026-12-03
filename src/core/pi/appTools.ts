@@ -14,6 +14,7 @@ import {
   isProjectChange,
   OWN_WORDS_ACTIONS,
 } from "@shared/actions";
+import { deviceNamed } from "@shared/devices";
 import type { IntegrationsView } from "@shared/integrations";
 import type { CoreInvokeChannel } from "@shared/ipc";
 import type { KeymapSnapshot } from "@shared/keymap";
@@ -123,7 +124,7 @@ export async function windowOf(
     );
     const wanted = computer.trim().toLowerCase();
     const byId = macs.find((device) => device.id === computer);
-    const byName = macs.filter((device) => device.name.toLowerCase() === wanted);
+    const byName = macs.filter((device) => deviceNamed(device, wanted));
     if (!byId && byName.length > 1)
       throw new Error(`More than one Mac is named ${computer}; name it by its id.`);
     const found = byId ?? byName[0];

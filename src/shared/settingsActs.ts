@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { ActionLine } from "./actions";
 import type { DecisionsView } from "./decisions";
 import { offersRestart, restartRoute } from "./deviceActs";
+import { HERE } from "./deviceNames";
 import type { DeviceRestartResult, DeviceRestartRoute } from "./deviceRestart";
 import { type DeviceView, deviceRunsWork, deviceWords } from "./devices";
 import * as m from "./i18n/messages.generated";
@@ -28,6 +29,7 @@ function deviceBrief(device: DeviceView): Record<string, unknown> {
     id: device.id,
     kind: device.kind,
     name: device.name,
+    ...(device.ownName ? { ownName: device.ownName } : {}),
     ...(device.removal ? { removal: device.removal } : {}),
     ...(device.workSetup ? { workSetup: device.workSetup.state } : {}),
     ...(device.ssh ? { ssh: device.ssh.state } : {}),
@@ -35,6 +37,10 @@ function deviceBrief(device: DeviceView): Record<string, unknown> {
 }
 function devicesBrief(current: unknown): Record<string, unknown> {
   return { devices: (current as DeviceView[]).map(deviceBrief) };
+}
+/** A rename's name as the request carries it: empty means go back to the device's own name. */
+function chosenName(name: unknown): string | null {
+  return typeof name === "string" && name.trim() ? name.trim() : null;
 }
 function deviceOf(current: unknown, id: unknown): DeviceView | undefined {
   return (current as DeviceView[] | null)?.find((device) => device.id === id);
@@ -245,6 +251,30 @@ export const settingsActs = {
       return read ? { label: read.label } : null;
     },
     done: (v) => `ended the permission to read ${String(v.label)}`,
+  },
+  // The name a person chose for a device or this computer (docs/devices.md,
+  // "A name the person chooses"): every place then shows it, and both it and
+  // the computer's own name still select the computer.
+  "device-rename": {
+    area: "general",
+    tier: "asked",
+    change: "inf:devices:rename",
+    current: "inf:devices:list",
+    value: z.strictObject({
+      deviceId: z.string().min(1).max(64),
+      name: z.string().max(64).nullable(),
+    }),
+    // i18n-exempt: served to the first mate, a model, never shown
+    line: `Rename a device, or ${HERE.this} with deviceId "this", when the captain asks: every place then shows the name, and its own name still selects it. Pass deviceId from app_state; name null goes back to its own name. A name another device shows or answers to is refused.`,
+    toRequest: (v) => [v.deviceId, chosenName(v.name)],
+    readValue: devicesBrief,
+    done: (v) => {
+      const name = chosenName(v.name);
+      // i18n-exempt: an operation's saved title, written in English like every catalog line's done
+      const which = v.deviceId === "this" ? HERE.this : `device ${String(v.deviceId)}`;
+      // i18n-exempt: the same saved title
+      return name ? `renamed ${which} ${name}` : `${which} goes by its own name again`;
+    },
   },
   "device-keep": {
     area: "general",

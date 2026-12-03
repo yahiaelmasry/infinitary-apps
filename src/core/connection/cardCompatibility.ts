@@ -46,6 +46,8 @@ export const DEVICE_ADDS_BY_ADDRESS = contractChange("device-adds-by-address");
 export const COMPUTER_UPDATING = contractChange("computer-updating");
 /** A computer the home follows the restart of reads restarting (`computer-restarting.md`). */
 export const COMPUTER_RESTARTING = contractChange("computer-restarting");
+/** A device's own name beside the name the person chose for it (`device-saved-names.md`). */
+export const DEVICE_SAVED_NAMES = contractChange("device-saved-names");
 /** The answers and push of where devices find a home, which an older desktop reads strictly. */
 const ADDRESS_CHANNELS = new Set(["inf:devices:addresses", "inf:devices:address:set"]);
 
@@ -73,6 +75,7 @@ const DEVICE_FIELDS = [
   "packageLine",
   "packageLineUbuntu",
   "updateLetGo",
+  "ownName",
 ];
 
 /** A skipped question's answer marked as a skip (`card-answer-skipped.md`). */
@@ -259,7 +262,7 @@ export function threadLinesFor(
  * `addsByAddress` (`device-adds-by-address`) is left out the same way, and
  * so are a device's `updateWork` (`work-update-saving`), `updating`
  * (`computer-updating`), `restarting` (`computer-restarting`) and
- * `systemPackage` (`system-package-hello`), `packageOrder`, `packageLine`
+ * `systemPackage` (`system-package-hello`), `ownName` (`device-saved-names`), `packageOrder`, `packageLine`
  * and `packageLineUbuntu` (`package-install-order`) on the device list, and an update question's
  * `line` (`package-install-order`) and a password question's `continues` (`update-save-limit`),
  * whose answer then saves as Update does.

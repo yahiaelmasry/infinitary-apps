@@ -284,6 +284,17 @@ export const deviceChannels = {
     request: z.tuple([otherHomeSchema]),
     response: z.strictObject({ ok: z.boolean() }),
   },
+  // The name a person chose for a device on the list, or for the first
+  // mate's own computer as "this" (docs/devices.md, "A name the person
+  // chooses"); null or empty goes back to its own name. Refused with words
+  // for a name another device shows or answers to.
+  "inf:devices:rename": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string().min(1).max(64), z.string().max(256).nullable()]),
+    response: okSchema,
+  },
   // A computer that runs work out of reach is removed when it is back, or
   // now, as the captain chose; with neither it is refused, so he is asked
   // (docs/devices.md, "Remove"). Keep it takes a wait for its return back.

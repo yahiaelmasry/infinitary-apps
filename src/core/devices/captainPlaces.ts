@@ -60,8 +60,11 @@ export class CaptainPlaces implements CaptainPlaceReads {
     private readonly options: {
       /** Every paired device: computers, Macs that control this one, phones. */
       devices: () => readonly Pick<DeviceView, "id" | "name" | "system">[];
-      /** The first mate's own computer's name, as macOS gives it; absent when it could not be read. */
-      homeName?: string;
+      /**
+       * The first mate's own computer's name, as every place names it: the one
+       * the person chose, or its own; undefined when neither could be read.
+       */
+      homeName?: () => string | undefined;
       now: () => number;
       /**
        * The captain's input came from a paired phone or iPad, which each
@@ -109,8 +112,10 @@ export class CaptainPlaces implements CaptainPlaceReads {
     if (devices.length === 0) return undefined;
     const view = askingView();
     // Named precisely, with its role, as the crewmate's prompt lists it.
-    if (view === undefined)
-      return this.options.homeName ? `${this.options.homeName}, ${HOME.the}` : HOME.the;
+    if (view === undefined) {
+      const homeName = this.options.homeName?.();
+      return homeName ? `${homeName}, ${HOME.the}` : HOME.the;
+    }
     const device = devices.find((each) => each.id === view);
     if (!device) return undefined;
     return device.system === "ios" ? `${device.name}, a phone` : device.name;

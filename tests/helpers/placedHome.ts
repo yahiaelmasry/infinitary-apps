@@ -516,7 +516,7 @@ export function startPlacedHome(options: {
     ? startHomeFiles({
         paths,
         home: options.files.home,
-        homeName: options.files.name,
+        homeName: () => options.files?.name,
         machines: placed,
         onThisMac: (deviceId) => options.pairing().onThisMac(deviceId),
         work: devices,

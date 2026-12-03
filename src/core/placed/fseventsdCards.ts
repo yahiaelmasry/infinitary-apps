@@ -59,7 +59,7 @@ export class FseventsdCards {
       inFrontOf: (computerId: ComputerId) => boolean;
       /** Whether an enabled runbook offers the watch (`FSEVENTSD_WATCH_OFFER`); absent watches. */
       watched?: () => boolean;
-      homeName?: string;
+      homeName?: () => string | undefined;
       /** The last automatic restart already noted for a computer, by its log time. */
       autoNoted?: (computerId: ComputerId) => number | undefined;
       keepAutoNoted?: (computerId: ComputerId, at: number) => void;
@@ -97,7 +97,8 @@ export class FseventsdCards {
       const { fseventsd, memory } = reading.observation;
       if (!fseventsd) continue;
       fresh.add(computerId);
-      const name = computerId === null ? (this.options.homeName ?? m.placeThisComputer()) : label;
+      const name =
+        computerId === null ? (this.options.homeName?.() ?? m.placeThisComputer()) : label;
       this.noteAutomatic(computerId, name, fseventsd);
       const old = this.incidents.get(computerId);
       if (old && !sameFseventsd(old.before, fseventsd)) {

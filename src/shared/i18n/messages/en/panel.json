@@ -27,6 +27,7 @@
   "panelChangeDecisionUseOff": "Turn off one use of the decision model",
   "panelChangeDeviceFixWork": "Fix a computer that runs work",
   "panelChangeDeviceKeep": "Keep a computer on the list",
+  "panelChangeDeviceRename": "Rename a device",
   "panelChangeDeviceTryAgain": "Try a computer again",
   "panelChangeDictation": "Dictation",
   "panelChangeFirstmateAccount": "The first mate's account",

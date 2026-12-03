@@ -24,7 +24,7 @@ import { requestAutoRestartOff, requestFseventsdRestart } from "./fseventsdResta
  * restart (docs/fseventsd.md). Answers the observer each resource view goes to.
  */
 export function startHomeFseventsd({
-  sourceComputer,
+  homeName,
   app,
   watched,
   supervisor,
@@ -32,7 +32,7 @@ export function startHomeFseventsd({
   standIns,
   homeDevices,
 }: {
-  sourceComputer: string;
+  homeName: () => string;
   app: Parameters<typeof fseventsdHelperPath>[0];
   watched: () => boolean;
   supervisor: Pick<CrewSupervisor, "cards" | "hostOps">;
@@ -68,7 +68,7 @@ export function startHomeFseventsd({
     return device?.system === "macos" && view === computerId;
   };
   const fileEvents = new FseventsdCards({
-    homeName: sourceComputer,
+    homeName,
     raise,
     chosen,
     pending: (id) => settings.fseventsdRestartPending(id),
@@ -97,7 +97,7 @@ export function startHomeFseventsd({
     },
   });
   const automaticOff = new FseventsdOffCards({
-    homeName: sourceComputer,
+    homeName,
     raise,
     chosen,
     withdraw,

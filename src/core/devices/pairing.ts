@@ -65,14 +65,8 @@ import {
   writePrivate,
 } from "./identity";
 import type { Locality } from "./locality";
-import {
-  makeOwnKey,
-  OWN_KEY_PLACED_FILE,
-  type OwnKey,
-  ownKeyPlacedSchema,
-  ownKeySshOptions,
-  readOwnKey,
-} from "./ownKey";
+import { makeOwnKey, type OwnKey, OwnKeyPlaced, ownKeySshOptions, readOwnKey } from "./ownKey";
+import { PairingNames } from "./pairingNames";
 import type { DevicePairingOptions, Link } from "./pairingOptions";
 import { type LetterTaken, PairingPushRecords, type PhoneLetterBox } from "./pairingPushRecords";
 import {
@@ -190,9 +184,7 @@ export class DevicePairing implements PairedDevices {
   /** That list cannot be read: it is never written over, and no new yes is kept. */
   private hostTrustUnreadable = false;
   /** The addresses where Firstmate's own SSH key is let in. */
-  private ownKeyPlaced = new Set<string>();
-  /** That list cannot be read: it is never written over. */
-  private ownKeyPlacedUnreadable = false;
+  private readonly ownKeyPlaced: OwnKeyPlaced;
   /** Firstmate's own SSH key while it is being made, so two adds make one. */
   private makingOwnKey: Promise<OwnKey> | null = null;
   /** Where each device last reached this Mac. */
@@ -218,6 +210,8 @@ export class DevicePairing implements PairedDevices {
   /** That could not be read this run: it is never written over, so nothing in it is lost. */
   private systemsUnreadable = false;
   private readonly phonePushRecords: PairingPushRecords;
+  /** The names a person chose (docs/devices.md, "A name the person chooses"). */
+  readonly names: PairingNames;
   /** null when the saved list cannot be read: then nobody is admitted and nothing is written. */
   private unreadable: string | null = null;
   private readonly links = new Map<string, Link>();
@@ -242,17 +236,15 @@ export class DevicePairing implements PairedDevices {
     this.joinsFromAnotherMac = options.joinsFromAnotherMac ?? false;
     this.leaveWithWork = options.leaveWithWork ?? (() => false);
     this.lookAtFirewall = options.firewall ?? null;
-    this.phonePushRecords = new PairingPushRecords(
-      this.dir,
-      () => this.now(),
-      (file, value) => this.writeFile(file, value),
-      (text) => this.onProblem(text),
-    );
+    const write = (file: string, value: unknown) => this.writeFile(file, value);
+    const problem = (text: string) => this.onProblem(text);
+    this.phonePushRecords = new PairingPushRecords(this.dir, () => this.now(), write, problem);
+    this.names = new PairingNames(this.dir, write, problem);
+    this.ownKeyPlaced = new OwnKeyPlaced(this.dir, write, problem);
     this.load();
     this.loadSeen();
     this.loadHostTrust();
     this.loadPackageUpdateAddresses();
-    this.loadOwnKeyPlaced();
   }
 
   private projection:
@@ -662,6 +654,7 @@ export class DevicePairing implements PairedDevices {
     }
     if (this.reachedAt.delete(deviceId)) this.saveReached();
     if (this.systems.delete(deviceId) && !this.systemsUnreadable) this.saveSystems();
+    this.names.forget(deviceId);
     this.phonePushRecords.remove(deviceId);
     this.changed();
     return view;
@@ -1048,11 +1041,7 @@ export class DevicePairing implements PairedDevices {
 
   /** Remembers that Firstmate's own key is let in at `address`, so later SSH offers it. */
   ownKeyPlacedAt(address: string): void {
-    if (this.ownKeyPlaced.has(address)) return;
     this.ownKeyPlaced.add(address);
-    // A list that cannot be read is never written over; this reach still uses it.
-    if (this.ownKeyPlacedUnreadable) return;
-    this.writeFile(OWN_KEY_PLACED_FILE, { version: 1, addresses: [...this.ownKeyPlaced] });
   }
 
   /**
@@ -1379,7 +1368,7 @@ export class DevicePairing implements PairedDevices {
     if (this.unreadable) return null;
     const kept = this.ownReturning();
     if (kept && this.entries.some((entry) => entry.id === kept.deviceId)) return kept;
-    const made = this.addMovedHome(name);
+    const made = this.addOwnEntry(name);
     writePrivate(
       join(this.dir, RETURNING_KEY_FILE),
       `${JSON.stringify({ version: 1, ...made })}\n`,
@@ -1407,7 +1396,7 @@ export class DevicePairing implements PairedDevices {
   dropReturning(): void {
     const kept = this.ownReturning();
     if (!kept) return;
-    this.removeMovedHome(kept.deviceId);
+    this.removeOwnEntry(kept.deviceId);
     rmSync(join(this.dir, RETURNING_KEY_FILE), { force: true });
     rmSync(join(this.dir, RETURNING_FILE), { force: true });
   }
@@ -1418,7 +1407,35 @@ export class DevicePairing implements PairedDevices {
    * key made here, written before the record crosses so the new home holds
    * it. Answers its id and key; the grant dials the new home.
    */
-  addMovedHome(name: string): { deviceId: string; key: string; cert: string } {
+  addMovedHome(name: string, destinationId: string): ReturningIdentity {
+    const made = this.addOwnEntry(name);
+    this.names.handOver(destinationId, made.deviceId);
+    return made;
+  }
+
+  /** Takes back the window `addMovedHome` added, for a move that did not finish, with this home's own name. */
+  removeMovedHome(deviceId: string): void {
+    if (!this.entries.some((entry) => entry.id === deviceId)) return;
+    this.names.takeBack(deviceId);
+    this.removeOwnEntry(deviceId);
+  }
+
+  /** A chosen name (`PairingNames.rename`); `homeName` is this computer's own name. */
+  rename(target: string, name: string | null, homeName: string | undefined): { ok: true } {
+    this.refuseWhileUnreadable();
+    const own = this.ownReturning()?.deviceId;
+    this.names.rename(
+      target,
+      name,
+      this.entries.filter((entry) => entry.id !== own),
+      homeName,
+    );
+    this.changed();
+    return { ok: true };
+  }
+
+  /** A Mac on the list for this home itself, with a key made here. */
+  private addOwnEntry(name: string): ReturningIdentity {
     if (this.unreadable) throw new Error(this.unreadable);
     const own = createKeyIdentity("Firstmate device");
     const entry: Entry = {
@@ -1435,8 +1452,7 @@ export class DevicePairing implements PairedDevices {
     return { deviceId: entry.id, key: own.key, cert: own.cert };
   }
 
-  /** Takes back the window `addMovedHome` added, for a move that did not finish. */
-  removeMovedHome(deviceId: string): void {
+  private removeOwnEntry(deviceId: string): void {
     if (!this.entries.some((entry) => entry.id === deviceId)) return;
     this.save(this.entries.filter((entry) => entry.id !== deviceId));
     this.changed();
@@ -1626,18 +1642,6 @@ export class DevicePairing implements PairedDevices {
     }
   }
 
-  private loadOwnKeyPlaced(): void {
-    const path = join(this.dir, OWN_KEY_PLACED_FILE);
-    if (!existsSync(path)) return;
-    try {
-      const read = ownKeyPlacedSchema.parse(JSON.parse(readFileSync(path, "utf8")));
-      this.ownKeyPlaced = new Set(read.addresses);
-    } catch {
-      this.ownKeyPlacedUnreadable = true;
-      this.onProblem("Where Infinitary's own SSH key is let in cannot be read.");
-    }
-  }
-
   private saveHostTrust(): void {
     const hosts = Object.fromEntries(this.hostTrust);
     this.writeFile(HOST_TRUST_FILE, { version: 1, hosts });
@@ -1696,7 +1700,7 @@ export class DevicePairing implements PairedDevices {
     }
     const reachedOn = classified.network;
     return {
-      ...view,
+      ...this.names.shown(view),
       ...(remoteLogin ? { remoteLogin } : {}),
       ...(packageUpdateAt && this.rememberedHost(packageUpdateAt) ? { packageUpdateAt } : {}),
       ...(said?.system ? { system: said.system } : {}),

@@ -1410,7 +1410,8 @@ export async function startApp(
             // Where devices find this computer: every address a link may carry.
             address: () => core.services.devices.listenHosts(),
             port: core.services.devices.port,
-            name: () => nameNow,
+            // The name the person chose for this computer, read on each welcome (docs/devices.md, "A name the person chooses").
+            name: () => core.services.devices.names.own() ?? nameNow,
             // What a command on another Mac gets from this one, and what a
             // computer that names its system gets (docs/devices.md).
             app: () => core.services.appBundle(),

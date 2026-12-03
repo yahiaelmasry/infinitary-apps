@@ -108,8 +108,8 @@ describe("moving the first mate to a computer that runs work", () => {
     const to = destination();
     const movedHomes: string[] = [];
     const { outgoing, progress } = move(old, to, {
-      addMovedHome: (name) => {
-        const made = pairing.addMovedHome(name);
+      addMovedHome: (name, destinationId) => {
+        const made = pairing.addMovedHome(name, destinationId);
         movedHomes.push(made.deviceId);
         return made;
       },

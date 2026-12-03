@@ -48,7 +48,7 @@ function reachOn(name: string) {
   return { home, userData, reach, stagingDir };
 }
 
-function setUp(options: { tamper?: boolean; builder?: boolean } = {}) {
+function setUp(options: { tamper?: boolean; builder?: boolean; renamed?: boolean } = {}) {
   const home = reachOn("home");
   const mini = reachOn("mini");
   // Another macOS user on the home's own Mac: its reader runs as that user, on the same disk.
@@ -69,7 +69,17 @@ function setUp(options: { tamper?: boolean; builder?: boolean } = {}) {
     ]),
   );
   const computers: FileComputer[] = [
-    { id: MINI, name: "Kun's Mac mini", inReach: true, answers: true, onThisMac: false },
+    // `renamed`: the captain chose "Build box" for it (docs/devices.md, "A name the person chooses").
+    options.renamed
+      ? {
+          id: MINI,
+          name: "Build box",
+          ownName: "Kun's Mac mini",
+          inReach: true,
+          answers: true,
+          onThisMac: false,
+        }
+      : { id: MINI, name: "Kun's Mac mini", inReach: true, answers: true, onThisMac: false },
     { id: "device-imac", name: "Old iMac", inReach: true, answers: false, onThisMac: false },
     { id: "device-studio", name: "Studio", inReach: false, answers: true, onThisMac: false },
     ...(options.builder
@@ -82,7 +92,8 @@ function setUp(options: { tamper?: boolean; builder?: boolean } = {}) {
   const fetchedDir = join(scratchDir("infinitary-files-fetched-"), "fetched");
   const router = new FileRouter({
     here: home.reach,
-    homeName: () => "Kun's MacBook Pro",
+    homeName: () => (options.renamed ? "Desk" : "Kun's MacBook Pro"),
+    ...(options.renamed ? { homeOwnName: () => "Kun's MacBook Pro" } : {}),
     computers: () => computers,
     ask: async (machine, channel, args) => {
       expect([MINI, BUILDER]).toContain(machine);
@@ -162,6 +173,41 @@ describe("the files command at the home", () => {
         ],
       },
     });
+  });
+
+  // The plan's "both names select the same computer": the name the captain chose and the computer's own.
+  it("names a renamed computer by its chosen name with its own beside it, and answers to both", async () => {
+    const { home, mini, router } = setUp({ renamed: true });
+    writeFileSync(join(mini.home, "Documents", "clips.csv"), "clip,length\n");
+    writeFileSync(join(home.home, "Documents", "notes.txt"), "notes\n");
+    const files = router.forTask("task-home");
+    const { computers } = (await files.computers()).data as { computers: object[] };
+    expect(computers.slice(0, 2)).toEqual([
+      {
+        name: "Desk",
+        ownName: "Kun's MacBook Pro",
+        role: "the computer where your first mate lives",
+        reach: "in reach",
+        thisTask: true,
+      },
+      {
+        name: "Build box",
+        ownName: "Kun's Mac mini",
+        role: "runs work",
+        reach: "in reach",
+        thisTask: false,
+      },
+    ]);
+    for (const word of ["build box", "Kun's Mac mini"])
+      expect((await files.list(`${word}:~/Documents`)).data).toMatchObject({
+        computer: "Build box",
+        entries: [{ name: "clips.csv", kind: "file" }],
+      });
+    const there = router.forTask("task-mini");
+    for (const word of ["desk", "Kun's MacBook Pro"])
+      expect((await there.list(`${word}:~/Documents`)).data).toMatchObject({
+        entries: [{ name: "notes.txt", kind: "file" }],
+      });
   });
 
   it("copies a file from a computer that runs work into a home task's hand-over folder, and notes it", async () => {

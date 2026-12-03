@@ -1938,6 +1938,7 @@
   {"said":{"m":"panelChangeDecisionUseOff"},"words":"Turn off one use of the decision model"},
   {"said":{"m":"panelChangeDeviceFixWork"},"words":"Fix a computer that runs work"},
   {"said":{"m":"panelChangeDeviceKeep"},"words":"Keep a computer on the list"},
+  {"said":{"m":"panelChangeDeviceRename"},"words":"Rename a device"},
   {"said":{"m":"panelChangeDeviceTryAgain"},"words":"Try a computer again"},
   {"said":{"m":"panelChangeDictation"},"words":"Dictation"},
   {"said":{"m":"panelChangeFirstmateAccount"},"words":"The first mate's account"},

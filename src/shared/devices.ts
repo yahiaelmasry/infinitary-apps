@@ -633,7 +633,17 @@ export function reachAfterStart(
 export const deviceViewSchema = z.strictObject({
   id: z.string().min(1).max(64),
   kind: deviceKindSchema,
+  /**
+   * The name every place shows: the one the person chose for it
+   * (docs/devices.md, "A name the person chooses"), or its own.
+   */
   name: deviceNameSchema,
+  /**
+   * The device's own name, only while the person chose another (`name`):
+   * either word still selects it (`deviceNamed`). A view that does not list
+   * `device-saved-names` is sent the list without it.
+   */
+  ownName: deviceNameSchema.optional(),
   /** When it joined, in milliseconds since the epoch. */
   pairedAt: z.number().int().nonnegative(),
   /**
@@ -1426,17 +1436,39 @@ export function namesInWords(names: readonly string[]): string {
 
 /**
  * How the home names a device (design skill `components/devices/DevicesTab`):
- * another Mac by its own name, another macOS user on this Mac as "Running
- * as Builder".
+ * by the name the person chose for it, else another Mac by its own name and
+ * another macOS user on this Mac as "Running as Builder".
  */
 export function deviceLabel(device: {
   name: string;
+  ownName?: string | undefined;
   user?: string | undefined;
   onThisMac?: boolean | undefined;
 }): string {
+  if (device.ownName !== undefined) return device.name;
   return device.onThisMac && device.user
     ? `Running as ${userDisplayName(device.user)}`
     : device.name;
+}
+
+/** The device's own name, whatever the person chose to call it. */
+export function ownNameOf(device: { name: string; ownName?: string | undefined }): string {
+  return device.ownName ?? device.name;
+}
+
+/**
+ * Whether `asked` names this device: the name it shows or its own, in any
+ * case, so a person's word and the computer's own both select it.
+ */
+export function deviceNamed(
+  device: { name: string; ownName?: string | undefined },
+  asked: string,
+): boolean {
+  const wanted = asked.trim().toLowerCase();
+  return (
+    device.name.toLowerCase() === wanted ||
+    (device.ownName !== undefined && device.ownName.toLowerCase() === wanted)
+  );
 }
 
 function appVersionLine(device: { system?: DeviceSystem | undefined }, version: DeviceAppVersion) {

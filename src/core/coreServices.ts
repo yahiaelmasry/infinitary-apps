@@ -249,6 +249,8 @@ export type CoreServices = {
    * connection's pairing seam. Nothing is on disk until the first link.
    */
   devices: DevicePairing;
+  /** This computer's own name, as its system gives it, under any name the person chose (`DevicePairing.ownName`). */
+  ownComputerName: string;
   /**
    * The wait before a merge, a push, a secret use or a computer's kept
    * events, which the copies on other computers follow while they run

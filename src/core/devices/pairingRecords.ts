@@ -1,6 +1,7 @@
 import {
   automaticStartupSchema,
   deviceChipSchema,
+  deviceNameSchema,
   deviceSystemSchema,
   deviceViewSchema,
   KEY_TEXT_PATTERN,
@@ -149,6 +150,20 @@ export const systemsFileSchema = z.strictObject({
   version: z.literal(1),
   devices: z.record(z.string(), systemRecordSchema),
 });
+
+/**
+ * The names the person chose (docs/devices.md, "A name the person chooses"):
+ * one per device id, and `own` for the first mate's own computer, which has
+ * no entry on its own list. A file of its own beside the list, so a list an
+ * older app reads is still the list it knows.
+ */
+export const NAMES_FILE = "names.json";
+export const namesFileSchema = z.strictObject({
+  version: z.literal(1),
+  devices: z.record(z.string().min(1).max(64), deviceNameSchema),
+  own: deviceNameSchema.optional(),
+});
+export type NamesFile = z.infer<typeof namesFileSchema>;
 
 // What the list keeps of a device: never what the home reads of it live.
 export const entrySchema = deviceViewSchema

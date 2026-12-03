@@ -474,7 +474,10 @@ export class TaskPlacement {
     const machines = this.options.machines;
     return resolveWorkComputer(
       ask,
-      (machines?.computers() ?? []).map((id) => ({ id, name: machines?.nameOf(id) ?? id })),
+      (machines?.computers() ?? []).map((id) => {
+        const ownName = machines?.ownNameOf?.(id);
+        return { id, name: machines?.nameOf(id) ?? id, ...(ownName ? { ownName } : {}) };
+      }),
     );
   }
 

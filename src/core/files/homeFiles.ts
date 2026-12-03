@@ -23,8 +23,12 @@ export function startHomeFiles(options: {
   paths: AppPaths;
   /** The home folder `~` names here; this computer's user's own unless a test names a scratch one. */
   home?: string;
-  homeName: string | undefined;
-  machines: Pick<CrewMachines, "computers" | "nameOf" | "placeOf"> & {
+  /** This computer as every place names it: the name the person chose, or its own. */
+  homeName: () => string | undefined;
+  /** This computer's own name, which the command answers to beside `homeName`. */
+  homeOwnName?: string;
+  /** `ownNameOf`: a computer's own name while the person chose another, which the command answers to too. */
+  machines: Pick<CrewMachines, "computers" | "nameOf" | "ownNameOf" | "placeOf"> & {
     answersFiles(machine: string): boolean;
   };
   /** Whether a computer on the devices list runs as another macOS user on this Mac (`DevicePairing.onThisMac`). */
@@ -71,6 +75,7 @@ export function startHomeFiles(options: {
       return {
         id,
         name: place.where.startsWith("as ") ? place.who : machines.nameOf(id),
+        ...(machines.ownNameOf?.(id) ? { ownName: machines.ownNameOf(id) } : {}),
         inReach: options.work.inReach(id),
         answers: machines.answersFiles(id),
         onThisMac: options.onThisMac(id),
@@ -78,7 +83,8 @@ export function startHomeFiles(options: {
     });
   return new FileRouter({
     here,
-    homeName: () => options.homeName,
+    homeName: options.homeName,
+    ...(options.homeOwnName ? { homeOwnName: () => options.homeOwnName } : {}),
     computers,
     ask: (machine, channel, args) => options.work.ask(machine, channel, args),
     machineOf: (taskId) => options.tasks.get(taskId)?.deviceId ?? LOCAL_MACHINE_ID,

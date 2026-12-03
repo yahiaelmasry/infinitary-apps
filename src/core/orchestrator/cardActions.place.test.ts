@@ -34,7 +34,7 @@ async function askedAtTheMini(devices: (typeof MINI | typeof PHONE)[]) {
   // The crew's own clock, which emit_card's answer reads too.
   const places = new CaptainPlaces({
     devices: () => devices,
-    homeName: HOME_NAME,
+    homeName: () => HOME_NAME,
     now: () => Date.now(),
   });
   const crewmate: FakeCrewmate = fakeCrewmate();

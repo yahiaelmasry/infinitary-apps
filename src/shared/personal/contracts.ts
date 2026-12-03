@@ -1138,6 +1138,7 @@ export type PanelChangeSetting =
   | "decision-use-off"
   | "device-fix-work"
   | "device-keep"
+  | "device-rename"
   | "device-try-again"
   | "dictation"
   | "firstmate-account"

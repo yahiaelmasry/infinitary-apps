@@ -166,6 +166,8 @@ export type PlacedSessionsOptions = {
   profiles: { pi: ControlProfile; claude?: ControlProfile; antigravity?: ControlProfile };
   /** A paired computer's name, as Devices lists it. */
   deviceName: (deviceId: string) => string | undefined;
+  /** A paired computer's own name while the person chose another (`deviceName`). */
+  deviceOwnName?: (deviceId: string) => string | undefined;
   /** The computers that run work on the list, by device id; absent, none. */
   computers?: () => readonly string[];
   /** How the home's words place a paired computer (`devicePlace`); absent, by its name alone. */
@@ -1710,6 +1712,10 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
 
   nameOf(deviceId: string): string {
     return this.options.deviceName(deviceId) ?? `The other ${COMPUTER.one}`;
+  }
+
+  ownNameOf(deviceId: string): string | undefined {
+    return this.options.deviceOwnName?.(deviceId);
   }
 
   placeOf(deviceId: string): ReturnType<typeof signInPlace> {

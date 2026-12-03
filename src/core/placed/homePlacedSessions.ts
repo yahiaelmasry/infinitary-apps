@@ -47,26 +47,24 @@ export function startHomePlacedSessions({
     sshConnections,
     reachOf,
   } = homeDevices;
+  const deviceById = (id: string) => devices.list().find((device) => device.id === id);
   return new PlacedSessions({
     tasks,
     paths,
     beforeKept: beforeAct,
     devices: workDevices,
     onThisMac: (deviceId) => devices.onThisMac(deviceId),
-    reachedByCaptainKey: (deviceId) =>
-      devices
-        .list()
-        .some(
-          (device) =>
-            device.id === deviceId &&
-            reachedByCaptainKey(device, (address) => devices.ownKeyPlacedIn(address)),
-        ),
+    reachedByCaptainKey: (deviceId) => {
+      const device = deviceById(deviceId);
+      return !!device && reachedByCaptainKey(device, (address) => devices.ownKeyPlacedIn(address));
+    },
     browsers,
     profiles: {
       pi: sessionFactories.pi.controlProfile,
       ...(sessionFactories.claude ? { claude: sessionFactories.claude.controlProfile } : {}),
     },
-    deviceName: (deviceId) => devices.list().find((device) => device.id === deviceId)?.name,
+    deviceName: (deviceId) => deviceById(deviceId)?.name,
+    deviceOwnName: (deviceId) => deviceById(deviceId)?.ownName,
     computers: () =>
       devices
         .list()

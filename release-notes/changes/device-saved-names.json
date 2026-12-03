@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "device-saved-names",
+      "kind": "feature",
+      "title": "Ask your first mate to rename a computer",
+      "body": "Ask your first mate to call any of your devices, or the computer it lives on, by a name you choose, such as Build box for a Mac mini. Every place that names that computer then shows your name, and the first mate and crewmates answer to both your name and its own. A name another of your devices already uses is refused, and asking for its own name back undoes it. Devices you never rename read exactly as before.",
+      "area": "devices",
+      "noPicture": "Renaming by asking the first mate adds no view of its own; the chosen name shows wherever a computer's name already appears.",
+      "noDocsSite": "The docs site's Devices page describes renaming with the Devices row's Rename, which a later change adds.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

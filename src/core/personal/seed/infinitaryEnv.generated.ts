@@ -1457,6 +1457,7 @@ declare module "@infinitary/contracts" {
     | "decision-use-off"
     | "device-fix-work"
     | "device-keep"
+    | "device-rename"
     | "device-try-again"
     | "dictation"
     | "firstmate-account"

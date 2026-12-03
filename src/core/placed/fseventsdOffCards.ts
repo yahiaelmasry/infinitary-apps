@@ -40,7 +40,7 @@ export class FseventsdOffCards {
       canTurnOff: (computerId: ComputerId) => boolean;
       inFrontOf: (computerId: ComputerId) => boolean;
       turnOff: (computerId: ComputerId) => Promise<FseventsdAutoOffResult>;
-      homeName?: string;
+      homeName?: () => string | undefined;
       /** Wall clock; each time the watch goes off asks afresh, under a new card. */
       clock?: () => number;
     },
@@ -89,7 +89,8 @@ export class FseventsdOffCards {
       if (reading.status !== "fresh") continue;
       const automatic = reading.observation.fseventsd?.automatic;
       if (!automatic) continue;
-      const name = computerId === null ? (this.options.homeName ?? m.placeThisComputer()) : label;
+      const name =
+        computerId === null ? (this.options.homeName?.() ?? m.placeThisComputer()) : label;
       if (automatic.on && known.get(computerId) !== name)
         this.options.keepOptedIn(computerId, name);
       else if (!automatic.on && known.has(computerId)) this.options.keepOptedIn(computerId);

@@ -9225,6 +9225,12 @@
               "maxLength": 64,
               "pattern": "^[^\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]+$"
             },
+            "ownName": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[^\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]+$"
+            },
             "pairedAt": {
               "type": "integer",
               "minimum": 0,
@@ -9778,6 +9784,12 @@
                 ]
               },
               "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[^\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]+$"
+              },
+              "ownName": {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 64,
@@ -10837,6 +10849,12 @@
                 ]
               },
               "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[^\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]+$"
+              },
+              "ownName": {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 64,
@@ -12092,6 +12110,46 @@
         ]
       }
     },
+    "inf:devices:rename": {
+      "effect": "change",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 256
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        ],
+        "items": false,
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "ok"
+        ]
+      }
+    },
     "inf:devices:remove": {
       "effect": "change",
       "reach": "views",
@@ -12132,6 +12190,12 @@
             ]
           },
           "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[^\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]+$"
+          },
+          "ownName": {
             "type": "string",
             "minLength": 1,
             "maxLength": 64,
@@ -12659,6 +12723,12 @@
             "maxLength": 64,
             "pattern": "^[^\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]+$"
           },
+          "ownName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[^\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]+$"
+          },
           "pairedAt": {
             "type": "integer",
             "minimum": 0,
@@ -13135,6 +13205,12 @@
             ]
           },
           "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[^\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]+$"
+          },
+          "ownName": {
             "type": "string",
             "minLength": 1,
             "maxLength": 64,
@@ -13968,6 +14044,12 @@
                 ]
               },
               "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[^\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]+$"
+              },
+              "ownName": {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 64,
@@ -93897,6 +93979,7 @@
                       "project-move",
                       "project-name",
                       "project-runs-on",
+                      "device-rename",
                       "theme",
                       "font",
                       "panel",
@@ -94576,6 +94659,7 @@
                       "project-move",
                       "project-name",
                       "project-runs-on",
+                      "device-rename",
                       "theme",
                       "font",
                       "panel",
@@ -122028,6 +122112,7 @@
                       "project-move",
                       "project-name",
                       "project-runs-on",
+                      "device-rename",
                       "theme",
                       "font",
                       "panel",
@@ -122707,6 +122792,7 @@
                       "project-move",
                       "project-name",
                       "project-runs-on",
+                      "device-rename",
                       "theme",
                       "font",
                       "panel",
@@ -126941,6 +127027,12 @@
               ]
             },
             "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[^\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]+$"
+            },
+            "ownName": {
               "type": "string",
               "minLength": 1,
               "maxLength": 64,

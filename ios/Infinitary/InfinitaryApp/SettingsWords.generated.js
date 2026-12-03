@@ -16024,7 +16024,17 @@ ${events}` : prompt;
   const deviceViewSchema = strictObject({
     id: string().min(1).max(64),
     kind: deviceKindSchema,
+    /**
+     * The name every place shows: the one the person chose for it
+     * (docs/devices.md, "A name the person chooses"), or its own.
+     */
     name: deviceNameSchema,
+    /**
+     * The device's own name, only while the person chose another (`name`):
+     * either word still selects it (`deviceNamed`). A view that does not list
+     * `device-saved-names` is sent the list without it.
+     */
+    ownName: deviceNameSchema.optional(),
     /** When it joined, in milliseconds since the epoch. */
     pairedAt: number().int().nonnegative(),
     /**
@@ -16517,6 +16527,7 @@ ${events}` : prompt;
     return `${user.charAt(0).toUpperCase()}${user.slice(1)}`;
   }
   function deviceLabel(device) {
+    if (device.ownName !== void 0) return device.name;
     return device.onThisMac && device.user ? `Running as ${userDisplayName(device.user)}` : device.name;
   }
   const bytes$1 = number().int().nonnegative();

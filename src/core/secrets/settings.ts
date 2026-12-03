@@ -134,7 +134,7 @@ export type SecretsSettingsOptions = {
    */
   changedElsewhere?: (change: SecretChangeElsewhere) => void;
   /** This computer's name, which a refusal sent to another window names; absent, its role. */
-  homeName?: string;
+  homeName?: () => string | undefined;
   approvingMac?: (paired: string) => boolean;
   now?: ProtectedSecretsOptions["now"];
 };
@@ -780,7 +780,7 @@ export class SecretsSettings {
                 this.appServices.namedFor(one.consumer)?.includes(one.ref) === false)),
         );
         // A window on another computer names the first mate's, where the secret is kept.
-        const there = fromAnotherWindow() ? (this.options.homeName ?? HOME.the) : undefined;
+        const there = fromAnotherWindow() ? (this.options.homeName?.() ?? HOME.the) : undefined;
         if (entry)
           this.askInPlace(
             `forget-${entry.ref}`,
@@ -1006,7 +1006,7 @@ export class SecretsSettings {
 
   /** What another window hears of an act only this computer's own window does. */
   private onlyThere(): string {
-    return m.settingsSecretsOnlyThere({ mac: this.options.homeName ?? HOME.the });
+    return m.settingsSecretsOnlyThere({ mac: this.options.homeName?.() ?? HOME.the });
   }
 
   /** The names Settings shows for these secrets, as one list for a feed line. */

@@ -27,6 +27,7 @@
   "panelChangeDecisionUseOff": "判断モデルの用途を一つオフにする",
   "panelChangeDeviceFixWork": "作業を実行するコンピュータを直す",
   "panelChangeDeviceKeep": "コンピュータを一覧に残す",
+  "panelChangeDeviceRename": "デバイスの名前を変更",
   "panelChangeDeviceTryAgain": "コンピュータを再試行",
   "panelChangeDictation": "音声入力",
   "panelChangeFirstmateAccount": "一等航海士のアカウント",

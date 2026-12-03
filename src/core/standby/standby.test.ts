@@ -623,9 +623,15 @@ describe("taking over from a copy", () => {
       () => state("one")?.state === "in-sync" && state("two")?.state === "in-sync",
       "in sync",
     );
+    // The names the captain chose (docs/devices.md, "A name the person chooses"), kept with the record.
+    writeFileSync(
+      join(at.userData, "devices", "names.json"),
+      `${JSON.stringify({ version: 1, devices: { one: "Build box", two: "Render box" }, own: "Desk" })}\n`,
+    );
     seedTask(at.tasks, { id: "last", title: "The last change before it died", status: "queued" });
     await s.settled();
     await until(() => existsSync(join(one.workDir, STANDBY_DIR, "home.json")), "told the home");
+    await until(() => existsSync(join(copyOf(one), "devices", "names.json")), "the names kept");
 
     let homeAnswers = true;
     const arrived: { move: string; homeNumber: number; manifestSha256: string }[] = [];
@@ -670,6 +676,12 @@ describe("taking over from a copy", () => {
     expect(readTakeOver(files)).toMatchObject({ id: taking, homeNumber: 2, deviceId: "one" });
     const standbys = JSON.parse(readFileSync(join(files, "devices", "standbys.json"), "utf8"));
     expect(standbys.standbys.map((each: { deviceId: string }) => each.deviceId)).toEqual(["two"]);
+    // The copy's chosen name becomes its own; the old home kept no way back, so its name goes nowhere.
+    expect(JSON.parse(readFileSync(join(files, "devices", "names.json"), "utf8"))).toEqual({
+      version: 1,
+      devices: { one: "Build box", two: "Render box" },
+      own: "Build box",
+    });
     const manifest = JSON.parse(readFileSync(join(files, HOME_MOVE_MANIFEST), "utf8"));
     expect(manifest.projects).toEqual(facts(at).projects);
     expect(manifest.name).toBe("MacBook Pro");

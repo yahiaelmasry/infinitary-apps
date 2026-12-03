@@ -27,6 +27,7 @@
   "panelChangeDecisionUseOff": "关闭决策模型的一项用途",
   "panelChangeDeviceFixWork": "修复运行工作的电脑",
   "panelChangeDeviceKeep": "将电脑保留在列表中",
+  "panelChangeDeviceRename": "重命名设备",
   "panelChangeDeviceTryAgain": "重试电脑",
   "panelChangeDictation": "听写",
   "panelChangeFirstmateAccount": "大副的账号",

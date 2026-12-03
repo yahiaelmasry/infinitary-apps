@@ -31,6 +31,7 @@ import {
 import type { PhoneOffer } from "@shared/standbyPhone";
 import { z } from "zod";
 import { writePrivate } from "../devices/identity";
+import { handedOver, readNames } from "../devices/pairingNames";
 import { hashFile } from "../homeMove/record";
 import { readStandbyHome, readStandbyState, STANDBY_COPY, STANDBY_DIR } from "./keeper";
 import { TAKE_OVER_WORDS } from "./words";
@@ -52,6 +53,7 @@ export const TAKE_OVER_RECORD = "devices/take-over.json";
 /** The identity an old home keeps to find the home that took over, named in its record. */
 export const RETURNING_RECORD = "devices/returning.json";
 const STANDBYS_RECORD = "devices/standbys.json";
+const NAMES_RECORD = "devices/names.json";
 
 /** The returning identity's entry, as its home names it in the record (`ReturningIdentity`). */
 export const returningSchema = z.object({
@@ -307,6 +309,7 @@ export class TakeOverHere {
       const at = (path: string) => join(files, ...path.split("/"));
       // The new home keeps no copy of itself, and names the old one's way back a copy to keep.
       keepCopiesBut(at(STANDBYS_RECORD), own.deviceId, at(RETURNING_RECORD));
+      takeOwnName(at(NAMES_RECORD), own.deviceId, at(RETURNING_RECORD));
       const takeOver: StandbyTakeOver = {
         version: 1,
         id: ask.id,
@@ -546,4 +549,27 @@ function keepCopiesBut(file: string, own: string, returningFile: string): void {
   }
   mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
   writePrivate(file, `${JSON.stringify(standbys)}\n`);
+}
+
+/**
+ * The names chosen for devices, as the new home reads them (docs/devices.md,
+ * "A name the person chooses"): its own entry's name becomes its own, and
+ * the old home's own goes to its way back. A file that cannot be read is
+ * left as it is, as the home that wrote it would.
+ */
+function takeOwnName(file: string, own: string, returningFile: string): void {
+  let names: ReturnType<typeof readNames>;
+  try {
+    names = readNames(file);
+  } catch {
+    return;
+  }
+  if (!names) return;
+  let oldHome: string | undefined;
+  try {
+    oldHome = returningSchema.parse(JSON.parse(readFileSync(returningFile, "utf8"))).deviceId;
+  } catch {
+    // An old home from before keeps no way back, so its own name has no entry to go to.
+  }
+  writePrivate(file, `${JSON.stringify(handedOver(names, own, oldHome))}\n`);
 }

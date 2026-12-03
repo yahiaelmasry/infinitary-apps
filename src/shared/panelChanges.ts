@@ -46,6 +46,7 @@ export const PANEL_CHANGES = {
   "device-invite": ["credential", "Makes a joining link for a new computer"],
   "private-site-allow": ["consent", "Widens what every task browser may reach"],
   "device-remove": ["destructive", "Removes a computer and the work it holds"],
+  "device-rename": true,
   "device-update": ["other-computer", "Installs a new version on another computer"],
   "device-sign-in": ["credential", "Signs another computer in to a subscription"],
   "device-address": ["not-a-setting", "A link carries every address; nothing is chosen"],
