@@ -268,12 +268,24 @@ export const settingsActs = {
     line: `Rename a device, or ${HERE.this} with deviceId "this", when the captain asks: every place then shows the name, and its own name still selects it. Pass deviceId from app_state; name null goes back to its own name. A name another device shows or answers to is refused.`,
     toRequest: (v) => [v.deviceId, chosenName(v.name)],
     readValue: devicesBrief,
+    // The list read after a rename holds no request, so the line is read from the
+    // request and names the device as it showed before.
+    trailOf: (args, _result, before) => {
+      const [deviceId, name] = args;
+      const was = deviceOf(before, deviceId);
+      return { deviceId, name, ...(was ? { was: deviceWords.label(was) } : {}) };
+    },
     done: (v) => {
       const name = chosenName(v.name);
-      // i18n-exempt: an operation's saved title, written in English like every catalog line's done
-      const which = v.deviceId === "this" ? HERE.this : `device ${String(v.deviceId)}`;
+      const which =
+        v.deviceId === "this"
+          ? HERE.this
+          : typeof v.was === "string"
+            ? v.was
+            : // i18n-exempt: an operation's saved title, written in English like every catalog line's done
+              `device ${String(v.deviceId)}`;
       // i18n-exempt: the same saved title
-      return name ? `renamed ${which} ${name}` : `${which} goes by its own name again`;
+      return name ? `renamed ${which} to ${name}` : `${which} goes by its own name again`;
     },
   },
   "device-keep": {
