@@ -2,7 +2,7 @@ import { type AccountView, standingCutOff } from "@shared/accounts";
 import { isCustomApiProvider } from "@shared/customApi";
 import type { ReasoningCapabilities } from "@shared/modelSlots";
 import { servedModelKey } from "@shared/quota";
-import { allowanceSpent } from "@shared/quotaSignals";
+import { allowanceSpent, compareBandRank } from "@shared/quotaSignals";
 import { type ComputerSignIns, type DeviceSignIns, signInPlace } from "@shared/signIns";
 import { type QuotaCatalogModel, quotaEntryForPiProvider } from "../quota/auth";
 import { buildModelsCatalog, effectiveFromProvider } from "../quota/catalog";
@@ -79,6 +79,35 @@ export function servingNow(
     if (account !== undefined) ranked.set(key, account);
   }
   return { ...pool, modelAccounts: ranked };
+}
+
+/**
+ * The accounts a computer listed, in the order a task there takes them, as
+ * this Mac ranks its own (docs/quota.md; docs/claude-client.md, "Moving work
+ * between Claude accounts"): the pin first, then the allowance band and the
+ * spend priority of that computer's own reading. The first mate never runs
+ * there, so no account is kept for it, and a computer says nothing of when
+ * it last picked each account, so equal ranks keep the order it listed.
+ */
+function rankedThere(
+  accounts: readonly AccountView[],
+  readings: ComputerSignIns["quota"] | undefined,
+  nowMs: number,
+): AccountView[] {
+  const facts = new Map(
+    accounts.map((account) => {
+      const quotaId = quotaEntryForPiProvider(account.providerId)?.quotaId;
+      const reading = readings?.providers.find(
+        (row) => row.accountId === account.id && row.provider === quotaId,
+      );
+      return [account.id, effectiveFromProvider(reading, nowMs)] as const;
+    }),
+  );
+  return [...accounts].sort(
+    (a, b) =>
+      Number(b.pinned) - Number(a.pinned) ||
+      compareBandRank(facts.get(a.id) ?? {}, facts.get(b.id) ?? {}),
+  );
 }
 
 /**
@@ -220,7 +249,7 @@ export function computerPool(
 ): ComputerPool {
   const accounts = new Map<string, string>();
   const serving = signIns?.accounts.filter((account) => servesThere(account, nowMs)) ?? [];
-  for (const account of [...serving].sort((a, b) => Number(b.pinned) - Number(a.pinned)))
+  for (const account of rankedThere(serving, signIns?.quota, nowMs))
     if (!accounts.has(account.providerId)) accounts.set(account.providerId, account.id);
   const catalogProviders = new Set(models.map((model) => model.provider));
   const extra: QuotaCatalogModel[] = [];
@@ -324,9 +353,11 @@ export function actualComputerPool(
   const described = models.filter((model) => actual.has(`${model.provider}/${model.id}`));
   const modelAccounts = new Map<string, string>();
   const servedBy = new Map<string, Set<string>>();
-  for (const account of [...signIns.accounts]
-    .filter((row) => serving.has(row.id))
-    .sort((a, b) => Number(b.pinned) - Number(a.pinned)))
+  for (const account of rankedThere(
+    signIns.accounts.filter((row) => serving.has(row.id)),
+    signIns.quota,
+    nowMs,
+  ))
     for (const model of signIns.served.find((row) => row.accountId === account.id)?.models ?? []) {
       const key = `${model.provider}/${model.id}`;
       if (!modelAccounts.has(key)) modelAccounts.set(key, account.id);

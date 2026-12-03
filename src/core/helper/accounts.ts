@@ -129,10 +129,10 @@ export async function startComputerAccounts(
     modelsPath: join(baseDir, "models.json"),
   });
   const keychain = options.keychain ?? absentKeychain;
-  // Claude on this macOS user's own login: adopted when it is here on a
-  // first connect, and otherwise signed in with a code pasted back at the
-  // home, never a browser here. A sign-in asks macOS nothing: the allowance
-  // read after it is the same silent read as every other.
+  // Each Claude account signs in into a folder of its own in this user's
+  // home folder, with a code pasted back at the home, never a browser here.
+  // A sign-in asks macOS nothing: the allowance read after it is the same
+  // silent read as every other.
   const claude = new ClaudeAuthBackend({
     keychain,
     ...options.claude,
@@ -176,12 +176,14 @@ export async function startComputerAccounts(
         })),
     });
 
-  // Claude's allowance is read with this macOS user's own login, as the home
-  // reads its own (docs/quota.md), with one difference: nothing here ever
-  // lets macOS ask. A read it would have to ask about - no permission given
-  // here yet, or the saved passwords locked - is said in the row at the home,
-  // in words for a computer (`KEYCHAIN_VALUE_FAILURE_THERE`), and the next
-  // read tries again: with no Retry here, a refusal is never held.
+  // Claude's allowance is read with the account's own login - its folder's,
+  // or the terminal's for an account connected before accounts had folders
+  // here - as the home reads its own (docs/quota.md), with one difference:
+  // nothing here ever lets macOS ask. A read it would have to ask about - no
+  // permission given here yet, or the saved passwords locked - is said in
+  // the row at the home, in words for a computer
+  // (`KEYCHAIN_VALUE_FAILURE_THERE`), and the next read tries again: with no
+  // Retry here, a refusal is never held.
   const claudeUnread = new Map<string, ProviderOutcome>();
   const resolveClaude = async (accountId: string): Promise<ManagedAuth | undefined> => {
     // Access set up for Claude Code here serves no subscription allowance.
@@ -190,7 +192,8 @@ export async function startComputerAccounts(
       claudeUnread.set(accountId, claudeAccessOutcome(access.source));
       return undefined;
     }
-    const dir = claudeDir();
+    const binding = vault.binding(accountId);
+    const dir = binding.via === "own-folder" ? binding.configDir : claudeDir();
     clearKeychainLock(dir);
     const read = await readClaudeStore(dir, { keychain, allowPrompt: false, persistLock: false });
     vault.noteCredentialRead(

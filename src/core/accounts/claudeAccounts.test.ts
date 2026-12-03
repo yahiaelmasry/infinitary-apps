@@ -44,9 +44,7 @@ vi.mock("@earendil-works/pi-coding-agent", () => ({
 }));
 
 const { AccountVault } = await import("../pi/accountVault");
-const { CLAUDE_LOGIN_UNREADABLE_THERE_TEXT, ClaudeAuthBackend } = await import(
-  "../claude/claudeAuth"
-);
+const { ClaudeAuthBackend } = await import("../claude/claudeAuth");
 const { claudeAvailableModels } = await import("../claude/claudeModels");
 const { PiAccountBackend } = await import("../pi/piAccountBackend");
 
@@ -329,16 +327,14 @@ describe("an existing Claude account when Claude Code's settings set up access",
 /**
  * The real store read (`readClaudeStore`) over a Keychain whose
  * attribute probe fails - a denied or timed-out read - behind the vault's
- * own entry points: Connect (`add`) and the row's Sign in (`signIn`). A new
- * vendor sign-in replaces the stored login and can sign out every Claude
- * Code session already running on the Mac, so Connect never starts one over
- * a store Infinitary cannot read. The row's Sign in shows only after
- * Anthropic refused the saved sign-in, so it runs Claude's own login
- * whether or not the store reads now (INF-2319).
+ * own entry points: Connect (`add`) and the row's Sign in (`signIn`), on a
+ * computer that runs work. Every account there signs in into a new folder
+ * of its own (INF-8204, the captain's claude-folder answer), so Connect
+ * never signs in over the terminal's login, read or not. The row's Sign in
+ * shows only after Anthropic refused the saved sign-in, so it runs Claude's
+ * own login in that folder whether or not its store reads now (INF-2319).
  */
 describe("signing in over a login Infinitary cannot read, on a computer that runs work", () => {
-  // Only there do accounts still stand on the default login; on this
-  // computer each signs in into a new folder of its own.
   function unreadableVault(options: { clientSignedIn?: boolean } = {}) {
     const paths = appPathsFor(scratchDir("infinitary-claude-vault-"));
     const store = terminalFolder();
@@ -380,36 +376,34 @@ describe("signing in over a login Infinitary cannot read, on a computer that run
     return { paths, store, keychain, subject, vendorSignIns };
   }
 
-  it("Connect starts no vendor sign-in, says why, and leaves no account", async () => {
-    const { paths, store, subject, vendorSignIns } = unreadableVault();
+  it("Connect signs in into a new folder of its own and leaves the terminal's unread login", async () => {
+    const { store, subject, vendorSignIns } = unreadableVault();
 
-    await expect(subject.add(CLAUDE_PROVIDER_ID, "oauth", bridge())).rejects.toThrow(
-      CLAUDE_LOGIN_UNREADABLE_THERE_TEXT,
-    );
-    expect(vendorSignIns()).toBe(0);
+    const account = await subject.add(CLAUDE_PROVIDER_ID, "oauth", bridge());
+    expect(vendorSignIns()).toBe(1);
+    expect(existsSync(join(ownFolderOf(store, account.id), "credential"))).toBe(true);
     expect(existsSync(join(store, "credential"))).toBe(false);
-    expect(subject.list()).toEqual([]);
-    expect(existsSync(join(paths.accountsDir, CLAUDE_PROVIDER_ID))).toBe(false);
+    expect(subject.list(CLAUDE_PROVIDER_ID).map((row) => row.id)).toEqual([account.id]);
   });
 
   it("the row's Sign in runs Claude's own login over it, since Anthropic refused that one", async () => {
     const { keychain, subject, vendorSignIns } = unreadableVault();
     // Connected while the store answered; then the read starts failing.
-    keychain.presence = { kind: "found" };
+    keychain.presence = { kind: "absent" };
     const account = await subject.add(CLAUDE_PROVIDER_ID, "oauth", bridge());
-    expect(vendorSignIns()).toBe(0);
+    expect(vendorSignIns()).toBe(1);
     keychain.presence = { kind: "failed", message: "The Keychain read timed out." };
 
     await subject.signIn(account.id, bridge());
-    expect(vendorSignIns()).toBe(1);
+    expect(vendorSignIns()).toBe(2);
     expect(subject.list(CLAUDE_PROVIDER_ID).map((row) => row.id)).toEqual([account.id]);
   });
 
-  it("adopts the login when Claude itself still reads it as signed in", async () => {
+  it("signs a new account in even when Claude reads the terminal's login as signed in", async () => {
     const { subject, vendorSignIns } = unreadableVault({ clientSignedIn: true });
 
     const account = await subject.add(CLAUDE_PROVIDER_ID, "oauth", bridge());
-    expect(vendorSignIns()).toBe(0);
+    expect(vendorSignIns()).toBe(1);
     expect(subject.list(CLAUDE_PROVIDER_ID).map((row) => row.id)).toEqual([account.id]);
   });
 
@@ -417,9 +411,9 @@ describe("signing in over a login Infinitary cannot read, on a computer that run
     const { keychain, store, subject, vendorSignIns } = unreadableVault();
     keychain.presence = { kind: "absent" };
 
-    await subject.add(CLAUDE_PROVIDER_ID, "oauth", bridge());
+    const account = await subject.add(CLAUDE_PROVIDER_ID, "oauth", bridge());
     expect(vendorSignIns()).toBe(1);
-    expect(existsSync(join(store, "credential"))).toBe(true);
+    expect(existsSync(join(ownFolderOf(store, account.id), "credential"))).toBe(true);
   });
 });
 

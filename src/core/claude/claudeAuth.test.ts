@@ -1,8 +1,17 @@
-import { existsSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { resolveSettings } from "@anthropic-ai/claude-agent-sdk";
 import { CLAUDE_ACCESS_IN_USE_TEXT } from "@shared/claudeAccess";
 import { CLAUDE_CLIENT_MISSING_TEXT, claudeClientOutdatedText } from "@shared/claudeClient";
+import * as m from "@shared/i18n/messages.generated";
 import type { AuthNotice, AuthPromptView } from "@shared/providers";
 import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -124,51 +133,58 @@ describe("ClaudeAuthBackend", () => {
     expect(reads.filter((read) => read.interactive === true)).toEqual([]);
   });
 
-  it("adopts a login already on a computer that runs work without opening a browser", async () => {
+  // The captain's answer: a computer that runs work holds its Claude
+  // accounts the same way as this computer, each in a folder of its own.
+  it("connects a second Claude account on a computer that runs work, each in a folder of its own", async () => {
     const client = fakeClient();
-    const store = accountDir("already");
-    writeFileSync(join(store, "credential"), "already-signed-in");
+    const terminal = accountDir("there-two");
     const backend = new ClaudeAuthBackend({
       run: client.run,
       available: () => true,
       readStore: fakeStore,
-      configDir: () => store,
+      configDir: () => terminal,
       pasteCode: true,
     });
-    const relay = bridge();
+    const first = { providerId: CLAUDE_PROVIDER_ID, accountId: "acct_a", dir: accountDir("va") };
+    const second = { providerId: CLAUDE_PROVIDER_ID, accountId: "acct_b", dir: accountDir("vb") };
+
+    await backend.login({ ...first, type: "oauth", bridge: bridge() });
     await backend.login({
-      providerId: CLAUDE_PROVIDER_ID,
-      accountId: "acct_a",
-      dir: accountDir("vault"),
+      ...second,
       type: "oauth",
-      bridge: relay,
+      bridge: bridge(),
+      relatedAccounts: [first],
     });
-    expect(client.calls.some((call) => call.args[1] === "login")).toBe(false);
-    expect(relay.notices.map((notice) => notice.message).join(" ")).toMatch(
-      /login on this computer/i,
+
+    const folders = [".claude-infinitary-a", ".claude-infinitary-b"].map((name) =>
+      join(dirname(terminal), name),
     );
+    expect(
+      client.calls.filter((call) => call.args[1] === "login").map((call) => call.configDir),
+    ).toEqual(folders);
+    expect(backend.binding(first)).toEqual({ via: "own-folder", configDir: folders[0] });
+    expect(backend.binding(second)).toEqual({ via: "own-folder", configDir: folders[1] });
+    expect((await backend.status(first)).connected).toBe(true);
+    expect((await backend.status(second)).connected).toBe(true);
   });
 
-  it("never signs in over a store it cannot read on a computer that runs work, and says so in plain words", async () => {
+  it("never signs in over a store Claude cannot say is signed out, and says so in plain words", async () => {
     const client = fakeClient();
-    const store = accountDir("unreadable");
+    const terminal = accountDir("unconfirmed");
+    const own = ownFolderAccount(terminal, "u");
     const backend = new ClaudeAuthBackend({
-      run: client.run,
+      run: async (args, configDir, options) =>
+        args[1] === "status"
+          ? { code: 1, stdout: "", stderr: "" }
+          : client.run(args, configDir, options),
       available: () => true,
-      readStore: async () => ({ state: "unreadable" }),
-      configDir: () => store,
-      pasteCode: true,
+      readStore: fakeStore,
+      configDir: () => terminal,
     });
     const relay = bridge();
     await expect(
-      backend.login({
-        providerId: CLAUDE_PROVIDER_ID,
-        accountId: "acct_u",
-        dir: accountDir("u"),
-        type: "oauth",
-        bridge: relay,
-      }),
-    ).rejects.toThrow(CLAUDE_LOGIN_UNREADABLE_THERE_TEXT);
+      backend.login({ ...own.ref, type: "oauth", bridge: relay, again: true }),
+    ).rejects.toThrow(claudeLoginUnreadableText());
     // A new vendor sign-in would replace the login it cannot see.
     expect(client.calls.some((call) => call.args[1] === "login")).toBe(false);
     expect(relay.notices.map((notice) => notice.message).join(" ")).not.toMatch(/browser/i);
@@ -303,59 +319,6 @@ describe("ClaudeAuthBackend", () => {
       }),
     ).rejects.toMatchObject({ message: "SSL certificate error (SELF_SIGNED_CERT_IN_CHAIN)." });
     expect(CLAUDE_LOGIN_UNFINISHED_TEXT).not.toMatch(/harness|keychain/i);
-  });
-
-  // Two accounts share one store only on a computer that runs work; on this
-  // computer each signs in into a folder of its own.
-  it("adopts a login a sign-in already in front of it just saved, and starts no second login", async () => {
-    resetStoreLeasesForTest();
-    const store = accountDir("queued-adopt");
-    let releaseFirst: () => void = () => {};
-    const firstHeld = new Promise<void>((resolve) => {
-      releaseFirst = resolve;
-    });
-    let entered: () => void = () => {};
-    const started = new Promise<void>((resolve) => {
-      entered = resolve;
-    });
-    let logins = 0;
-    const backend = new ClaudeAuthBackend({
-      available: () => true,
-      readStore: fakeStore,
-      configDir: () => store,
-      pasteCode: true,
-      run: async (args, configDir) => {
-        if (args[1] === "login") {
-          logins += 1;
-          if (logins === 1) {
-            entered();
-            await firstHeld;
-            writeFileSync(join(configDir, "credential"), "saved-by-the-first");
-          }
-          return { code: 0, stdout: "", stderr: "" };
-        }
-        const loggedIn = existsSync(join(configDir, "credential"));
-        return {
-          code: loggedIn ? 0 : 1,
-          stdout: JSON.stringify({ loggedIn }),
-          stderr: "",
-        };
-      },
-    });
-    const request = (id: string) => ({
-      providerId: CLAUDE_PROVIDER_ID,
-      accountId: id,
-      dir: accountDir("queued-vault"),
-      type: "oauth" as const,
-      bridge: bridge(),
-    });
-    const first = backend.login(request("first"));
-    await started;
-    const second = backend.login(request("second"));
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    releaseFirst();
-    await Promise.all([first, second]);
-    expect(logins).toBe(1);
   });
 
   it("counts a login the client saved in the account's own folder before it stopped answering", async () => {
@@ -717,7 +680,6 @@ describe("ClaudeAuthBackend", () => {
       }),
       available: () => true,
       configDir: () => dir,
-      now: () => 1000,
       readStore,
     });
     expect(await backend.health(accountRef(dir))).toMatchObject({
@@ -1021,6 +983,7 @@ describe("ClaudeAuthBackend on a computer that runs work: a code pasted back", (
     return { relay, notices, prompts };
   }
 
+  /** A first connect of `acct_p`, whose own folder goes beside the terminal's `store`. */
   const login = (backend: ClaudeAuthBackend, relay: AuthInteractionBridge) =>
     backend.login({
       providerId: CLAUDE_PROVIDER_ID,
@@ -1029,24 +992,60 @@ describe("ClaudeAuthBackend on a computer that runs work: a code pasted back", (
       type: "oauth",
       bridge: relay,
     });
+  const folderOf = (store: string) => join(dirname(store), ".claude-infinitary-p");
 
-  // The goal: the same Claude account cannot connect twice, and there every
-  // account stands on the one login in the terminal's folder.
-  it("refuses a second Claude account on a computer that runs work, running no sign-in", async () => {
+  /**
+   * The row's Sign in on `acct_p`, already in its own folder beside `store`,
+   * which holds the login `saved` when given.
+   */
+  const signInAgain = (
+    store: string,
+    backend: ClaudeAuthBackend,
+    relay: AuthInteractionBridge,
+    saved?: string,
+  ) => {
+    const own = ownFolderAccount(store, "p");
+    if (saved !== undefined) writeFileSync(join(own.folder, "credential"), saved);
+    return backend.login({ ...own.ref, type: "oauth", bridge: relay, again: true });
+  };
+
+  // The goal: the same Claude account cannot connect twice.
+  it("refuses the same Claude account twice on a computer that runs work, and deletes the new folder", async () => {
     const client = pasteClient();
     const store = accountDir("paste-second");
-    const { relay, prompts } = pasting(async () => "good-code#s1");
+    const first = ownFolderAccount(store, "first");
+    writeFileSync(join(first.folder, "credential"), "the-first-accounts-login");
+    const backend = new ClaudeAuthBackend({
+      run: async (args, configDir, options) => {
+        if (args[1] !== "logout") return client.run(args, configDir, options);
+        writeFileSync(join(configDir, "credential"), "");
+        return { code: 0, stdout: "", stderr: "" };
+      },
+      available: () => true,
+      // Both logins belong to one Claude account, as the stamp reads it.
+      readStore: async (dir) => {
+        const read = await fakeStore(dir);
+        return read.state === "present"
+          ? { ...read, identity: { accountUuid: "account-a" } }
+          : read;
+      },
+      configDir: () => store,
+      pasteCode: true,
+    });
+    const { relay } = pasting(async () => "good-code#s1");
     await expect(
-      computer(store, client.run).login({
+      backend.login({
         providerId: CLAUDE_PROVIDER_ID,
-        accountId: "acct_q",
+        accountId: "acct_p",
         dir: accountDir("paste-second-vault"),
         type: "oauth",
         bridge: relay,
-        relatedAccounts: [accountRef(accountDir("paste-first-vault"))],
+        relatedAccounts: [first.ref],
       }),
-    ).rejects.toThrow("Claude uses the login already on");
-    expect(prompts).toEqual([]);
+    ).rejects.toThrow(m.accountsClaudeAlreadyConnected());
+    expect(client.seen.pasted).toBe("good-code#s1");
+    expect(existsSync(folderOf(store))).toBe(false);
+    expect(readFileSync(join(first.folder, "credential"), "utf8")).toBe("the-first-accounts-login");
   });
 
   it("sends the link whose page shows a code, takes the code pasted back, and opens no browser", async () => {
@@ -1063,7 +1062,8 @@ describe("ClaudeAuthBackend on a computer that runs work: a code pasted back", (
       expect.objectContaining({ kind: "manual_code", providerId: CLAUDE_PROVIDER_ID }),
     ]);
     expect(client.seen.pasted).toBe("good-code#s1");
-    expect(existsSync(join(store, "credential"))).toBe(true);
+    expect(existsSync(join(folderOf(store), "credential"))).toBe(true);
+    expect(existsSync(join(store, "credential"))).toBe(false);
   });
 
   // A sign-in asked from another computer opens where the person is
@@ -1094,40 +1094,38 @@ describe("ClaudeAuthBackend on a computer that runs work: a code pasted back", (
     expect(opened).toEqual([]);
   });
 
-  it("adopts a login already there, and asks for nothing", async () => {
+  it("signs a new account in into its own folder over a login already there, and leaves that login", async () => {
     const client = pasteClient();
     const store = accountDir("paste-live");
     writeFileSync(join(store, "credential"), "already-signed-in");
-    const { relay, prompts } = pasting(async () => "unused");
+    const { relay, prompts } = pasting(async () => "good-code#s1");
     await login(computer(store, client.run), relay);
-    expect(client.seen.logins).toBe(0);
-    expect(prompts).toEqual([]);
+    expect(client.seen.logins).toBe(1);
+    expect(prompts).toEqual([expect.objectContaining({ kind: "manual_code" })]);
+    expect(readFileSync(join(store, "credential"), "utf8")).toBe("already-signed-in");
+    expect(existsSync(join(folderOf(store), "credential"))).toBe(true);
   });
 
-  it("signs in again over the refused sign-in with a pasted code, and records the login it made", async () => {
+  it("signs in again over the refused sign-in with a pasted code, in the account's own folder", async () => {
     const client = pasteClient();
     const store = accountDir("paste-again");
-    writeFileSync(join(store, "credential"), "refused-by-anthropic");
-    const vault = accountDir("paste-again-vault");
+    writeFileSync(join(store, "credential"), "the-terminal-login");
     const { relay, prompts } = pasting(async () => "good-code#s1");
-    await computer(store, client.run).login({
-      providerId: CLAUDE_PROVIDER_ID,
-      accountId: "acct_p",
-      dir: vault,
-      type: "oauth",
-      bridge: relay,
-      again: true,
-    });
+    await signInAgain(store, computer(store, client.run), relay, "refused-by-anthropic");
     expect(client.seen.logins).toBe(1);
     expect(client.seen.browser).toBe(NO_BROWSER);
     expect(prompts).toEqual([expect.objectContaining({ kind: "manual_code" })]);
-    expect(existsSync(join(vault, MADE_LOGIN_FILE))).toBe(true);
+    expect(readFileSync(join(folderOf(store), "credential"), "utf8")).toBe(
+      "opaque-credential-written-by-the-client",
+    );
+    expect(readFileSync(join(store, "credential"), "utf8")).toBe("the-terminal-login");
   });
 
   it("adopts a login Claude says is there when the store reads as empty, and asks for nothing", async () => {
     const client = pasteClient({ elsewhere: true });
     const { relay, notices, prompts } = pasting(async () => "unused");
-    await login(computer(accountDir("paste-elsewhere"), client.run), relay);
+    const store = accountDir("paste-elsewhere");
+    await signInAgain(store, computer(store, client.run), relay);
     // Nobody at that screen would see a login replaced, so none is.
     expect(client.seen.logins).toBe(0);
     expect(prompts).toEqual([]);
@@ -1139,7 +1137,8 @@ describe("ClaudeAuthBackend on a computer that runs work: a code pasted back", (
   it("starts no sign-in there when Claude cannot say whether it is signed in", async () => {
     const client = pasteClient({ silent: true });
     const { relay, prompts } = pasting(async () => "unused");
-    await expect(login(computer(accountDir("paste-silent"), client.run), relay)).rejects.toThrow(
+    const store = accountDir("paste-silent");
+    await expect(signInAgain(store, computer(store, client.run), relay)).rejects.toThrow(
       CLAUDE_LOGIN_UNREADABLE_THERE_TEXT,
     );
     expect(client.seen.logins).toBe(0);
@@ -1147,18 +1146,38 @@ describe("ClaudeAuthBackend on a computer that runs work: a code pasted back", (
     expect(CLAUDE_LOGIN_UNREADABLE_THERE_TEXT).not.toMatch(/harness|keychain|cli|claude code/i);
   });
 
-  it("refuses a store it cannot read there in words for that computer", async () => {
+  // As on this computer (INF-2319): the row offers Sign in only once
+  // Anthropic refused the saved sign-in.
+  it("runs the pasted-code login over a sign-in it cannot read now, and counts it on Claude's word", async () => {
     const client = pasteClient();
+    const store = accountDir("paste-unknown");
     const backend = new ClaudeAuthBackend({
       run: client.run,
       available: () => true,
       readStore: async () => ({ state: "unreadable" }),
-      configDir: () => accountDir("paste-unknown"),
+      configDir: () => store,
       pasteCode: true,
     });
-    const { relay } = pasting(async () => "unused");
-    await expect(login(backend, relay)).rejects.toThrow(CLAUDE_LOGIN_UNREADABLE_THERE_TEXT);
-    expect(client.seen.logins).toBe(0);
+    const { relay } = pasting(async () => "good-code#s1");
+    await signInAgain(store, backend, relay);
+    expect(client.seen.logins).toBe(1);
+    expect(client.seen.pasted).toBe("good-code#s1");
+  });
+
+  it("moves an account still on the terminal's login there into its own folder on its Sign in", async () => {
+    const client = pasteClient();
+    const store = accountDir("paste-move");
+    writeFileSync(join(store, "credential"), "the-terminal-login");
+    const backend = computer(store, client.run);
+    const ref = { providerId: CLAUDE_PROVIDER_ID, accountId: "acct_p", dir: accountDir("pm") };
+    expect(backend.binding(ref)).toEqual({ via: "default-login" });
+    const { relay, prompts } = pasting(async () => "good-code#s1");
+
+    await backend.login({ ...ref, type: "oauth", bridge: relay, again: true });
+
+    expect(prompts).toEqual([expect.objectContaining({ kind: "manual_code" })]);
+    expect(backend.binding(ref)).toEqual({ via: "own-folder", configDir: folderOf(store) });
+    expect(readFileSync(join(store, "credential"), "utf8")).toBe("the-terminal-login");
   });
 
   it("says Claude's own words when the pasted code is refused, and leaves no login", async () => {
@@ -1168,7 +1187,7 @@ describe("ClaudeAuthBackend on a computer that runs work: a code pasted back", (
     await expect(login(computer(store, client.run), relay)).rejects.toThrow(
       "Login failed: Invalid authorization code",
     );
-    expect(existsSync(join(store, "credential"))).toBe(false);
+    expect(existsSync(folderOf(store))).toBe(false);
   });
 
   it("says the sign-in there did not finish and what to try when Claude gives no reason", async () => {
@@ -1179,7 +1198,7 @@ describe("ClaudeAuthBackend on a computer that runs work: a code pasted back", (
       message: CLAUDE_LOGIN_UNFINISHED_THERE_TEXT,
     });
     expect(client.seen.pasted).toBe("good-code#s1");
-    expect(existsSync(join(store, "credential"))).toBe(false);
+    expect(existsSync(folderOf(store))).toBe(false);
     expect(CLAUDE_LOGIN_UNFINISHED_THERE_TEXT).not.toMatch(/harness|keychain/i);
   });
 
@@ -1203,30 +1222,18 @@ describe("ClaudeAuthBackend on a computer that runs work: a code pasted back", (
   });
 });
 
-describe("ClaudeAuthBackend on a computer that runs work: signing out the login it made", () => {
-  const CODE_PAGE =
-    "https://claude.com/cai/oauth/authorize?code=true&redirect_uri=https%3A%2F%2Fplatform.claude.com%2Foauth%2Fcode%2Fcallback&state=s2";
-
+describe("ClaudeAuthBackend on a computer that runs work: signing out the terminal login it made", () => {
   /**
-   * Claude's client on a computer: a pasted code signs in as the account the
-   * code belongs to, which the store names (`identity`, read back as the
-   * stamp's login), and `auth logout` signs that login out.
+   * Claude's client on a computer: the store names the Claude account its
+   * login belongs to (`identity`, read back as the stamp's login), and
+   * `auth logout` signs that login out.
    */
-  function client(account = "account-a") {
-    const seen = { logins: 0, logouts: 0, failLogout: false };
-    const run: RunClaude = async (args, configDir, options) => {
+  function client() {
+    const seen = { logouts: [] as string[], failLogout: false };
+    const run: RunClaude = async (args, configDir) => {
       const marker = join(configDir, "credential");
-      if (args[0] === "auth" && args[1] === "login") {
-        seen.logins += 1;
-        options?.onStdout?.(`If the browser didn't open, visit: ${CODE_PAGE}\n`);
-        options?.onStdout?.("Paste code here if prompted > ");
-        if ((await options?.paste) !== "good-code#s2") return { code: 1, stdout: "", stderr: "" };
-        writeFileSync(marker, "opaque-credential-written-by-the-client");
-        writeFileSync(join(configDir, "identity"), account);
-        return { code: 0, stdout: "Login successful.", stderr: "" };
-      }
       if (args[0] === "auth" && args[1] === "logout") {
-        seen.logouts += 1;
+        seen.logouts.push(configDir);
         if (!seen.failLogout) {
           writeFileSync(marker, "");
           rmSync(join(configDir, "identity"), { force: true });
@@ -1239,128 +1246,137 @@ describe("ClaudeAuthBackend on a computer that runs work: signing out the login 
     return { run, seen };
   }
 
+  const readStore = async (dir: string): Promise<ClaudeStoreRead> => {
+    const read = await fakeStore(dir);
+    if (read.state !== "present") return read;
+    const identity = join(dir, "identity");
+    return {
+      ...read,
+      identity: existsSync(identity) ? { accountUuid: readFileSync(identity, "utf8") } : {},
+    };
+  };
+
   function computer(store: string, run: RunClaude) {
     return new ClaudeAuthBackend({
       run,
       available: () => true,
-      readStore: async (dir) => {
-        const read = await fakeStore(dir);
-        if (read.state !== "present") return read;
-        const identity = join(dir, "identity");
-        return {
-          ...read,
-          identity: existsSync(identity) ? { accountUuid: readFileSync(identity, "utf8") } : {},
-        };
-      },
+      readStore,
       configDir: () => store,
       pasteCode: true,
     });
   }
 
-  const pasted: AuthInteractionBridge = {
-    prompt: async () => "good-code#s2",
-    notify: () => {},
-    openExternal: async () => {},
-  };
-
-  /** The account's own folder in the computer's vault, which outlives one call. */
-  function account() {
-    return { providerId: CLAUDE_PROVIDER_ID, accountId: "acct_c", dir: accountDir("made-vault") };
+  /** `store`'s terminal login, signed in as the Claude account `account`. */
+  function terminalLogin(store: string, account: string) {
+    writeFileSync(join(store, "credential"), "opaque-credential-written-by-the-client");
+    writeFileSync(join(store, "identity"), account);
   }
 
-  const signedIn = async (backend: ClaudeAuthBackend, ref: ReturnType<typeof account>) =>
-    (await backend.status(ref)).connected;
+  /**
+   * The account's vault directory as a pasted-code sign-in left it before
+   * accounts had folders there: a record that it made the login of the
+   * Claude account `account`.
+   */
+  function madeEarlier(account = "account-a") {
+    const dir = accountDir("made-vault");
+    const { login } = claudeCredentialStamp({
+      state: "present",
+      auth: { accessToken: "opaque" },
+      identity: { accountUuid: account },
+    });
+    writeFileSync(join(dir, MADE_LOGIN_FILE), JSON.stringify({ version: 1, login, at: 1 }));
+    return { providerId: CLAUDE_PROVIDER_ID, accountId: "acct_c", dir };
+  }
 
-  it("signs out the login it made from a pasted code when its account is signed out", async () => {
+  const signedIn = async (store: string) => (await readStore(store)).state === "present";
+
+  it("signs out the terminal login it made for an account when that account is signed out", async () => {
     const { run, seen } = client();
     const store = accountDir("made");
-    const backend = computer(store, run);
-    const ref = account();
-    await backend.login({ ...ref, type: "oauth", bridge: pasted });
-    expect(await signedIn(backend, ref)).toBe(true);
+    terminalLogin(store, "account-a");
 
-    expect(await backend.logout(ref)).toEqual({ login: "signed-out" });
-    expect(seen.logouts).toBe(1);
-    expect(await signedIn(backend, ref)).toBe(false);
+    expect(await computer(store, run).logout(madeEarlier())).toEqual({ login: "signed-out" });
+    expect(seen.logouts).toEqual([store]);
+    expect(await signedIn(store)).toBe(false);
+  });
+
+  it("signs out both an account's own folder and the terminal login it made before the account moved", async () => {
+    const { run, seen } = client();
+    const store = accountDir("made-moved");
+    terminalLogin(store, "account-a");
+    const ref = madeEarlier();
+    const folder = join(dirname(store), ".claude-infinitary-c");
+    mkdirSync(folder, { mode: 0o700 });
+    writeFileSync(join(folder, "credential"), "this-accounts-own-login");
+    writeFileSync(join(ref.dir, FOLDER_RECORD), JSON.stringify({ version: 1, configDir: folder }));
+
+    expect(await computer(store, run).logout(ref)).toEqual({ login: "signed-out" });
+    expect(seen.logouts).toEqual([store, folder]);
+    expect(await signedIn(store)).toBe(false);
+    expect(existsSync(folder)).toBe(false);
   });
 
   it("leaves a login that was there before it, and signs nothing out", async () => {
     const { run, seen } = client();
     const store = accountDir("adopted");
-    writeFileSync(join(store, "credential"), "already-signed-in");
-    writeFileSync(join(store, "identity"), "account-a");
-    const backend = computer(store, run);
-    const ref = account();
-    await backend.login({ ...ref, type: "oauth", bridge: pasted });
-    expect(seen.logins).toBe(0);
+    terminalLogin(store, "account-a");
+    const ref = { providerId: CLAUDE_PROVIDER_ID, accountId: "acct_c", dir: accountDir("v") };
 
-    expect(await backend.logout(ref)).toEqual({ login: "kept" });
-    expect(seen.logouts).toBe(0);
-    expect(await signedIn(backend, ref)).toBe(true);
+    expect(await computer(store, run).logout(ref)).toEqual({ login: "kept" });
+    expect(seen.logouts).toEqual([]);
+    expect(await signedIn(store)).toBe(true);
   });
 
   it("leaves a login that took the place of the one it made", async () => {
     const { run, seen } = client();
     const store = accountDir("replaced");
-    const backend = computer(store, run);
-    const ref = account();
-    await backend.login({ ...ref, type: "oauth", bridge: pasted });
     // The person signed in to Claude Code there with another account since.
-    writeFileSync(join(store, "identity"), "account-b");
+    terminalLogin(store, "account-b");
 
-    expect(await backend.logout(ref)).toEqual({ login: "kept" });
-    expect(seen.logouts).toBe(0);
-    expect(await signedIn(backend, ref)).toBe(true);
+    expect(await computer(store, run).logout(madeEarlier("account-a"))).toEqual({ login: "kept" });
+    expect(seen.logouts).toEqual([]);
+    expect(await signedIn(store)).toBe(true);
   });
 
   it("signs nothing out when it cannot tell whose login is there", async () => {
     const { run, seen } = client();
     const store = accountDir("unknown");
-    const backend = computer(store, run);
-    const ref = account();
-    await backend.login({ ...ref, type: "oauth", bridge: pasted });
-    rmSync(join(store, "identity"));
+    writeFileSync(join(store, "credential"), "opaque-credential-written-by-the-client");
 
-    expect(await backend.logout(ref)).toEqual({ login: "not-signed-out" });
-    expect(seen.logouts).toBe(0);
-    expect(await signedIn(backend, ref)).toBe(true);
+    expect(await computer(store, run).logout(madeEarlier())).toEqual({ login: "not-signed-out" });
+    expect(seen.logouts).toEqual([]);
+    expect(await signedIn(store)).toBe(true);
   });
 
   it("says it could not when the client leaves the login signed in", async () => {
     const { run, seen } = client();
     const store = accountDir("stuck");
-    const backend = computer(store, run);
-    const ref = account();
-    await backend.login({ ...ref, type: "oauth", bridge: pasted });
+    terminalLogin(store, "account-a");
     seen.failLogout = true;
 
-    expect(await backend.logout(ref)).toEqual({ login: "not-signed-out" });
-    expect(seen.logouts).toBe(1);
+    expect(await computer(store, run).logout(madeEarlier())).toEqual({ login: "not-signed-out" });
+    expect(seen.logouts).toEqual([store]);
   });
 
   it("reads a login already signed out by hand as signed out, and runs nothing", async () => {
     const { run, seen } = client();
     const store = accountDir("gone");
-    const backend = computer(store, run);
-    const ref = account();
-    await backend.login({ ...ref, type: "oauth", bridge: pasted });
     writeFileSync(join(store, "credential"), "");
 
-    expect(await backend.logout(ref)).toEqual({ login: "signed-out" });
-    expect(seen.logouts).toBe(0);
+    expect(await computer(store, run).logout(madeEarlier())).toEqual({ login: "signed-out" });
+    expect(seen.logouts).toEqual([]);
   });
 
   it("signs out, by its record alone, a login it made once that account's folder is gone", async () => {
     const { run, seen } = client();
     const store = accountDir("record");
-    const backend = computer(store, run);
-    const ref = account();
-    await backend.login({ ...ref, type: "oauth", bridge: pasted });
+    terminalLogin(store, "account-a");
+    const ref = madeEarlier();
     const kept = join(accountDir("kept"), "claude-login.json");
     renameSync(join(ref.dir, MADE_LOGIN_FILE), kept);
 
-    expect(await backend.signOutMadeLogin(kept)).toBe("signed-out");
-    expect(seen.logouts).toBe(1);
+    expect(await computer(store, run).signOutMadeLogin(kept)).toBe("signed-out");
+    expect(seen.logouts).toEqual([store]);
   });
 });
 
@@ -1401,7 +1417,6 @@ describe("ClaudeAuthBackend health/renew", () => {
       run: unspawnableClient,
       available: () => true,
       configDir: () => store,
-      now: () => now,
     });
     const health = await backend.health(ref(store));
     expect(health.state).toBe("healthy");

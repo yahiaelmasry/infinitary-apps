@@ -5,21 +5,24 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
 import { Worker } from "node:worker_threads";
+import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { claudeOnComputer } from "../../../tests/helpers/computerClaude";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { MADE_LOGIN_FILE } from "../claude/claudeAuth";
 import { createKeyIdentity } from "../devices/identity";
 import { JoinedHome } from "../devices/joinedHome";
 import { HOME_ARRIVING_DIR } from "../homeMove/arriving";
 import { STANDBY_DIR } from "../standby/keeper";
 import { git } from "../workspace/git";
 import { type BackgroundContext, readInstalled, startInBackground } from "./background";
-import { cleanUp, LEFT_CLAUDE_LOGIN } from "./cleanUp";
+import { cleanUp, LEFT_CLAUDE_ACCOUNTS, LEFT_CLAUDE_LOGIN } from "./cleanUp";
 import { HomeRoute } from "./route";
 import { WorkingCopies } from "./workingCopies";
 
@@ -378,10 +381,44 @@ describe("removing what Firstmate set up on a computer that runs work", () => {
         signOutClaude: claude.signOutClaude,
       }),
     ).toEqual({ kept: [], claude: "signed-out" });
-    expect(claude.seen.logouts).toBe(1);
+    expect(claude.seen.logouts).toEqual([".claude-infinitary-claude"]);
     expect(claude.signedIn()).toBe(false);
-    expect(existsSync(join(at.dataDir, LEFT_CLAUDE_LOGIN))).toBe(false);
+    expect(existsSync(join(at.dataDir, LEFT_CLAUDE_ACCOUNTS))).toBe(false);
     expect(existsSync(service?.file ?? "")).toBe(false);
+  });
+
+  it("signs out the terminal's Claude login Firstmate made before accounts had folders here", async () => {
+    const at = await computer();
+    const claude = claudeOnComputer(at.dataDir, "made-earlier");
+
+    expect(
+      await cleanUp({
+        dataDir: at.dataDir,
+        background: at.background,
+        signOutClaude: claude.signOutClaude,
+      }),
+    ).toEqual({ kept: [], claude: "signed-out" });
+    expect(claude.seen.logouts).toEqual([".claude"]);
+    expect(claude.signedIn()).toBe(false);
+  });
+
+  it("signs out the record an earlier version's removal kept for the work's run, and finishes", async () => {
+    const at = await computer();
+    const claude = claudeOnComputer(at.dataDir, "made-earlier");
+    const account = join(at.dataDir, "accounts", CLAUDE_PROVIDER_ID, "acct_claude");
+    renameSync(join(account, MADE_LOGIN_FILE), join(at.dataDir, LEFT_CLAUDE_LOGIN));
+    rmSync(join(at.dataDir, "accounts"), { recursive: true });
+
+    expect(
+      await cleanUp({
+        dataDir: at.dataDir,
+        background: at.background,
+        signOutClaude: claude.signOutClaude,
+      }),
+    ).toEqual({ kept: [], claude: "signed-out" });
+    expect(claude.seen.logouts).toEqual([".claude"]);
+    expect(existsSync(join(at.dataDir, LEFT_CLAUDE_LOGIN))).toBe(false);
+    expect(existsSync(join(at.dataDir, LEFT_CLAUDE_ACCOUNTS))).toBe(false);
   });
 
   it("leaves a Claude login that was here before Firstmate signed in to Claude", async () => {
@@ -396,7 +433,7 @@ describe("removing what Firstmate set up on a computer that runs work", () => {
         signOutClaude: claude.signOutClaude,
       }),
     ).toEqual({ kept: [], claude: "kept" });
-    expect(claude.seen.logouts).toBe(0);
+    expect(claude.seen.logouts).toEqual([]);
     expect(claude.signedIn()).toBe(true);
     expect(existsSync(join(at.dataDir, "accounts"))).toBe(false);
   });
@@ -414,11 +451,11 @@ describe("removing what Firstmate set up on a computer that runs work", () => {
       kept: [],
       claude: "later",
     });
-    expect(claude.seen.logouts).toBe(0);
+    expect(claude.seen.logouts).toEqual([]);
     expect(claude.signedIn()).toBe(true);
     // Its sign-ins are gone, but the record of the login and the agent stay for the run.
     expect(existsSync(join(at.dataDir, "accounts"))).toBe(false);
-    const left = join(at.dataDir, LEFT_CLAUDE_LOGIN);
+    const left = join(at.dataDir, LEFT_CLAUDE_ACCOUNTS);
     expect(existsSync(left)).toBe(true);
     expect(existsSync(service?.file ?? "")).toBe(true);
     expect(at.asked).toEqual([]);
@@ -432,7 +469,7 @@ describe("removing what Firstmate set up on a computer that runs work", () => {
         signOutClaude: claude.signOutClaude,
       }),
     ).toEqual({ kept: [], claude: "signed-out" });
-    expect(claude.seen.logouts).toBe(1);
+    expect(claude.seen.logouts).toEqual([".claude-infinitary-claude"]);
     expect(claude.signedIn()).toBe(false);
     expect(existsSync(left)).toBe(false);
     expect(existsSync(service?.file ?? "")).toBe(false);

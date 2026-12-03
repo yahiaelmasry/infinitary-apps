@@ -40,14 +40,15 @@ A work seat, such as a Claude Team or Enterprise plan, and a personal plan are k
 
 On this computer, add one Claude account for each Claude subscription you have: each signs in to a folder of its own, as above, so your crew can use them side by side.
 
-A computer that runs work for you uses one Claude account: the one Claude Code is signed in to there, the same sign-in a terminal there uses.
-Its Claude row says so, with **Claude sign-in on** and that computer's name under its name.
-Once it is connected, that computer's **Claude** button under **Add account** is dimmed and reads **one sign-in per computer**.
-Rest the pointer on it, or move to it with Tab, to see which account is in use.
+A computer that runs work for you holds its Claude accounts the same way.
+Under that computer in **Settings → Intelligence**, press **Claude** under **Add account**, open the link, sign in to Claude in your browser, and paste the code Claude shows into the box: it goes to that computer once.
+Each account keeps its login in a folder of its own there, so the Claude sign-in a terminal there uses stays as it is.
+To add another Claude subscription there, press **Add another Claude account** and sign in the same way.
+Work that runs on that computer uses its own Claude accounts, the account set to **Prefer for crew work** first, then the one with the most allowance to spend.
+**Disconnect** signs that account's folder out there.
 
-To switch that computer to another Claude account, sign Claude Code in to it with `/login` in a terminal there.
-Infinitary follows: the Claude row names the new account at its next reading, or at once when you press **Refresh**.
-You don't need to disconnect Claude and connect it again.
+A Claude account connected there before this keeps the terminal's sign-in, with **Claude sign-in on** and that computer's name under its name.
+To give it a folder of its own, **Disconnect** it and add it again.
 See [A computer that runs work](/your-other-computers/#a-computer-that-runs-work).
 
 Each Claude account must be your own subscription.

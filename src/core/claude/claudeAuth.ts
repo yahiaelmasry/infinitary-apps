@@ -68,13 +68,16 @@ import { OWN_FOLDER_PREFIX } from "./claudeTranscript";
  * credential is still never a sign-out, and the account serves no model
  * until the client is there (`src/shared/claudeClient.ts`).
  *
+ * On a computer that runs work (`pasteCode`) the same holds, with the code
+ * Claude's page shows pasted back at the home in place of a browser here.
+ *
  * Removing an account with a folder of its own signs that folder's login
  * out with the vendor's `claude auth logout` and deletes the folder. Removing
  * one that runs in the terminal's login does not - that would sign the user
  * out of Claude Code - but for the one login Firstmate made on a computer
- * that runs work from a code the captain pasted (`pasteCode`), which it
- * records when it makes it (`MADE_LOGIN_FILE`) and signs out again
- * (`signOutMadeLogin`).
+ * that runs work from a code the captain pasted before accounts had folders
+ * there, which it recorded when it made it (`MADE_LOGIN_FILE`) and signs out
+ * again (`signOutMadeLogin`), even once the account has moved into a folder.
  */
 
 /**
@@ -116,11 +119,12 @@ export function readOwnFolder(accountDir: string): string | undefined {
 }
 
 /**
- * The record a sign-in with a pasted code keeps in the account's own folder:
- * Firstmate made the login on this Mac, and which login it was (the stamp's
- * digest of its account and organisation, never a token). A login that was
- * already here when the account connected has none, so nothing ever signs
- * it out.
+ * The record a sign-in with a pasted code kept in the account's vault
+ * directory before accounts had folders on a computer that runs work:
+ * Firstmate made the terminal's login there, and which login it was (the
+ * stamp's digest of its account and organisation, never a token). A login
+ * that was already there when the account connected has none, so nothing
+ * ever signs it out. No sign-in writes one now.
  */
 export const MADE_LOGIN_FILE = "made-login.json";
 
@@ -207,18 +211,14 @@ export type ClaudeAuthBackendOptions = {
    * they never touch the developer's login.
    */
   configDir?: () => string;
-  /** Injectable clock for the pasted-code login record; production is `Date.now`. */
-  now?: () => number;
   /**
    * Sign in with a code pasted back, and open no browser here: a computer
    * that runs work for another Mac, where a browser would open on a screen
-   * nobody watches (docs/helper.md, "Its own sign-ins"). A first connect
-   * uses a login already here, as on this Mac; otherwise the vendor's own
+   * nobody watches (docs/helper.md, "Its own sign-ins"). The vendor's own
    * login runs with its browser opener stubbed, its link goes to the
    * bridge, and the code its page shows comes back as the answer to a
-   * prompt, onto the client's stdin. A lookup miss is confirmed with the
-   * client before that sign-in starts: nobody at that screen would see one
-   * replaced.
+   * prompt, onto the client's stdin. Each account signs in into its own
+   * folder there, as here.
    */
   pasteCode?: boolean;
   /**
@@ -238,7 +238,6 @@ export class ClaudeAuthBackend implements AccountBackend {
   private readonly client: () => Promise<ClaudeClientCheck>;
   private readonly readStore: NonNullable<ClaudeAuthBackendOptions["readStore"]>;
   private readonly configDir: () => string;
-  private readonly now: () => number;
   private readonly pasteCode: boolean;
   private readonly readAccess: () => Promise<ClaudeAccessRead>;
 
@@ -259,7 +258,6 @@ export class ClaudeAuthBackend implements AccountBackend {
       options.readStore ??
       ((dir, readOptions) => readClaudeStore(dir, { ...readOptions, keychain }));
     this.configDir = options.configDir ?? defaultClaudeConfigDir;
-    this.now = options.now ?? Date.now;
     this.pasteCode = options.pasteCode ?? false;
     this.readAccess =
       options.access ??
@@ -301,16 +299,8 @@ export class ClaudeAuthBackend implements AccountBackend {
    * login is neither used nor replaced. An account with a folder signs in
    * again into that folder.
    *
-   * On a computer that runs work (`pasteCode`) the account stands on that
-   * computer's default login, as before: a first connect uses a login
-   * already there. That sign-in starts only from current, consistent
-   * evidence that a new login is needed, decided under the store lease after
-   * any wait. A lookup miss is not a sign-out until the client says it is
-   * signed out. A store we cannot read, or one that becomes unreadable while
-   * we wait, is used only on the client's own word that it is signed in,
-   * and is otherwise refused in a sentence - a new vendor sign-in replaces
-   * the stored login and can sign out every Claude Code session already
-   * running.
+   * On a computer that runs work (`pasteCode`) the same holds, signing in
+   * with a code pasted back at the home in place of the browser here.
    *
    * Sign in on an account that exists (`again`) never uses the login the
    * store holds once more: that is the login Anthropic refused, so the
@@ -339,26 +329,21 @@ export class ClaudeAuthBackend implements AccountBackend {
       });
       return;
     }
-    if (this.pasteCode) {
-      // Where work runs, every account stands on the one terminal folder, so
-      // a second account would be the same login: one allowance, two rows.
-      if ((request.relatedAccounts ?? []).length > 0) {
-        // i18n-exempt: the start of an Error the sign-in throws, as the machine-login refusal
-        throw new Error(`Claude uses the login already on ${HERE.this}.`);
-      }
-      const dir = this.configDir();
-      mkdirSync(dir, { recursive: true, mode: 0o700 });
-      await this.loginWithPastedCode(request, dir);
-      return;
-    }
     const own = readOwnFolder(request.dir);
     if (own === undefined) {
       await this.signInIntoOwnFolder(request);
       return;
     }
     mkdirSync(own, { recursive: true, mode: 0o700 });
-    await this.loginWithBrowser(request, own, false);
+    await this.signInto(request, own, false);
     await this.refuseRepeatedLogin(request, own, false);
+  }
+
+  /** The vendor's own sign-in into `dir`: a pasted code where work runs, else the browser here. */
+  private signInto(request: AccountLoginRequest, dir: string, fresh: boolean): Promise<void> {
+    return this.pasteCode
+      ? this.loginWithPastedCode(request, dir, fresh)
+      : this.loginWithBrowser(request, dir, fresh);
   }
 
   /**
@@ -374,7 +359,7 @@ export class ClaudeAuthBackend implements AccountBackend {
     const folder = ownFolderFor(this.configDir(), request.accountId);
     mkdirSync(folder, { recursive: true, mode: 0o700 });
     try {
-      await this.loginWithBrowser(request, folder, true);
+      await this.signInto(request, folder, true);
       if (request.formerLogin !== undefined) {
         const { login } = claudeCredentialStamp(
           await this.readStore(folder, { bypassCache: true }).catch(
@@ -641,13 +626,14 @@ export class ClaudeAuthBackend implements AccountBackend {
    * elsewhere, the code comes back as the answer to one prompt, and the
    * client takes it on its stdin and finishes the exchange itself. The
    * store, not the exit code, says whether it signed in. Stopping the
-   * sign-in stops the client.
-   *
-   * A login it made is recorded in the account's folder (`MADE_LOGIN_FILE`),
-   * so signing the account out, or removing the computer, signs that login
-   * out too, and never one that was here before.
+   * sign-in stops the client. A new folder has no login to use, so its
+   * sign-in always runs (`fresh`).
    */
-  private async loginWithPastedCode(request: AccountLoginRequest, dir: string): Promise<void> {
+  private async loginWithPastedCode(
+    request: AccountLoginRequest,
+    dir: string,
+    fresh: boolean,
+  ): Promise<void> {
     const { bridge } = request;
     let pasted: (code: string) => void = () => {};
     let stopped: (reason: unknown) => void = () => {};
@@ -663,7 +649,9 @@ export class ClaudeAuthBackend implements AccountBackend {
     let asked = false;
     try {
       const outcome = await runExclusiveStoreTask(dir, async (): Promise<LoginOutcome> => {
-        const decision = await this.loginDecision(dir, request.again === true);
+        const decision: LoginDecision = fresh
+          ? { kind: "login", before: await this.readStore(dir, { bypassCache: true }) }
+          : await this.loginDecision(dir, true);
         if (decision.kind !== "login") return decision;
         let ran: Awaited<ReturnType<RunClaude>>;
         try {
@@ -716,34 +704,25 @@ export class ClaudeAuthBackend implements AccountBackend {
       bridge.signal?.removeEventListener("abort", stop);
       stop();
     }
-    const { login } = claudeCredentialStamp(
-      await this.readStore(dir).catch((): ClaudeStoreRead => ({ state: "unreadable" })),
-    );
-    const made: MadeLogin = { version: 1, ...(login ? { login } : {}), at: this.now() };
-    try {
-      writeFileSync(join(request.dir, MADE_LOGIN_FILE), `${JSON.stringify(made)}\n`, {
-        mode: 0o600,
-      });
-    } catch {
-      // The account is signed in; only its sign-out will keep the login here.
-    }
   }
 
   /**
    * An account with a folder of its own signs that folder out and deletes
-   * it. One that runs in the terminal's login is unbound, and its login is
-   * signed out only when Firstmate made it here from a pasted code
-   * (`signOutMadeLogin`). Any other login there is the user's own Claude
-   * Code login, which Infinitary does not own: running `claude auth logout`
-   * over it would sign them out of Claude Code.
+   * it. The terminal's login is signed out only when Firstmate made it for
+   * this account from a pasted code, before accounts had folders on a
+   * computer that runs work (`signOutMadeLogin`), whether or not the account
+   * has moved into a folder since. Any other login there is the user's own
+   * Claude Code login, which Infinitary does not own: running
+   * `claude auth logout` over it would sign them out of Claude Code.
    */
   async logout(account: AccountRef): Promise<LogoutOutcome> {
     const own = readOwnFolder(account.dir);
-    if (own !== undefined) return { login: await this.signOutOwnFolder(own) };
-    const login = await this.signOutMadeLogin(join(account.dir, MADE_LOGIN_FILE));
+    const made = await this.signOutMadeLogin(join(account.dir, MADE_LOGIN_FILE));
     clearKeychainLock(this.configDir());
     clearClaudeCredentialCache(this.configDir());
-    return { login };
+    if (own === undefined) return { login: made };
+    const login = await this.signOutOwnFolder(own);
+    return { login: made === "not-signed-out" ? made : login };
   }
 
   /**

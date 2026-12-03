@@ -82,6 +82,11 @@ Retry on the first mate's "Your first mate hit a problem" card lets go of an idl
 A sign-in that leaves the account on the Terminal's login, refused, cancelled or timed out, raises the card again, since the click answered it and nothing else offers that sign-in (`ClaudeAccountCards.signInEnded`).
 The Terminal's login stays as it is; access set up for Claude Code has no sign-in and is never asked.
 
+### On a computer that runs work
+
+A computer that runs work keeps its Claude accounts the same way, each in a folder of its own in that macOS user's home folder, signed in from a code pasted back at the home and signed out on Disconnect (`docs/helper.md`, "Its own sign-ins").
+A task placed there is ranked among that computer's own accounts alone: the pin, then the allowance band and spend priority of that computer's own reading (`docs/helper.md`, "Claude work, ranked within this computer's own accounts").
+
 ### Moving work between Claude accounts
 
 New tasks join the existing account pick by themselves (`docs/quota.md`): the Prefer for crew work pin, the first mate's account last, the allowance band, spend priority, then the least recently used.

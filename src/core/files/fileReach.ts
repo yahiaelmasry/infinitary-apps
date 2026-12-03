@@ -77,6 +77,7 @@ const WORK_SECRET_PLACES = [
   "home.json",
   "accounts",
   "claude-login.json",
+  "claude-accounts",
   "forges",
   "pi-agent",
   "task-channel",

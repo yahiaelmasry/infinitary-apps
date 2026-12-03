@@ -33,7 +33,7 @@ import { DevicePairing } from "../devices/pairing";
 import type { CoreDispatch } from "../dispatcher";
 import { CoreEventBus } from "../events";
 import { type BackgroundContext, separateMac, serviceLabel, writeInstalled } from "./background";
-import { cleanUp, LEFT_CLAUDE_LOGIN } from "./cleanUp";
+import { cleanUp, LEFT_CLAUDE_ACCOUNTS } from "./cleanUp";
 import { connectFromHome } from "./connect";
 import { updateFromHome } from "./fromHome";
 import { onHomeMac } from "./homePlace";
@@ -736,8 +736,8 @@ describe("finding the home again after its address changes", () => {
     runs.push(started.run);
     await expect.poll(() => loadedWhileSignedIn).toEqual([false]);
     expect(ran).toContain(helperWords.claudeLogin("signed-out")[0]);
-    expect(claude.seen.logouts).toBe(1);
-    expect(existsSync(join(dataDir, LEFT_CLAUDE_LOGIN))).toBe(false);
+    expect(claude.seen.logouts).toEqual([".claude-infinitary-claude"]);
+    expect(existsSync(join(dataDir, LEFT_CLAUDE_ACCOUNTS))).toBe(false);
   });
 
   it("names what that removal could not remove, without promising a second try, and joins it anew all the same", async () => {

@@ -21,7 +21,7 @@ import {
   serviceLabel,
   startInBackground,
 } from "./background";
-import { cleanUp, LEFT_CLAUDE_LOGIN } from "./cleanUp";
+import { cleanUp, LEFT_CLAUDE_ACCOUNTS } from "./cleanUp";
 import { removeFromHome, restartFromHome, updateFromHome } from "./fromHome";
 import { finishRemoval, helperStatus } from "./run";
 import { helperWords } from "./words";
@@ -242,7 +242,7 @@ describe("the work mode started by its home over Remote Login", () => {
     expect(outcome).toEqual({ firstmate: "removed", kept: [] });
     expect(() => workOutcomeLine(outcome)).not.toThrow();
     // Over Remote Login nothing is signed out: the agent stays, started again at once.
-    expect(claude.seen.logouts).toBe(0);
+    expect(claude.seen.logouts).toEqual([]);
     expect(claude.signedIn()).toBe(true);
     for (const gone of ["accounts", "home.json"])
       expect(existsSync(join(at.dataDir, gone)), gone).toBe(false);
@@ -270,7 +270,7 @@ describe("the work mode started by its home over Remote Login", () => {
     ).toEqual({ kept: [], claude: "signed-out" });
     expect(said).toEqual(helperWords.cleanedUp([], [], [], { claude: "signed-out" }));
     expect(claude.signedIn()).toBe(false);
-    for (const gone of [LEFT_CLAUDE_LOGIN, "installed.json", "app"])
+    for (const gone of [LEFT_CLAUDE_ACCOUNTS, "installed.json", "app"])
       expect(existsSync(join(at.dataDir, gone)), gone).toBe(false);
     expect(existsSync(agent)).toBe(false);
     expect(at.asked).toEqual([["bootout", `gui/502/${label}`]]);

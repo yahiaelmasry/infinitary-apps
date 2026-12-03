@@ -226,11 +226,12 @@ export type SessionHostOptions = {
    */
   tools?: readonly CrewmateTool[];
   /**
-   * Where this computer's Claude client keeps its transcripts (`~/.claude`),
-   * so the words from outside a conversation there holds go from them too
+   * Where this computer's Claude client keeps its transcripts - the
+   * terminal's `~/.claude` and each Claude account's own folder - so the
+   * words from outside a conversation there holds go from them too
    * (`inf:session:delete-outside`). Absent, only its record is read.
    */
-  claudeConfigDir?: () => string;
+  claudeConfigDirs?: () => string[];
   /**
    * The close's sweep of what the task left running here (docs/leftover-programs.md):
    * its stops run, or go to the task that carries its work on here, and the
@@ -1144,10 +1145,10 @@ export class SessionHost {
     if (this.working(held)) return { status: "waiting", files: [] };
     const rule = dueRule(asked.kinds);
     const token = held.session ? crewmateResumeToken(held.session.resume()) : undefined;
-    const claude = this.options.claudeConfigDir?.();
+    const claude = this.options.claudeConfigDirs?.();
     const files = conversationFiles(
       { dir: folders.sessions, ...(token ? { token } : {}), cwd: folders.work },
-      claude ? new ClaudeFiles([claude], true) : undefined,
+      claude ? new ClaudeFiles(claude, true) : undefined,
     );
     const due: DueFile[] = [];
     const kept = keptWrites();

@@ -293,8 +293,9 @@ describe("a computer's Claude account row", () => {
     expect(html).not.toContain(">Retry<");
   });
 
-  // INF-7876: a computer that runs work has one Claude sign-in, which its terminal shares,
-  // so its row and its dimmed Claude chip say so, and the chip names the account in use.
+  // INF-7876: a computer that runs work from before its Claude accounts had folders has one
+  // Claude sign-in, which its terminal shares, so its row and its dimmed Claude chip say so,
+  // and the chip names the account in use.
   it("says it is that computer's one Claude sign-in, on its row and its Claude chip", () => {
     const signedIn = { ...claude, label: "alex@example.com", identity: "alex@example.com" };
     expect(row(undefined, undefined, signedIn, "Mac mini")).toContain(
@@ -323,6 +324,50 @@ describe("a computer's Claude account row", () => {
     expect(chips).toContain(
       'aria-description="Claude uses the Claude sign-in there: alex@example.com. To use another Claude account, sign in to it in a terminal there, and Infinitary follows."',
     );
+  });
+
+  // INF-8204, the captain's claude-folder answer: every Claude account on a newer computer
+  // that runs work signs in into a folder of its own there, so its row names that login,
+  // its Claude chip adds another account, and one still on the terminal's login says so.
+  it("names an account's own login there, and offers another Claude account", () => {
+    const own = {
+      ...claude,
+      label: "alex@example.com",
+      identity: "alex@example.com",
+      claudeLogin: "own-folder" as const,
+    };
+    const ownRow = row(undefined, undefined, own, "Mac mini");
+    expect(ownRow).toContain("alex@example.com · signed in for Infinitary only");
+    expect(ownRow).not.toContain("Claude sign-in on Mac mini");
+    const legacy = row(
+      undefined,
+      undefined,
+      { ...own, claudeLogin: "terminal" as const },
+      "Mac mini",
+    );
+    expect(legacy).toContain("alex@example.com · Claude sign-in on Mac mini");
+    expect(legacy).not.toContain("your terminal");
+    const chips = renderToStaticMarkup(
+      <ProviderChips
+        providers={[
+          {
+            id: "anthropic-claude",
+            name: "Claude",
+            tier: "subscription",
+            authTypes: ["oauth"],
+            connected: true,
+            billedPerToken: false,
+          },
+        ]}
+        accounts={[own]}
+        busyProviderId={null}
+        onConnect={noop}
+        variant="foot"
+        place="there"
+      />,
+    );
+    expect(chips).toContain("Add another Claude account");
+    expect(chips).not.toContain("one sign-in per computer");
   });
 
   it("keeps this Mac's own Retry, which asks macOS here", () => {

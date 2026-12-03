@@ -1,5 +1,5 @@
 ---
-source: 996f9f592355964e
+source: c42ca3bca496d713
 title: Abonnements et allocation
 description: Comment ajouter vos abonnements d’IA, voir ce qui reste de l’allocation de votre forfait, et ce que fait votre équipage quand elle est épuisée.
 ---
@@ -41,14 +41,15 @@ Un poste professionnel, comme un forfait Claude Team ou Enterprise, et un forfai
 
 Sur cet ordinateur, ajoutez un compte Claude pour chaque abonnement Claude que vous avez : chacun se connecte dans un dossier qui lui est propre, comme ci-dessus, pour que votre équipage puisse les utiliser côte à côte.
 
-Un ordinateur qui exécute le travail pour vous utilise un compte Claude : celui auquel Claude Code y est connecté, la même connexion que celle d’un terminal sur cet ordinateur.
-Sa ligne Claude le dit, avec **connexion Claude de** et le nom de cet ordinateur sous son nom.
-Une fois le compte connecté, le bouton **Claude** de cet ordinateur sous **Ajouter un compte** est grisé et affiche **une connexion par ordinateur**.
-Laissez le pointeur dessus, ou atteignez-le avec Tab, pour voir quel compte est utilisé.
+Un ordinateur qui exécute le travail pour vous garde ses comptes Claude de la même façon.
+Sous cet ordinateur dans **Réglages → Intelligence**, appuyez sur **Claude** sous **Ajouter un compte**, ouvrez le lien, connectez-vous à Claude dans votre navigateur et collez dans la case le code que Claude affiche : il part une seule fois vers cet ordinateur.
+Chaque compte garde sa connexion dans un dossier qui lui est propre sur cet ordinateur, si bien que la connexion Claude d’un terminal sur cet ordinateur reste telle quelle.
+Pour y ajouter un autre abonnement Claude, appuyez sur **Ajouter un autre compte Claude** et connectez-vous de la même façon.
+Le travail qui s’exécute sur cet ordinateur utilise ses propres comptes Claude : d’abord le compte réglé sur **Privilégier pour le travail de l’équipage**, puis celui qui a le plus d’allocation à dépenser.
+**Déconnecter** déconnecte le dossier de ce compte sur cet ordinateur.
 
-Pour faire passer cet ordinateur à un autre compte Claude, connectez Claude Code à ce compte avec `/login` dans un terminal sur cet ordinateur.
-Infinitary suit : la ligne Claude nomme le nouveau compte à sa prochaine lecture, ou tout de suite quand vous appuyez sur **Actualiser**.
-Vous n’avez pas besoin de déconnecter Claude puis de le reconnecter.
+Un compte Claude connecté sur cet ordinateur avant cela garde la connexion du terminal, avec **connexion Claude de** et le nom de cet ordinateur sous son nom.
+Pour lui donner un dossier qui lui est propre, choisissez **Déconnecter** puis ajoutez-le à nouveau.
 Voir [Un ordinateur qui exécute le travail](/fr/your-other-computers/#a-computer-that-runs-work).
 
 Chaque compte Claude doit être votre propre abonnement.

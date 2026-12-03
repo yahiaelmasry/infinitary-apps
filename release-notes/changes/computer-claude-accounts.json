@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "computer-claude-accounts",
+      "reason": "Internal, behind the development-only multi-machine gate: a computer that runs work keeps each Claude account in a folder of its own, signed in from a pasted code and signed out on Disconnect, and ranks its own accounts for its tasks; an installed app shows none of it."
+    }
+  ]
+}

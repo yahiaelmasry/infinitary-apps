@@ -436,14 +436,24 @@ export function AccountRow({
     if (renaming) setRenameValue(account.label);
   }, [renaming, account.label]);
   const here = useHereAs();
-  const view = rowView(account, quotaRow, Date.now());
+  // On a computer that runs work, its terminal is not the person's: a row
+  // there names that computer's sign-in instead (below).
+  const terminalThere = place !== undefined && account.claudeLogin === "terminal";
+  const { claudeLogin: _terminal, ...withoutLogin } = account;
+  const view = rowView(terminalThere ? withoutLogin : account, quotaRow, Date.now());
   // Its words say "this computer" of the computer the account is on.
   if (view.stateText)
     view.stateText = place === undefined ? here(view.stateText) : hereAs(view.stateText, place);
-  // On a computer that runs work, a Claude row is that computer's one Claude
-  // sign-in, which its terminal shares, so it says so: switching that sign-in
-  // switches the row. Here the row says which login it uses (`claudeLogin`).
-  if (account.providerId === CLAUDE_PROVIDER_ID && !account.access && place !== undefined) {
+  // On a computer that runs work, a Claude row on that computer's terminal
+  // sign-in says so: switching that sign-in switches the row. One in a folder
+  // of its own there, and every row here, says which login it uses
+  // (`claudeLogin`).
+  if (
+    account.providerId === CLAUDE_PROVIDER_ID &&
+    !account.access &&
+    place !== undefined &&
+    account.claudeLogin !== "own-folder"
+  ) {
     view.sub = [view.sub, m.settingsSubscriptionsClaudeSignIn({ here: place })]
       .filter(Boolean)
       .join(" · ");

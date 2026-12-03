@@ -1,14 +1,16 @@
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { FmEvent } from "@shared/events";
 import { parseInvokeRequest } from "@shared/ipc";
 import { servedProviderOf } from "@shared/quota";
 import type { DeviceSignInEvent, SignInStep } from "@shared/signIns";
 import { afterEach, beforeEach, expect, vi } from "vitest";
+import { ownFolderFor } from "../../src/core/claude/claudeAuth";
 import {
   CLAUDE_HAIKU_CATALOG_VERSION,
   type ClaudeModelRow,
 } from "../../src/core/claude/claudeModelCatalog";
+import { keychainServiceFor } from "../../src/core/claude/claudeQuota";
 import { type HomeConnection, startConnection } from "../../src/core/connection/connection";
 import { DeviceSignIns } from "../../src/core/devices/deviceSignIns";
 import { DevicePairing } from "../../src/core/devices/pairing";
@@ -250,13 +252,18 @@ export function standInSavedPasswords(options: { allows: boolean }) {
       refreshTokenExpiresAt: Date.now() + 30 * 86_400_000,
     },
   });
+  // Claude Code's items, by service: one per folder it signed in into.
+  const items = new Set<string>();
   const keychain: HostKeychain = {
     findGenericPassword: async (query) => {
       queries.push(query);
-      return { kind: "found", modifiedAt: "20261004120000Z", locked: false };
+      return items.has(query.service)
+        ? { kind: "found", modifiedAt: "20261004120000Z", locked: false }
+        : { kind: "absent" };
     },
     readGenericPassword: async (query) => {
       queries.push(query);
+      if (!items.has(query.service)) return { kind: "absent" };
       return options.allows
         ? { kind: "value", value: login }
         : // errSecInteractionNotAllowed: macOS would have had to ask.
@@ -269,6 +276,10 @@ export function standInSavedPasswords(options: { allows: boolean }) {
     allow: () => {
       options.allows = true;
     },
+    /** Claude Code saved a login for `folder`, under that folder's own item. */
+    save: (folder: string) => items.add(keychainServiceFor(folder)),
+    /** Claude Code signed `folder` out, removing its item. */
+    remove: (folder: string) => items.delete(keychainServiceFor(folder)),
   };
 }
 
@@ -367,9 +378,12 @@ afterEach(async () => {
  */
 export async function joined(
   options: {
+    /** Whether the terminal's own Claude login there is signed in. */
     claudeLogin?: "live" | "absent";
     gitAskpass?: string;
     keychain?: HostKeychain;
+    /** That computer's saved passwords, where Claude Code keeps each folder's login. */
+    savedPasswords?: ReturnType<typeof standInSavedPasswords>;
     /** What Claude's client there answers for its model list; a current client's by default. */
     claudeModels?: ClaudeModelRow[] | "no answer";
     /** What the Codex account's own model list answers there; unread unless named. */
@@ -450,22 +464,35 @@ export async function joined(
   if (!done.ok) throw new Error(done.reason);
   const deviceId = done.grant.deviceId;
   const allowance = standInAllowance(options.codexModels);
-  const claudeDir = scratchDir("infinitary-signins-claude-");
-  // Who the login there is, where Claude Code keeps it beside the login.
-  writeFileSync(
-    join(claudeDir, ".config.json"),
-    JSON.stringify({ oauthAccount: { emailAddress: "builder@example.com" } }),
-  );
-  // Claude's client there, as a script: what it printed, what it was pasted, and its login.
+  // The terminal's folder, nested so each account's own folder beside it
+  // stays in this scratch folder.
+  const claudeDir = join(scratchDir("infinitary-signins-claude-"), ".claude");
+  mkdirSync(claudeDir, { mode: 0o700 });
+  const keychain = options.savedPasswords?.keychain ?? options.keychain;
+  // Claude's client there, as a script: what it printed, what it was pasted,
+  // and which folders hold a login.
   const claude = {
-    loggedIn: options.claudeLogin === "live",
+    signedIn: new Set<string>(),
     browser: [] as unknown[],
     pasted: [] as unknown[],
-    logouts: 0,
+    /** The folders it signed out, in order. */
+    logouts: [] as string[],
     /** How many times something asked it for its model list. */
     listReads: 0,
     allowanceReads: [] as string[],
+    /** Where an account's own folder there goes. */
+    ownFolder: (accountId: string) => ownFolderFor(claudeDir, accountId),
   };
+  const signIn = (folder: string) => {
+    claude.signedIn.add(folder);
+    options.savedPasswords?.save(folder);
+    // Who the login is, where Claude Code keeps it beside the login.
+    writeFileSync(
+      join(folder, ".config.json"),
+      JSON.stringify({ oauthAccount: { emailAddress: "builder@example.com" } }),
+    );
+  };
+  if (options.claudeLogin === "live") signIn(claudeDir);
   let held: Promise<HeldSignIns> | undefined;
   const logs: string[] = [];
   const started = startHelper({
@@ -475,7 +502,7 @@ export async function joined(
     ...(options.dial ? { dial: options.dial } : {}),
     log: (line) => logs.push(line),
     ...(options.gitAskpass ? { gitAskpass: options.gitAskpass } : {}),
-    ...(options.keychain ? { keychain: options.keychain } : {}),
+    ...(keychain ? { keychain } : {}),
     signIns: (start) => {
       held = startSignIns({
         ...start,
@@ -522,7 +549,7 @@ export async function joined(
             claude: {
               available: () => true,
               configDir: () => claudeDir,
-              run: async (args, _dir, run) => {
+              run: async (args, folder, run) => {
                 if (args[0] === "auth" && args[1] === "login") {
                   // What Claude Code 2.1.288 prints with no terminal, then the code it waits for.
                   claude.browser.push(run?.env?.BROWSER);
@@ -532,31 +559,38 @@ export async function joined(
                   run?.onStdout?.(`${CLAUDE_CODE_PAGE}\nPaste code here if prompted > `);
                   const code = await run?.paste;
                   claude.pasted.push(code);
-                  claude.loggedIn = code === CLAUDE_CODE;
-                  return claude.loggedIn
-                    ? { code: 0, stdout: "Login successful.", stderr: "" }
-                    : { code: 1, stdout: "", stderr: "Login failed: Invalid authorization code" };
+                  if (code !== CLAUDE_CODE)
+                    return {
+                      code: 1,
+                      stdout: "",
+                      stderr: "Login failed: Invalid authorization code",
+                    };
+                  signIn(folder);
+                  return { code: 0, stdout: "Login successful.", stderr: "" };
                 }
                 if (args[0] === "auth" && args[1] === "logout") {
-                  claude.logouts += 1;
-                  claude.loggedIn = false;
+                  claude.logouts.push(folder);
+                  claude.signedIn.delete(folder);
+                  options.savedPasswords?.remove(folder);
                   return { code: 0, stdout: "", stderr: "" };
                 }
+                const loggedIn = claude.signedIn.has(folder);
                 return {
-                  code: claude.loggedIn ? 0 : 1,
-                  stdout: JSON.stringify({ loggedIn: claude.loggedIn }),
+                  code: loggedIn ? 0 : 1,
+                  stdout: JSON.stringify({ loggedIn }),
                   stderr: "",
                 };
               },
-              ...(options.keychain
+              ...(keychain
                 ? {}
                 : {
-                    readStore: async () =>
-                      claude.loggedIn
+                    readStore: async (folder: string) =>
+                      claude.signedIn.has(folder)
                         ? {
                             state: "present",
                             auth: { accessToken: "standin-token" },
-                            identity: { accountUuid: "standin-account" },
+                            // One Claude account per folder, as the stamp reads it.
+                            identity: { accountUuid: `standin-account-${folder}` },
                           }
                         : { state: "absent" },
                   }),
@@ -624,6 +658,14 @@ export async function joined(
     state: started.run.state,
     stop: () => started.run.stop(),
   };
+}
+
+/** Signs the computer in to one more Claude account, the code Claude shows pasted back at home. */
+export async function signInToClaude(world: Awaited<ReturnType<typeof joined>>): Promise<string> {
+  const { signInId } = await world.signIns.start(world.deviceId, "anthropic-claude", "oauth");
+  await world.signIns.answer(signInId, (await world.prompt(signInId)).promptId, CLAUDE_CODE);
+  expect(await world.ended(signInId)).toMatchObject({ outcome: "signed-in" });
+  return signInId;
 }
 
 /** Signs the computer in to Codex, the address its browser ends on pasted back at home. */

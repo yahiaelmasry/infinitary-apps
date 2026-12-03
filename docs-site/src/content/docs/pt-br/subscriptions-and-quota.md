@@ -1,5 +1,5 @@
 ---
-source: 996f9f592355964e
+source: c42ca3bca496d713
 title: Assinaturas e franquia
 description: Como adicionar suas assinaturas de IA, ver quanto ainda resta da franquia do seu plano e o que sua tripulação faz quando ela acaba.
 ---
@@ -41,14 +41,15 @@ Uma vaga de trabalho, como um plano Claude Team ou Enterprise, e um plano pessoa
 
 Neste computador, adicione uma conta do Claude para cada assinatura do Claude que você tem: cada uma faz login em uma pasta própria, como explicado acima, e assim sua tripulação pode usá-las lado a lado.
 
-Um computador que roda trabalho para você usa uma conta do Claude: aquela em que o Claude Code está com login feito ali, o mesmo login que um terminal ali usa.
-A linha do Claude dele diz isso, com **login do Claude em** e o nome desse computador abaixo do nome.
-Depois de conectada, o botão **Claude** desse computador em **Adicionar conta** fica esmaecido e mostra **um login por computador**.
-Deixe o ponteiro sobre ele, ou chegue a ele com Tab, para ver qual conta está em uso.
+Um computador que roda trabalho para você guarda as contas do Claude dele do mesmo jeito.
+Abaixo desse computador em **Ajustes → Inteligência**, aperte **Claude** em **Adicionar conta**, abra o link, faça login no Claude no seu navegador e cole na caixa o código que o Claude mostra: ele vai para esse computador uma vez só.
+Cada conta guarda o login dela em uma pasta própria ali, e assim o login do Claude que um terminal ali usa continua como está.
+Para adicionar outra assinatura do Claude ali, aperte **Adicionar outra conta do Claude** e faça login do mesmo jeito.
+O trabalho que roda nesse computador usa as contas do Claude dele: primeiro a conta marcada com **Preferir para o trabalho da tripulação**, depois a que tiver mais franquia para gastar.
+**Desconectar** faz logout da pasta dessa conta ali.
 
-Para trocar esse computador para outra conta do Claude, faça login nela no Claude Code com `/login` em um terminal ali.
-O Infinitary acompanha: a linha do Claude mostra a nova conta na próxima leitura, ou na hora quando você aperta **Atualizar**.
-Você não precisa desconectar o Claude e conectá-lo de novo.
+Uma conta do Claude conectada ali antes disso mantém o login do terminal, com **login do Claude em** e o nome desse computador abaixo do nome.
+Para dar a ela uma pasta própria, use **Desconectar** e adicione-a de novo.
 Veja [Um computador que roda trabalho](/pt-br/your-other-computers/#a-computer-that-runs-work).
 
 Cada conta do Claude precisa ser uma assinatura sua.

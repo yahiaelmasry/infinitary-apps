@@ -1,4 +1,4 @@
-import { statSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import * as m from "@shared/i18n/messages.generated";
 import { STARTER_SLOTS } from "@shared/modelSlots";
@@ -19,6 +19,7 @@ import {
   PASTED_CODE,
   savedText,
   servedThere,
+  signInToClaude,
   signInToCodex,
   standInGitHub,
   standInProviders,
@@ -373,21 +374,22 @@ describe("a computer that runs work signs in to its own subscriptions from its h
     });
   });
 
-  it("signs the computer out of the Claude login Firstmate made there when the home signs it out of Claude", async () => {
+  it("signs the computer out of the Claude account's own folder there when the home signs it out of Claude", async () => {
     const world = await joined({ claudeLogin: "absent" });
-    const { signInId } = await world.signIns.start(world.deviceId, "anthropic-claude", "oauth");
-    await world.signIns.answer(signInId, (await world.prompt(signInId)).promptId, CLAUDE_CODE);
-    expect(await world.ended(signInId)).toMatchObject({ outcome: "signed-in" });
+    await signInToClaude(world);
     const account = await vi.waitFor(() => {
       const found = world.group()?.signIns?.accounts[0];
       if (!found) throw new Error("not yet");
       return found;
     });
+    const folder = world.claude.ownFolder(account.id);
+    expect(world.claude.signedIn.has(folder)).toBe(true);
 
     await world.signIns.signOut(world.deviceId, account.id);
     await expect.poll(() => world.group()?.signIns?.accounts).toEqual([]);
-    expect(world.claude.logouts).toBe(1);
-    expect(world.claude.loggedIn).toBe(false);
+    expect(world.claude.logouts).toEqual([folder]);
+    expect(world.claude.signedIn.has(folder)).toBe(false);
+    expect(existsSync(folder)).toBe(false);
     expect(world.events).toContainEqual({
       type: "device_signed_out",
       deviceId: world.deviceId,
@@ -397,10 +399,9 @@ describe("a computer that runs work signs in to its own subscriptions from its h
     });
   });
 
-  it("leaves the Claude login that was there before when the home signs the computer out of Claude", async () => {
+  it("leaves the terminal's own Claude login there when the home signs the computer out of Claude", async () => {
     const world = await joined({ claudeLogin: "live" });
-    const { signInId } = await world.signIns.start(world.deviceId, "anthropic-claude", "oauth");
-    expect(await world.ended(signInId)).toMatchObject({ outcome: "signed-in" });
+    await signInToClaude(world);
     const account = await vi.waitFor(() => {
       const found = world.group()?.signIns?.accounts[0];
       if (!found) throw new Error("not yet");
@@ -409,51 +410,43 @@ describe("a computer that runs work signs in to its own subscriptions from its h
 
     await world.signIns.signOut(world.deviceId, account.id);
     await expect.poll(() => world.group()?.signIns?.accounts).toEqual([]);
-    expect(world.claude.logouts).toBe(0);
-    expect(world.claude.loggedIn).toBe(true);
-    expect(world.events).toContainEqual({
-      type: "device_signed_out",
-      deviceId: world.deviceId,
-      who: "Builder",
-      provider: "Claude",
-      login: "kept",
-    });
+    expect(world.claude.logouts).toEqual([world.claude.ownFolder(account.id)]);
+    expect(world.claude.signedIn.has(world.claudeDir)).toBe(true);
   });
 
-  it("adopts the Claude login already there, and asks for nothing", async () => {
-    const live = await joined({ claudeLogin: "live" });
-    const adopted = await live.signIns.start(live.deviceId, "anthropic-claude", "oauth");
-    expect(await live.ended(adopted.signInId)).toMatchObject({ outcome: "signed-in" });
-    expect(live.steps(adopted.signInId).some((step) => step.kind === "prompt")).toBe(false);
-    expect(live.claude.browser).toEqual([]);
-  });
-
-  // The row's login words speak of this computer's terminal (AccountView.claudeLogin), so
-  // a computer that runs work keeps them to itself: its home's row would point at the
-  // wrong terminal beside the words that already say whose sign-in it is.
-  it("keeps which login its Claude account uses to itself when its home lists it", async () => {
-    const live = await joined({ claudeLogin: "live" });
-    const adopted = await live.signIns.start(live.deviceId, "anthropic-claude", "oauth");
-    expect(await live.ended(adopted.signInId)).toMatchObject({ outcome: "signed-in" });
-    const there = await (await live.held()).accounts.vault.views();
-    expect(there.find((row) => row.providerId === CLAUDE_PROVIDER_ID)?.claudeLogin).toBe(
-      "terminal",
+  // The captain's answer: a computer that runs work holds its Claude
+  // accounts as the home does, each signed in from a pasted code into a
+  // folder of its own.
+  it("signs a second Claude account in there into a folder of its own, from a code pasted at home", async () => {
+    const world = await joined({ claudeLogin: "live" });
+    await signInToClaude(world);
+    const second = await signInToClaude(world);
+    expect(world.steps(second).some((step) => step.kind === "prompt")).toBe(true);
+    await expect.poll(() => world.group()?.signIns?.accounts.length).toBe(2);
+    const folders = (world.group()?.signIns?.accounts ?? []).map((account) =>
+      world.claude.ownFolder(account.id),
     );
+    expect(new Set(folders).size).toBe(2);
+    for (const folder of folders) expect(world.claude.signedIn.has(folder)).toBe(true);
+    expect(world.claude.browser).toEqual([NO_BROWSER, NO_BROWSER]);
+  });
+
+  // INF-8204: a computer that keeps each Claude account in a folder of its own names which
+  // login each uses (AccountView.claudeLogin) to a home that reads it, and that it names one
+  // is how the home knows this computer takes another Claude account.
+  it("names which login its Claude account uses to a home that lists it", async () => {
+    const live = await joined({ claudeLogin: "live" });
+    await signInToClaude(live);
     await expect
       .poll(() =>
         live.group()?.signIns?.accounts.find((row) => row.providerId === CLAUDE_PROVIDER_ID),
       )
-      .toMatchObject({ connected: true });
-    const listed = live
-      .group()
-      ?.signIns?.accounts.find((row) => row.providerId === CLAUDE_PROVIDER_ID);
-    expect(listed).not.toHaveProperty("claudeLogin");
+      .toMatchObject({ connected: true, claudeLogin: "own-folder" });
   });
 
   it("offers an Automatic start there the Claude models it serves once signed in to Claude", async () => {
     const world = await joined({ claudeLogin: "live" });
-    const { signInId } = await world.signIns.start(world.deviceId, "anthropic-claude", "oauth");
-    expect(await world.ended(signInId)).toMatchObject({ outcome: "signed-in" });
+    await signInToClaude(world);
     // The home's catalog lists Claude's models whether or not anything there serves them.
     const catalog = CLAUDE_MODELS.map((model) => ({ provider: CLAUDE_PROVIDER_ID, ...model }));
     const pool = () =>
@@ -482,8 +475,7 @@ describe("a computer that runs work signs in to its own subscriptions from its h
       { value: "claude-opus-4-8", resolvedModel: "claude-opus-4-8", displayName: "Opus 4.8" },
     ];
     const world = await joined({ claudeLogin: "live", claudeModels: rows });
-    const { signInId } = await world.signIns.start(world.deviceId, CLAUDE_PROVIDER_ID, "oauth");
-    expect(await world.ended(signInId)).toMatchObject({ outcome: "signed-in" });
+    await signInToClaude(world);
     await expect
       .poll(() => servedThere(world, CLAUDE_PROVIDER_ID))
       .toEqual(
@@ -531,8 +523,7 @@ describe("a computer that runs work signs in to its own subscriptions from its h
   // INF-84's review of FI3-1806: a list read is tried again once a day, as here.
   it("asks Claude's client there for its model list at a sign-in, and not again with each allowance reading", async () => {
     const world = await joined({ claudeLogin: "live", claudeModels: "no answer" });
-    const { signInId } = await world.signIns.start(world.deviceId, CLAUDE_PROVIDER_ID, "oauth");
-    expect(await world.ended(signInId)).toMatchObject({ outcome: "signed-in" });
+    await signInToClaude(world);
     // The read settled as a failure, and the shipped catalog serves.
     await expect
       .poll(() =>
@@ -550,8 +541,7 @@ describe("a computer that runs work signs in to its own subscriptions from its h
     const world = await joined({ claudeLogin: "live" });
     // A crewmate's Claude session there holds the login's store, so a list read there waits.
     const release = await acquireSessionLease(world.claudeDir);
-    const { signInId } = await world.signIns.start(world.deviceId, CLAUDE_PROVIDER_ID, "oauth");
-    expect(await world.ended(signInId)).toMatchObject({ outcome: "signed-in" });
+    await signInToClaude(world);
     const { accounts } = await world.held();
     const account = accounts.vault.list().find((row) => row.providerId === CLAUDE_PROVIDER_ID);
     if (!account) throw new Error("The computer kept no Claude account.");
@@ -565,31 +555,30 @@ describe("a computer that runs work signs in to its own subscriptions from its h
     await expect.poll(() => world.claude.listReads).toBe(1);
   });
 
-  it("adopts the Claude login kept in that computer's saved passwords, and starts no sign-in over it", async () => {
+  it("signs a new Claude account in there over the login in that computer's saved passwords, and never lets macOS ask", async () => {
     const saved = standInSavedPasswords({ allows: false });
-    const world = await joined({ claudeLogin: "live", keychain: saved.keychain });
-    const { signInId } = await world.signIns.start(world.deviceId, "anthropic-claude", "oauth");
-    expect(await world.ended(signInId)).toMatchObject({ outcome: "signed-in" });
+    const world = await joined({ claudeLogin: "live", savedPasswords: saved });
+    const signInId = await signInToClaude(world);
     await expect
       .poll(() => world.group()?.signIns?.accounts.map((account) => account.providerId))
       .toEqual(["anthropic-claude"]);
 
-    // No code was asked at home, and no sign-in ran there to replace the login.
-    expect(world.steps(signInId).some((step) => step.kind === "prompt")).toBe(false);
-    expect(world.claude.browser).toEqual([]);
-    expect(world.claude.pasted).toEqual([]);
+    // A code was asked at home, and the terminal's login there stays.
+    expect(world.steps(signInId).some((step) => step.kind === "prompt")).toBe(true);
+    expect(world.claude.pasted).toEqual([CLAUDE_CODE]);
+    expect(world.claude.signedIn.has(world.claudeDir)).toBe(true);
     // It looked in that computer's saved passwords, and never let macOS ask.
     expect(saved.queries.length).toBeGreaterThan(0);
     expect(saved.queries.filter((query) => query.interactive === true)).toEqual([]);
   });
 
-  it("asks Claude Code there before a new sign-in, and uses the login it says it has", async () => {
+  it("counts a new Claude account's sign-in there on Claude Code's word when nothing it reads shows the login", async () => {
     // Nothing this computer reads shows the login, but Claude Code there is signed in.
-    const world = await joined({ claudeLogin: "live", keychain: absentKeychain });
-    const { signInId } = await world.signIns.start(world.deviceId, "anthropic-claude", "oauth");
-    expect(await world.ended(signInId)).toMatchObject({ outcome: "signed-in" });
-    expect(world.steps(signInId).some((step) => step.kind === "prompt")).toBe(false);
-    expect(world.claude.browser).toEqual([]);
+    const world = await joined({ claudeLogin: "absent", keychain: absentKeychain });
+    await signInToClaude(world);
+    await expect
+      .poll(() => world.group()?.signIns?.accounts.map((account) => account.providerId))
+      .toEqual(["anthropic-claude"]);
   });
 
   it("signs in to Claude with a link opened at home and the code it shows pasted back", async () => {
@@ -633,9 +622,8 @@ describe("a computer that runs work signs in to its own subscriptions from its h
 
   it("reads Claude's allowance there with that computer's own login, and asks macOS nothing", async () => {
     const saved = standInSavedPasswords({ allows: true });
-    const world = await joined({ claudeLogin: "live", keychain: saved.keychain });
-    const { signInId } = await world.signIns.start(world.deviceId, "anthropic-claude", "oauth");
-    expect(await world.ended(signInId)).toMatchObject({ outcome: "signed-in" });
+    const world = await joined({ claudeLogin: "absent", savedPasswords: saved });
+    await signInToClaude(world);
     const account = await vi.waitFor(() => {
       const found = world.group()?.signIns?.accounts[0];
       if (!found) throw new Error("not yet");
@@ -668,9 +656,8 @@ describe("a computer that runs work signs in to its own subscriptions from its h
 
   it("says at home why Claude's allowance is not read there when macOS would have to ask", async () => {
     const saved = standInSavedPasswords({ allows: false });
-    const world = await joined({ claudeLogin: "live", keychain: saved.keychain });
-    const { signInId } = await world.signIns.start(world.deviceId, "anthropic-claude", "oauth");
-    expect(await world.ended(signInId)).toMatchObject({ outcome: "signed-in" });
+    const world = await joined({ claudeLogin: "absent", savedPasswords: saved });
+    await signInToClaude(world);
     const account = await vi.waitFor(() => {
       const found = world.group()?.signIns?.accounts[0];
       if (!found) throw new Error("not yet");

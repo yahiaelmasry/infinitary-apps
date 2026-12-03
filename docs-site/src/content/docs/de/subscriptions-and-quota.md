@@ -1,5 +1,5 @@
 ---
-source: 996f9f592355964e
+source: c42ca3bca496d713
 title: Abos und Kontingent
 description: Wie du deine KI-Abos hinzufügst, das Kontingent deines Tarifs ablesen kannst und was deine Crew tut, wenn es aufgebraucht ist.
 ---
@@ -41,14 +41,15 @@ Ein beruflicher Platz, etwa ein Claude-Team- oder Enterprise-Tarif, und ein priv
 
 Auf diesem Computer fügst du für jedes Claude-Abo, das du hast, ein Claude-Konto hinzu: Jedes meldet sich wie oben in einem eigenen Ordner an, sodass deine Crew sie nebeneinander nutzen kann.
 
-Ein Computer, der Arbeit für dich ausführt, nutzt ein Claude-Konto: das, bei dem Claude Code dort angemeldet ist, dieselbe Anmeldung, die ein Terminal dort nutzt.
-Seine Claude-Zeile sagt das mit **Claude-Anmeldung auf** und dem Namen dieses Computers unter ihrem Namen.
-Sobald es verbunden ist, ist die Schaltfläche **Claude** dieses Computers unter **Konto hinzufügen** gedimmt und zeigt **eine Anmeldung pro Computer**.
-Lass den Mauszeiger darauf ruhen oder geh mit Tab dorthin, um zu sehen, welches Konto genutzt wird.
+Ein Computer, der Arbeit für dich ausführt, hält seine Claude-Konten auf dieselbe Weise.
+Drück unter diesem Computer in **Einstellungen → Intelligenz** unter **Konto hinzufügen** auf **Claude**, öffne den Link, melde dich in deinem Browser bei Claude an und füge den Code, den Claude zeigt, in das Feld ein: Er geht einmal an diesen Computer.
+Jedes Konto bewahrt seine Anmeldung dort in einem eigenen Ordner auf, sodass die Claude-Anmeldung, die ein Terminal dort nutzt, bleibt, wie sie ist.
+Um dort ein weiteres Claude-Abo hinzuzufügen, drück **Weiteres Claude-Konto hinzufügen** und melde dich auf dieselbe Weise an.
+Arbeit, die auf diesem Computer läuft, nutzt dessen eigene Claude-Konten, zuerst das Konto, das auf **Für Crew-Arbeit bevorzugen** gesetzt ist, dann das mit dem meisten verbleibenden Kontingent.
+**Trennen** meldet den Ordner dieses Kontos dort ab.
 
-Um diesen Computer zu einem anderen Claude-Konto zu wechseln, melde Claude Code in einem Terminal dort mit `/login` daran an.
-Infinitary folgt: Die Claude-Zeile nennt das neue Konto bei ihrer nächsten Ablesung, oder sofort, wenn du **Aktualisieren** drückst.
-Du musst Claude nicht trennen und neu verbinden.
+Ein Claude-Konto, das dort schon vorher verbunden war, behält die Anmeldung des Terminals, mit **Claude-Anmeldung auf** und dem Namen dieses Computers unter seinem Namen.
+Um ihm einen eigenen Ordner zu geben, wähle **Trennen** und füge es neu hinzu.
 Siehe [Ein Computer, der Arbeit ausführt](/de/your-other-computers/#a-computer-that-runs-work).
 
 Jedes Claude-Konto muss dein eigenes Abo sein.
