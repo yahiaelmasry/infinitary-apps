@@ -1,5 +1,5 @@
 ---
-source: de4bb31121604974
+source: a2667a1fa190df0c
 title: Leitfäden
 description: Die geschriebene Anleitung, der dein erster Offizier und deine Crew bei bestimmten Arten von Arbeit folgen – und wie du sie ein- oder ausschaltest, liest und eigene erstellst oder hinzufügst.
 ---
