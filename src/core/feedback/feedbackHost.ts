@@ -157,6 +157,8 @@ export function homeFeedbackHost(deps: FeedbackHostDeps): FeedbackHost {
       }
       for (const device of deps.devices()) {
         add("device name", device.name);
+        // A renamed device shows its chosen name; its own, often the person's, is held as well.
+        add("device name", device.ownName);
         add("account name", device.user);
         add("sign-in", device.remoteLogin);
       }
@@ -229,6 +231,8 @@ export function systemVersion(platform: string): string {
 export function startHomeFeedback(parts: {
   host: Pick<HostCapabilities, "app" | "macUpdates">;
   computerName: string;
+  /** The name the person chose for this computer, when one is saved. */
+  chosenName: () => string | undefined;
   /** Late-bound: the live list is built with the crew; the saved list keeps no version. */
   computers: () => Pick<Computers, "list">;
   vault: Pick<AccountVault, "list">;
@@ -270,7 +274,11 @@ export function startHomeFeedback(parts: {
       version: systemVersion(app.platform),
       chip: system.chip ?? process.arch,
     },
-    computerNames: () => [parts.computerName, hostname()],
+    computerNames: () => [
+      parts.computerName,
+      hostname(),
+      ...[parts.chosenName()].filter((name): name is string => !!name),
+    ],
     devices: () => parts.computers().list(),
     models: () => parts.vault.list(),
     repos: () => parts.repos.list(),

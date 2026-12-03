@@ -975,6 +975,7 @@ export async function createServices(
   const feedbackHost = startHomeFeedback({
     host,
     computerName: sourceComputer,
+    chosenName: () => devices.names.own(),
     computers: () => computers,
     vault,
     repos,

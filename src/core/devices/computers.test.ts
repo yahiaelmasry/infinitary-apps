@@ -21,6 +21,7 @@ import type { WorkDeviceVersion } from "../connection/connection";
 import { CONTRACT_CHANGES } from "../connection/contractChanges";
 import { diagnosticsLines } from "../feedback/diagnostics";
 import { startHomeFeedback } from "../feedback/feedbackHost";
+import { guardMatches } from "../feedback/guard";
 import { foldProof } from "../helper/fromWindow";
 import { seedTask } from "../tasks/seedTask";
 import type { TaskService } from "../tasks/taskService";
@@ -1127,7 +1128,10 @@ describe("a feedback report's other computers", () => {
     return joined.grant.deviceId;
   };
   const none = () => [];
-  const feedbackOf = (computers: Computers) =>
+  const feedbackOf = (
+    computers: Computers,
+    chosenName: () => string | undefined = () => undefined,
+  ) =>
     startHomeFeedback({
       host: {
         app: {
@@ -1139,6 +1143,7 @@ describe("a feedback report's other computers", () => {
         },
       } as Parameters<typeof startHomeFeedback>[0]["host"],
       computerName: "Home Mac",
+      chosenName,
       computers: () => computers,
       vault: { list: none },
       repos: { list: none },
@@ -1178,6 +1183,23 @@ describe("a feedback report's other computers", () => {
     if ("unknownTask" in facts) throw new Error("no task was asked for");
     expect(diagnosticsLines(facts)).toContain(
       "- Other computers: linux 0.8.8, macos unknown, windows 0.8.9-alpha.42",
+    );
+  });
+  // Intent: docs/feedback.md, "The guard" refuses the computer and device names; a name the
+  // person chose (docs/devices.md, "A name the person chooses") leaves every one of them held.
+  it("refuses a renamed computer's own name and the name chosen for this one", async () => {
+    const { pairing, computers } = homeAt("192.168.65.2", HOME);
+    const maria = joinAs(pairing, "work", "Maria’s MacBook Air", "macos");
+    pairing.rename(maria, "Build box", "Home Mac");
+    pairing.rename("this", "Studio desk", "Home Mac");
+    const held = await feedbackOf(computers, () => pairing.names.own()).held();
+    const draft = "Maria's MacBook Air, Build box and Studio desk all show it.";
+    expect(guardMatches(draft, held)).toEqual(
+      expect.arrayContaining([
+        { kind: "device name", text: "Maria's MacBook Air" },
+        { kind: "device name", text: "Build box" },
+        { kind: "computer name", text: "Studio desk" },
+      ]),
     );
   });
 });
