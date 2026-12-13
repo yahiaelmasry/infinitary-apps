@@ -327,8 +327,11 @@ describe("retained Teams notice recovery", () => {
       expect(events?.items.map((item) => item.id)).toEqual([ordinary.event]);
       h.recover();
       expect(
-        h.inbox.door.receipts(0).receipts.find((row) => row.event === malformed.event)?.state,
-      ).toBe("recorded");
+        h.inbox.door
+          .receipts(0)
+          .receipts.filter((row) => row.event === malformed.event)
+          .map((row) => row.state),
+      ).toEqual(["recorded"]);
       expect(h.cards()).toHaveLength(0);
     } finally {
       h.close();
