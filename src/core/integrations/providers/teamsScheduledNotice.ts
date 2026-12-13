@@ -25,24 +25,29 @@ export function teamsScheduledNotice(line: {
   source?: string;
   request_id?: string;
 }): TeamsScheduledNotice | false | undefined {
-  if (typeof line.text !== "string") return undefined;
+  const reserved = line.source === "teams-local" && line.request_id?.startsWith("teams-local:");
+  if (typeof line.text !== "string") return reserved ? false : undefined;
   const split = line.text.indexOf("\n");
-  if (split < 0) return undefined;
+  if (split < 0) return reserved ? false : undefined;
   const envelope = line.text.slice(split + 1);
-  const fromSender = line.source === "teams-local";
-  const reserved =
-    envelope.includes('"teams.scheduled-notice"') ||
-    (fromSender &&
-      line.request_id?.startsWith("teams-local:") &&
-      envelope.trimStart().startsWith("{"));
-  if (!reserved) return undefined;
   if (!line.text.slice(0, split).trim() || envelope.length > 4096 || /[\r\n]/.test(envelope))
-    return false;
+    return reserved ? false : undefined;
   try {
-    const parsed = notice.safeParse(JSON.parse(envelope));
+    const value: unknown = JSON.parse(envelope);
+    if (
+      !reserved &&
+      !(
+        value &&
+        typeof value === "object" &&
+        "type" in value &&
+        value.type === "teams.scheduled-notice"
+      )
+    )
+      return undefined;
+    const parsed = notice.safeParse(value);
     if (
       !parsed.success ||
-      !fromSender ||
+      !reserved ||
       parsed.data.requestId !== line.request_id ||
       !parsed.data.requestId.startsWith(`teams-local:${parsed.data.jobId}`) ||
       !Number.isFinite(Date.parse(parsed.data.scheduledAt))
@@ -52,6 +57,6 @@ export function teamsScheduledNotice(line: {
     if (suffix && !/^:[A-Za-z0-9._+-]+$/.test(suffix)) return false;
     return parsed.data;
   } catch {
-    return false;
+    return reserved ? false : undefined;
   }
 }

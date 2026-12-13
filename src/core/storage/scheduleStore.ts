@@ -249,7 +249,7 @@ function runOf(row: RunRow): RecordedRun {
   return {
     id: row.id,
     scheduleId: row.schedule_id,
-    revision: row.revision,
+    revision: Math.abs(row.revision),
     plannedAt: row.planned_at,
     firedAt: row.fired_at,
     catchUp: row.catch_up === 1,
@@ -561,6 +561,8 @@ export class ScheduleStore {
 
   /** A host-delivered event is settled without advancing the rule's ordinary cursor. */
   recordHostDelivery(rule: ScheduleRecord, eventId: string, card: string, at: number): void {
+    // Host deliveries do not occupy the positive revision keys of ordinary looks.
+    const revision = -rule.revision;
     this.db.transaction(() => {
       // The receipt log can lag this transaction across a crash; do not record another run.
       const already = this.db
@@ -578,14 +580,14 @@ export class ScheduleStore {
         SELECT max(?, coalesce(max(planned_at) + 1, ?)) AS planned FROM schedule_runs
         WHERE schedule_id = ? AND revision = ?
       `)
-        .get(at, at, rule.id, rule.revision) as { planned: number };
+        .get(at, at, rule.id, revision) as { planned: number };
       const run = this.db
         // i18n-exempt: SQL executed by the store
         .prepare(`
         INSERT INTO schedule_runs (schedule_id, revision, planned_at, fired_at, catch_up, missed, prompt, events, delivery)
         VALUES (?, ?, ?, ?, 0, 0, '', ?, 'waiting')
       `)
-        .run(rule.id, rule.revision, planned, at, JSON.stringify([{ id: eventId, summary: "" }]));
+        .run(rule.id, revision, planned, at, JSON.stringify([{ id: eventId, summary: "" }]));
       this.settle(Number(run.lastInsertRowid), {
         delivery: "handled",
         at,

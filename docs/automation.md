@@ -214,8 +214,8 @@ Each run is one delivery of the prompt to the first mate, followed through its i
   A task that keeps its run belongs to that run alone, in a turn that served one run too, so a notice about older work in it lists that work under its own run.
   It also keeps the turn's closing words as what the run found (`found`, `schedule_runs.found`); a turn that ended without words leaves none.
   `schedule_prompt`'s description tells the first mate its closing words are kept this way.
-  Handled means the first mate's turn handled the prompt, not that the work it led to finished.
-- **Cancelled** when it was taken back before a turn read it, with why: the automation was paused (`paused`), changed into a new revision (`edited`), or the first mate's conversation was cleared (`cleared`), which the minute tick finds by a waiting run whose row is gone.
+  Handled means a first mate turn processed the prompt or the host completed a private Inbox notice delivery, not that any resulting work finished or a card appeared on screen.
+- **Cancelled** when it was taken back before a turn read it, with why: the automation was paused (`paused`), changed into a new revision or superseded by the host notice path (`edited`), or the first mate's conversation was cleared (`cleared`), which the minute tick finds by a waiting run whose row is gone.
 - A run recorded before migration 80 has no delivery and reads as **sent**.
 
 At most one delivery per rule waits unsent.
@@ -395,7 +395,7 @@ Deleting a rule, or a one-time rule leaving once it ran, deletes its runs, not t
 Settings' History tab lists a rule's runs newest first, each leading with when it was sent and where its delivery stands, then what a handled one found, or why it stands so, and what it led to; its Details fold its planned and sent times, what it caught up, its version and the prompt as sent.
 What it found is the first mate's closing words on the turn that handled it, after "Found:"; a run handled before runs kept them shows none.
 A task it led to shows by its key, linked as anywhere the window draws one; a card by its title, opened forward while it is up and as it closed otherwise.
-The history reads again when a first mate turn ends, since nothing else says a delivery was handled.
+The history reads again when a first mate turn ends; reopening it also shows any host-handled Inbox notices since it was last read.
 
 ## The Automation panel
 

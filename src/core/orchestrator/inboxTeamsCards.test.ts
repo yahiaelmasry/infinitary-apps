@@ -1,12 +1,18 @@
-import { appendFileSync } from "node:fs";
+import { appendFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { setup } from "../../../tests/helpers/cardServiceHarness";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { INBOX_EVENT, INBOX_ID, Inbox } from "../integrations/providers/inbox";
+import { FIRSTMATE_RECIPIENT, InboxStore } from "../storage/inboxStore";
 import { ScheduleStore } from "../storage/scheduleStore";
-import { INBOX_TEAMS_CARD_PREFIX, keepInboxTeamsCard } from "./inboxTeamsCards";
+import {
+  INBOX_TEAMS_CARD_PREFIX,
+  keepInboxTeamsCard,
+  sweepInboxTeamsCards,
+} from "./inboxTeamsCards";
 import { Scheduler } from "./scheduler";
+import { renderWake } from "./wakes";
 
 const notice = (jobId: string, revision = "", destination = "Budget planning") => {
   const requestId = `teams-local:${jobId}${revision}`;
@@ -45,8 +51,10 @@ function harness() {
   let paused = false;
   let interrupted = false;
   const store = new ScheduleStore(db);
+  const wakes = new InboxStore(db, { now });
   const scheduler = new Scheduler({
     store,
+    inbox: wakes,
     now,
     notify: () => {
       throw new Error("A private notice must not wake a model");
@@ -79,11 +87,29 @@ function harness() {
     const listener = scheduler.listenerForLocalDelivery(INBOX_ID, INBOX_EVENT.name);
     const generation = inbox.noticeGeneration();
     if (!listener || !generation) return;
-    inbox.reconcileTeamsNotices((data, seq, pending) => {
-      if (beforeCard) throw new Error("Stopped before saving a card");
-      const card = keepInboxTeamsCard(cards.hostCards, generation, seq, data);
-      if (card) scheduler.completeLocalDelivery(listener, pending, card);
-    });
+    const completed: string[] = [];
+    inbox.reconcileTeamsNotices(
+      (reserved) =>
+        scheduler.reconcileLocalDeliveries(
+          INBOX_ID,
+          INBOX_EVENT.name,
+          { name: "Inbox", label: INBOX_EVENT.label },
+          reserved,
+        ),
+      (data, seq, pending) => {
+        if (beforeCard) throw new Error("Stopped before saving a card");
+        const card = keepInboxTeamsCard(cards.hostCards, generation, seq, data);
+        if (card) {
+          scheduler.completeLocalDelivery(listener, pending, card);
+          completed.push(...pending);
+        }
+      },
+    );
+    if (interrupted)
+      expect(() => scheduler.acknowledgeLocalDeliveries(INBOX_ID, completed)).toThrow(
+        "Stopped before appending receipts",
+      );
+    else scheduler.acknowledgeLocalDeliveries(INBOX_ID, completed);
   }
   const open = () => cards.snapshot().filter((card) => card.id.startsWith(INBOX_TEAMS_CARD_PREFIX));
   return {
@@ -109,6 +135,43 @@ function harness() {
       const card = open()[0];
       if (card) expect(cards.pressNote(card)).toBe("got-it");
     },
+    waiting: () => wakes.allFor(FIRSTMATE_RECIPIENT).map((row) => renderWake(row)),
+    enqueueLegacy(events: { id: string; summary: string }[], offset = 0) {
+      return store.recordFire(
+        {
+          scheduleId: rule.id,
+          revision: rule.revision,
+          plannedAt: now() + offset,
+          firedAt: now(),
+          catchUp: false,
+          missed: 0,
+          prompt: "Read new notes",
+          events,
+        },
+        { nextFire: rule.nextFire, state: rule.state },
+        now(),
+        () =>
+          wakes.enqueue(
+            FIRSTMATE_RECIPIENT,
+            {
+              facts: {
+                kind: "scheduled",
+                prompt: events.map((item) => item.summary).join("\n"),
+                catchUp: false,
+              },
+            },
+            undefined,
+            "scheduled",
+          ),
+      );
+    },
+    keyUnavailable(unavailable: boolean) {
+      const key = join(dir, "key");
+      const displaced = join(dir, "key-displaced-for-test");
+      renameSync(unavailable ? key : displaced, unavailable ? displaced : key);
+    },
+    sweep: () =>
+      sweepInboxTeamsCards(inbox, (prefix, keep) => cards.deleteHostNotes(prefix, keep), undefined),
     replace() {
       inbox.delete();
       cards.deleteHostNotes(INBOX_TEAMS_CARD_PREFIX);
@@ -218,6 +281,80 @@ describe("retained Teams notice recovery", () => {
     }
   });
 
+  it("removes a reserved notice from a folded wake without losing ordinary work or sharing ordinary run keys", () => {
+    const h = harness();
+    try {
+      const scheduled = notice("sch_ca409b1e");
+      const kept = h.inbox.door.note(scheduled);
+      const ordinary = h.inbox.door.note({ text: "The billing export is ready." });
+      expect(
+        h.enqueueLegacy(
+          [
+            { id: kept.event, summary: "Legacy Teams alert" },
+            { id: ordinary.event, summary: "The billing export is ready." },
+          ],
+          -1,
+        ),
+      ).toBe(true);
+      h.recover();
+      expect(h.cards()).toHaveLength(1);
+      expect(h.waiting()).toHaveLength(1);
+      expect(JSON.stringify(h.waiting())).toContain("The billing export is ready.");
+      expect(JSON.stringify(h.waiting())).not.toContain("Legacy Teams alert");
+      const arrival = h.inbox.door.note({ text: "The expense export is ready." });
+      expect(
+        h.enqueueLegacy([{ id: arrival.event, summary: "The expense export is ready." }]),
+      ).toBe(true);
+      expect(h.waiting()).toHaveLength(2);
+      expect(h.history()).toHaveLength(3);
+    } finally {
+      h.close();
+    }
+  });
+
+  it("leaves a truncated sender envelope pending without swallowing an ordinary quoted type name", async () => {
+    const h = harness();
+    try {
+      const malformed = h.inbox.door.note({
+        source: "teams-local",
+        requestId: "teams-local:sch_aa2cbfb4",
+        text: "Not sent, truncated",
+      });
+      const ordinary = h.inbox.door.note({
+        text: 'Deployment notes:\nThe documentation quotes "teams.scheduled-notice".',
+      });
+      const events = await h.inbox.binding().look?.(INBOX_ID, INBOX_EVENT.name, "0");
+      expect(events?.items.map((item) => item.id)).toEqual([ordinary.event]);
+      h.recover();
+      expect(
+        h.inbox.door.receipts(0).receipts.find((row) => row.event === malformed.event)?.state,
+      ).toBe("recorded");
+      expect(h.cards()).toHaveLength(0);
+    } finally {
+      h.close();
+    }
+  });
+
+  it("retains a dismissal when startup cannot read the Inbox key", () => {
+    const h = harness();
+    try {
+      h.inbox.door.note(notice("sch_9c833fe1"));
+      h.recover();
+      const [card] = h.cards();
+      if (!card) throw new Error("The notice did not appear");
+      h.dismiss();
+      h.keyUnavailable(true);
+      h.restart();
+      expect(h.sweep()).toBeUndefined();
+      expect(h.cardStore.past(card.id)).toBeDefined();
+      h.keyUnavailable(false);
+      h.recover();
+      expect(h.cards()).toHaveLength(0);
+    } finally {
+      h.close();
+    }
+  });
+
   it("revises an open job only for later details, escapes its destination, and isolates a replacement inbox", () => {
     const h = harness();
     try {
@@ -230,6 +367,7 @@ describe("retained Teams notice recovery", () => {
       h.recover();
       const [before] = h.cards();
       if (!before) throw new Error("The first notice did not appear");
+      expect(before.id.length).toBeLessThanOrEqual(128);
       const updated = notice("sch_2d9ad678", ":due-update", "Project <Review> & budget");
       h.inbox.door.note(updated);
       h.inbox.door.note(first);

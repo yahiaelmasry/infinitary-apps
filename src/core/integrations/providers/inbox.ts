@@ -43,8 +43,8 @@ import { type TeamsScheduledNotice, teamsScheduledNotice } from "./teamsSchedule
  * Its folder, `userData/integrations/inbox/` (0700), holds the mark that it
  * was turned on (`key`, 0600, the inbox's own door key before the command,
  * which admits nothing now) and a log of what happened (`events.jsonl`,
- * 0600): each event as it was recorded, and each handled mark once a first
- * mate turn handled the rule's delivery that carried it. A line's `seq` is
+ * 0600): each event as it was recorded, and each handled mark once Automation completed its
+ * delivery through a first mate turn or a host notice. A line's `seq` is
  * its place in the log: a look reads events after a cursor of it, and a
  * receipts read lists lines after one. Once something ran the command's
  * old name, `infinitary-inbox-axi`, it also holds when that last happened
@@ -249,7 +249,16 @@ export class Inbox {
 
   noticeGeneration(): string | undefined {
     const key = this.key();
-    return key === undefined ? undefined : createHash("sha256").update(key).digest("hex");
+    return key === undefined ? undefined : createHash("sha256").update(key).digest("base64url");
+  }
+
+  noticesDeleted(): boolean {
+    try {
+      lstatSync(this.options.dir);
+      return false;
+    } catch (error) {
+      return (error as NodeJS.ErrnoException).code === "ENOENT";
+    }
   }
 
   availabilityChanged(): void {
@@ -270,12 +279,14 @@ export class Inbox {
 
   /** Scan the retained records without moving an Automation cursor. */
   reconcileTeamsNotices(
+    prepare: (reserved: ReadonlySet<string>) => ReadonlySet<string>,
     deliver: (notice: TeamsScheduledNotice, seq: number, pending: readonly string[]) => void,
   ): void {
-    if (!this.on || this.noticesBusy) return;
+    if (this.noticesBusy) return;
     this.noticesBusy = true;
     try {
       const lines = this.lines();
+      const reserved = new Set<string>();
       const handled = new Set(lines.flatMap((line) => (line.type === "handled" ? [line.id] : [])));
       const jobs = new Map<
         string,
@@ -286,6 +297,7 @@ export class Inbox {
       for (const line of lines) {
         if (line.type !== "event") continue;
         const notice = teamsScheduledNotice(line);
+        if (notice !== undefined) reserved.add(line.id);
         if (!notice) continue;
         const original = requests.get(notice.requestId);
         if (original !== undefined && original !== line.id) {
@@ -301,7 +313,10 @@ export class Inbox {
         if (!handled.has(line.id)) job.pending.push(line.id);
         jobs.set(notice.jobId, job);
       }
+      const blocked = prepare(reserved);
+      if (!this.on) return;
       for (const [id, job] of jobs) {
+        if (job.pending.some((event) => blocked.has(event))) continue;
         if (conflicts.has(id)) {
           console.warn("[inbox] Conflicting scheduled Teams notice identities remain pending.");
           continue;
@@ -352,7 +367,7 @@ export class Inbox {
     rmSync(this.path("address"), { force: true });
   }
 
-  /** A first mate turn handled the delivery that carried these events. */
+  /** Automation completed the delivery carrying these events, through a turn or the host. */
   handled(ids: readonly string[], at: number): void {
     if (!this.kept) return;
     const lines = this.lines();

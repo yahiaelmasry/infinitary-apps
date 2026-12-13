@@ -745,11 +745,94 @@ export class Scheduler {
       );
   }
 
+  /** Take reserved events out of legacy wakes before a turn can read them. */
+  reconcileLocalDeliveries(
+    integration: string,
+    event: string,
+    words: { name: string; label: string },
+    reserved: ReadonlySet<string>,
+  ): ReadonlySet<string> {
+    const blocked = new Set<string>();
+    const inbox = this.options.inbox;
+    if (!inbox || reserved.size === 0) return blocked;
+    this.options.store.transaction(() => {
+      for (const run of this.options.store.waiting()) {
+        const rule = this.options.store.get(run.scheduleId);
+        if (
+          rule?.spec.kind !== "event" ||
+          rule.spec.integration !== integration ||
+          rule.spec.event !== event ||
+          run.inboxId === null
+        )
+          continue;
+        const id = run.inboxId;
+        const removed = (run.events ?? []).filter((item) => reserved.has(item.id));
+        if (removed.length === 0) continue;
+        const delivery = inbox.get(id);
+        if (!delivery) {
+          this.options.store.settle(run.id, {
+            delivery: "cancelled",
+            at: this.now(),
+            reason: "cleared",
+          });
+          continue;
+        }
+        if (delivery.deliveredAt !== null) {
+          for (const item of removed) blocked.add(item.id);
+          continue;
+        }
+        const events = (run.events ?? []).filter((item) => !reserved.has(item.id));
+        const remaining = events.filter((item) => !item.screened);
+        if (remaining.length === 0) {
+          if (inbox.withdraw([id]).includes(id))
+            this.options.store.settle(run.id, {
+              delivery: "cancelled",
+              at: this.now(),
+              reason: "edited",
+            });
+          else for (const item of removed) blocked.add(item.id);
+          continue;
+        }
+        const prompt = fillScheduleDetails(rule.prompt, {
+          plannedAt: run.plannedAt,
+          timeZone: localTimeZone(),
+          missed: 0,
+          events: eventsWords(remaining),
+        });
+        const project = rule.projectId ? this.options.projectOf?.(rule.projectId) : undefined;
+        const wake = wakeOf(
+          rule,
+          {
+            prompt,
+            catchUp: false,
+            missed: 0,
+            run: run.id,
+            waited: true,
+            events: eventsFact(words, remaining.length, rule.spec),
+          },
+          project,
+        );
+        if (
+          !this.options.store.foldFire(
+            run.id,
+            { scheduleId: rule.id, missed: 0, prompt, events },
+            { nextFire: rule.nextFire, state: rule.state },
+            () => inbox.revise(id, wake),
+          )
+        )
+          for (const item of removed) blocked.add(item.id);
+      }
+    });
+    return blocked;
+  }
+
   completeLocalDelivery(rule: ScheduleRecord, pending: readonly string[], cardId: string): void {
-    if (rule.spec.kind !== "event" || pending.length === 0) return;
     const at = this.now();
     for (const event of pending) this.options.store.recordHostDelivery(rule, event, cardId, at);
-    this.options.handled?.(rule.spec.integration, [...pending], at);
+  }
+
+  acknowledgeLocalDeliveries(integration: string, events: string[]): void {
+    if (events.length > 0) this.options.handled?.(integration, events, this.now());
   }
 
   listeners(integration: string): number {

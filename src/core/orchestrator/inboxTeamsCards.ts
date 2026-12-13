@@ -11,13 +11,28 @@ export function inboxTeamsCardPrefix(generation: string): string {
   return `${INBOX_TEAMS_CARD_PREFIX}${generation}-`;
 }
 
+/** Missing or unreadable key files do not prove the connection was deleted. */
+export function sweepInboxTeamsCards(
+  inbox: { noticeGeneration(): string | undefined; noticesDeleted(): boolean },
+  erase: (prefix: string, keepPrefix?: string) => void,
+  cleaned: string | null | undefined,
+): string | null | undefined {
+  const generation = inbox.noticeGeneration() ?? (inbox.noticesDeleted() ? null : undefined);
+  if (generation === undefined || generation === cleaned) return cleaned;
+  erase(
+    INBOX_TEAMS_CARD_PREFIX,
+    generation === null ? undefined : inboxTeamsCardPrefix(generation),
+  );
+  return generation;
+}
+
 export function keepInboxTeamsCard(
   cards: Pick<HostCardStack, "keepHostNote">,
   generation: string,
   seq: number,
   notice: TeamsScheduledNotice,
 ): string | undefined {
-  const job = createHash("sha256").update(notice.jobId).digest("hex");
+  const job = createHash("sha256").update(notice.jobId).digest("base64url");
   const id = `${inboxTeamsCardPrefix(generation)}${job}`;
   const held = notice.outcome === "not_sent";
   const title = held ? m.cardTeamsNotSent() : m.cardTeamsDeliveryUnknown();

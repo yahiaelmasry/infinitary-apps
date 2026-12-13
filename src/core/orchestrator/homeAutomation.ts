@@ -1,6 +1,6 @@
 import type { FmEvent } from "@shared/events";
 import { HEARTBEAT_WAKE } from "@shared/heartbeat";
-import { INBOX_WORDS } from "@shared/integrations";
+import { INBOX_WORDS, INTEGRATION_KIND_NAMES } from "@shared/integrations";
 import type { DecisionModels } from "../decisions/decisionModel";
 import { EventScreenOffer } from "../decisions/eventScreenOffer";
 import { eventScreen } from "../decisions/homeDecisions";
@@ -22,8 +22,8 @@ import type { CrewSupervisor } from "./crewSupervisor";
 import { heartbeatBeat } from "./heartbeat";
 import {
   INBOX_TEAMS_CARD_PREFIX,
-  inboxTeamsCardPrefix,
   keepInboxTeamsCard,
+  sweepInboxTeamsCards,
 } from "./inboxTeamsCards";
 import type { OfferAnswers } from "./offerAnswers";
 import { waitThroughAutomation } from "./putOffs";
@@ -154,24 +154,41 @@ export function startHomeAutomation({
   // A crewmate a rule's run started is handed the rule's notes as a file (docs/automation.md, "A rule's notes").
   supervisor.bindRuleNotes(scheduler);
   supervisor.cards.runs.bindFiredAt((runId) => scheduleStore.runFiredAt(runId));
-  const generation = integrationInbox.noticeGeneration();
-  supervisor.cards.deleteHostNotes(
-    INBOX_TEAMS_CARD_PREFIX,
-    generation && inboxTeamsCardPrefix(generation),
-  );
+  let cleanedGeneration: string | null | undefined;
   integrationInbox.recoverNoticesThrough(
     () => {
-      if (!integrationInbox.on) return;
+      cleanedGeneration = sweepInboxTeamsCards(
+        integrationInbox,
+        (prefix, keep) => supervisor.cards.deleteHostNotes(prefix, keep),
+        cleanedGeneration,
+      );
       const connection = integrationInbox.noticeGeneration();
-      const listener = scheduler.listenerForLocalDelivery(INBOX_ID, INBOX_EVENT.name);
-      if (!connection || !listener) return;
-      integrationInbox.reconcileTeamsNotices((notice, seq, pending) => {
-        const card = keepInboxTeamsCard(supervisor.cards.hostCards, connection, seq, notice);
-        if (card) scheduler.completeLocalDelivery(listener, pending, card);
-      });
+      const listener = connection && scheduler.listenerForLocalDelivery(INBOX_ID, INBOX_EVENT.name);
+      const completed: string[] = [];
+      integrationInbox.reconcileTeamsNotices(
+        (reserved) =>
+          scheduler.reconcileLocalDeliveries(
+            INBOX_ID,
+            INBOX_EVENT.name,
+            {
+              name: INTEGRATION_KIND_NAMES.inbox,
+              label: INBOX_EVENT.label,
+            },
+            reserved,
+          ),
+        (notice, seq, pending) => {
+          if (!connection || !listener) return;
+          const card = keepInboxTeamsCard(supervisor.cards.hostCards, connection, seq, notice);
+          if (!card) return;
+          scheduler.completeLocalDelivery(listener, pending, card);
+          for (const id of pending) completed.push(id);
+        },
+      );
+      scheduler.acknowledgeLocalDeliveries(INBOX_ID, completed);
     },
     () => supervisor.cards.deleteHostNotes(INBOX_TEAMS_CARD_PREFIX),
   );
+  integrationInbox.noticesMayBeReady();
   // A drop is looked at once, not at the next minute (docs/integrations.md, "The inbox").
   integrationInbox.wakeThrough({
     dropped: () => scheduler.lookNow(INBOX_ID),
