@@ -1075,6 +1075,7 @@ export class CardStore {
   deleteHostNotes(prefix: string, keepPrefix?: string): string[] {
     return this.db.transaction(() => {
       const rows = this.db
+        // i18n-exempt: SQL executed by the store
         .prepare(`
         SELECT id FROM cards
         WHERE substr(id, 1, ?) = ? AND author = 'host' AND task_id IS NULL
@@ -1089,8 +1090,11 @@ export class CardStore {
           "card_revisions",
           "card_observations",
           "card_contributions",
-        ])
+        ]) {
+          // i18n-exempt: SQL executed by the store
           this.db.prepare(`DELETE FROM ${table} WHERE card_id = ?`).run(id);
+        }
+        // i18n-exempt: SQL executed by the store
         this.db.prepare("DELETE FROM cards WHERE id = ?").run(id);
       }
       return ids;

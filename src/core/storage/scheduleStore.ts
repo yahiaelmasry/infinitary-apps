@@ -564,6 +564,7 @@ export class ScheduleStore {
     this.db.transaction(() => {
       // The receipt log can lag this transaction across a crash; do not record another run.
       const already = this.db
+        // i18n-exempt: SQL executed by the store
         .prepare(`
         SELECT 1 FROM schedule_runs AS run, json_each(run.events) AS event
         WHERE run.schedule_id = ? AND run.delivery = 'handled'
@@ -572,12 +573,14 @@ export class ScheduleStore {
         .get(rule.id, eventId);
       if (already) return;
       const { planned } = this.db
+        // i18n-exempt: SQL executed by the store
         .prepare(`
         SELECT max(?, coalesce(max(planned_at) + 1, ?)) AS planned FROM schedule_runs
         WHERE schedule_id = ? AND revision = ?
       `)
         .get(at, at, rule.id, rule.revision) as { planned: number };
       const run = this.db
+        // i18n-exempt: SQL executed by the store
         .prepare(`
         INSERT INTO schedule_runs (schedule_id, revision, planned_at, fired_at, catch_up, missed, prompt, events, delivery)
         VALUES (?, ?, ?, ?, 0, 0, '', ?, 'waiting')

@@ -43143,6 +43143,223 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Task card`;
   }
+  function cardTeamsDeliveryUnknown() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر التحقق من التسليم في Teams`;
+      case "de":
+        return `Teams-Zustellung unklar`;
+      case "es":
+        return `Entrega en Teams sin confirmar`;
+      case "fr":
+        return `Remise dans Teams non confirmée`;
+      case "ja":
+        return `Teams の配信状況は不明です`;
+      case "ko":
+        return `Teams 전송 여부를 확인할 수 없음`;
+      case "pt-BR":
+        return `Entrega no Teams não confirmada`;
+      case "ru":
+        return `Доставка в Teams не подтверждена`;
+      case "vi":
+        return `Chưa rõ trạng thái gửi qua Teams`;
+      case "zh-Hans":
+        return `Teams 送达状态未知`;
+      case "zh-Hant":
+        return `Teams 送達狀態不明`;
+      case "en-XA":
+        return `[Ţéáɱš ðéļîṽéŕý ûñķñöŵñ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Teams delivery unknown‬`;
+    }
+    return `Teams delivery unknown`;
+  }
+  function cardTeamsDestination() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الوجهة`;
+      case "de":
+        return `Ziel`;
+      case "es":
+        return `Destino`;
+      case "fr":
+        return `Destination`;
+      case "ja":
+        return `送信先`;
+      case "ko":
+        return `대상`;
+      case "pt-BR":
+        return `Destino`;
+      case "ru":
+        return `Получатель`;
+      case "vi":
+        return `Nơi nhận`;
+      case "zh-Hans":
+        return `接收方`;
+      case "zh-Hant":
+        return `接收方`;
+      case "en-XA":
+        return `[Ðéšţîñáţîöñ ~~~~]`;
+      case "ar-XB":
+        return `‮Destination‬`;
+    }
+    return `Destination`;
+  }
+  function cardTeamsDue() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الموعد الأصلي`;
+      case "de":
+        return `Ursprünglich geplant für`;
+      case "es":
+        return `Programado originalmente para`;
+      case "fr":
+        return `Prévu à l’origine pour le`;
+      case "ja":
+        return `当初の送信予定`;
+      case "ko":
+        return `원래 예약 시간`;
+      case "pt-BR":
+        return `Agendado originalmente para`;
+      case "ru":
+        return `Исходное время отправки`;
+      case "vi":
+        return `Lịch gửi ban đầu`;
+      case "zh-Hans":
+        return `原定发送时间`;
+      case "zh-Hant":
+        return `原定傳送時間`;
+      case "en-XA":
+        return `[Öŕîĝîñáļļý šçĥéðûļéð ƒöŕ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Originally scheduled for‬`;
+    }
+    return `Originally scheduled for`;
+  }
+  function cardTeamsMeta() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `Teams`;
+      case "de":
+        return `Teams`;
+      case "es":
+        return `Teams`;
+      case "fr":
+        return `Teams`;
+      case "ja":
+        return `Teams`;
+      case "ko":
+        return `Teams`;
+      case "pt-BR":
+        return `Teams`;
+      case "ru":
+        return `Teams`;
+      case "vi":
+        return `Teams`;
+      case "zh-Hans":
+        return `Teams`;
+      case "zh-Hant":
+        return `Teams`;
+      case "en-XA":
+        return `[Ţéáɱš ~~]`;
+      case "ar-XB":
+        return `‮Teams‬`;
+    }
+    return `Teams`;
+  }
+  function cardTeamsNotSent() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم تُرسل رسالة Teams`;
+      case "de":
+        return `Teams-Nachricht nicht gesendet`;
+      case "es":
+        return `Mensaje de Teams no enviado`;
+      case "fr":
+        return `Message Teams non envoyé`;
+      case "ja":
+        return `Teams メッセージは送信されませんでした`;
+      case "ko":
+        return `Teams 메시지를 보내지 못함`;
+      case "pt-BR":
+        return `Mensagem do Teams não enviada`;
+      case "ru":
+        return `Сообщение в Teams не отправлено`;
+      case "vi":
+        return `Tin nhắn Teams chưa được gửi`;
+      case "zh-Hans":
+        return `Teams 消息未发送`;
+      case "zh-Hant":
+        return `Teams 訊息未傳送`;
+      case "en-XA":
+        return `[Ţéáɱš ɱéššáĝé ñöţ šéñţ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Teams message not sent‬`;
+    }
+    return `Teams message not sent`;
+  }
+  function cardTeamsPostUnconfirmed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يؤكد Teams ما إذا كانت الرسالة قد أُرسلت. لم تُعَد محاولة الإرسال.`;
+      case "de":
+        return `Teams hat nicht bestätigt, ob die Nachricht gesendet wurde. Der Versand wurde nicht erneut versucht.`;
+      case "es":
+        return `Teams no confirmó si se envió el mensaje. No se volvió a intentar el envío.`;
+      case "fr":
+        return `Teams n’a pas confirmé l’envoi du message. Aucun nouvel envoi n’a été tenté.`;
+      case "ja":
+        return `Teams はメッセージが送信されたかどうかを確認できませんでした。再送信は試みていません。`;
+      case "ko":
+        return `Teams에서 메시지 전송 여부를 확인하지 못했습니다. 다시 전송하지 않았습니다.`;
+      case "pt-BR":
+        return `O Teams não confirmou se a mensagem foi enviada. Não houve uma nova tentativa.`;
+      case "ru":
+        return `Teams не подтвердил отправку сообщения. Повторной попытки не было.`;
+      case "vi":
+        return `Teams không xác nhận tin nhắn đã được gửi hay chưa. Không có lần gửi lại.`;
+      case "zh-Hans":
+        return `Teams 未确认消息是否已发送。未重试。`;
+      case "zh-Hant":
+        return `Teams 未確認訊息是否已傳送。未重試。`;
+      case "en-XA":
+        return `[Ţéáɱš ðîð ñöţ çöñƒîŕɱ ŵĥéţĥéŕ ţĥé ɱéššáĝé ŵáš šéñţ. Îţ ŵáš ñöţ ŕéţŕîéð. ~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Teams did not confirm whether the message was sent. It was not retried.‬`;
+    }
+    return `Teams did not confirm whether the message was sent. It was not retried.`;
+  }
+  function cardTeamsRenewalPaused() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `توقف تجديد تسجيل الدخول إلى Teams قبل النشر. لم تُعَد محاولة إرسال الرسالة.`;
+      case "de":
+        return `Die Erneuerung der Teams-Anmeldung wurde vor dem Senden angehalten. Der Versand wurde nicht erneut versucht.`;
+      case "es":
+        return `La renovación de la sesión de Teams se pausó antes del envío. No se volvió a intentar el envío.`;
+      case "fr":
+        return `Le renouvellement de la connexion à Teams a été mis en pause avant l’envoi. Aucun nouvel envoi n’a été tenté.`;
+      case "ja":
+        return `送信前に Teams のサインイン更新が一時停止しました。メッセージの再送信は試みていません。`;
+      case "ko":
+        return `전송 전에 Teams 로그인 갱신이 일시 중지되었습니다. 메시지를 다시 전송하지 않았습니다.`;
+      case "pt-BR":
+        return `A renovação do acesso ao Teams foi pausada antes do envio. Não houve uma nova tentativa.`;
+      case "ru":
+        return `Обновление входа в Teams приостановилось до отправки. Повторной попытки отправить сообщение не было.`;
+      case "vi":
+        return `Việc gia hạn đăng nhập Teams đã tạm dừng trước khi gửi. Không có lần gửi lại.`;
+      case "zh-Hans":
+        return `发送前，Teams 登录续期已暂停。未重试发送消息。`;
+      case "zh-Hant":
+        return `傳送前，Teams 登入續期已暫停。未重試傳送訊息。`;
+      case "en-XA":
+        return `[Ţéáɱš šîĝñ-îñ ŕéñéŵáļ þáûšéð ƀéƒöŕé þöšţîñĝ. Ţĥé ɱéššáĝé ŵáš ñöţ ŕéţŕîéð. ~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Teams sign-in renewal paused before posting. The message was not retried.‬`;
+    }
+    return `Teams sign-in renewal paused before posting. The message was not retried.`;
+  }
   function cardThreadAddFiles() {
     switch (currentLanguage()) {
       case "ar":
@@ -239340,6 +239557,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardStandingStripNote,
     cardStandingYes,
     cardTabStripLabel,
+    cardTeamsDeliveryUnknown,
+    cardTeamsDestination,
+    cardTeamsDue,
+    cardTeamsMeta,
+    cardTeamsNotSent,
+    cardTeamsPostUnconfirmed,
+    cardTeamsRenewalPaused,
     cardThreadAddFiles,
     cardThreadCard,
     cardThreadCardUpdated,
@@ -245779,6 +246003,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardStandingStripNote": [],
     "cardStandingYes": [],
     "cardTabStripLabel": [],
+    "cardTeamsDeliveryUnknown": [],
+    "cardTeamsDestination": [],
+    "cardTeamsDue": [],
+    "cardTeamsMeta": [],
+    "cardTeamsNotSent": [],
+    "cardTeamsPostUnconfirmed": [],
+    "cardTeamsRenewalPaused": [],
     "cardThreadAddFiles": [],
     "cardThreadCard": [],
     "cardThreadCardUpdated": [],
