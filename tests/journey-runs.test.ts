@@ -109,8 +109,6 @@ describe("the edited journeys' run-alone pass", () => {
     const named = ["tests/e2e/secrets.spec.ts", "tests/e2e/now-panel.spec.ts"];
     const changed = ["tests/e2e/secrets.spec.ts", "src/main/host/darwinKeychain.ts"];
     expect(editedOnceArguments(named, changed, MAC_ONLY_TAG)).toEqual([
-      "exec",
-      "playwright",
       "test",
       "--no-deps",
       "--retries",

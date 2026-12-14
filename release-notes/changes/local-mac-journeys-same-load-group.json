@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "local-mac-journeys-same-load-group",
+      "reason": "Internal: this repository's local Mac journey runner, round runner, and run-alone pass invoke the build and Playwright directly through Node instead of pnpm so child processes stay in the outer load hold's process group under detached sessions; nothing a person using the app sees changes."
+    }
+  ]
+}

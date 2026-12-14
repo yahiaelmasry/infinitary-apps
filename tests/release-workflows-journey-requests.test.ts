@@ -107,8 +107,6 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
       ),
     ).toBe(true);
     expect(journeyArguments(["tests/e2e/devices.spec.ts"], ["--grep", MAC_ONLY_TAG])).toEqual([
-      "exec",
-      "playwright",
       "test",
       "--no-deps",
       "--retries",

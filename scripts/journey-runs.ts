@@ -1,6 +1,6 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { changedPaths } from "./affected-probes.ts";
 import { type JourneyLane, laneFiles } from "./journey-groups.ts";
@@ -48,8 +48,11 @@ export function laneRuns(files: readonly string[]): { lane: JourneyLane; files: 
   return runs.filter((run) => run.files.length > 0);
 }
 
+const REPO_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
+const PLAYWRIGHT_CLI = join(REPO_ROOT, "node_modules", "@playwright", "test", "cli.js");
+
 export function journeyArguments(files: readonly string[], extra: readonly string[] = []): string[] {
-  return ["exec", "playwright", "test", "--no-deps", "--retries", "0", "--max-failures", "1", ...extra, ...files];
+  return ["test", "--no-deps", "--retries", "0", "--max-failures", "1", ...extra, ...files];
 }
 
 /** INF-2340 (captain's route "alone-at-author"): the run-alone pass belongs to
@@ -128,7 +131,10 @@ function main(): void {
       if (!command) continue;
       const report = destination ? `${destination}.round-${round}-${lane}.json` : undefined;
       console.log(JSON.stringify({ head, platform: process.platform, base, round, lane, files: part }));
-      const result = spawnSync("pnpm", command, {
+      // Run Playwright through Node directly rather than `pnpm exec`: without a
+      // controlling terminal (such as a detached session), pnpm spawns its child
+      // in a new process group, so the load line refuses its nested journeys hold.
+      const result = spawnSync(process.execPath, [PLAYWRIGHT_CLI, ...command], {
         stdio: "inherit",
         env: { ...process.env, ...(report ? { PLAYWRIGHT_JSON_OUTPUT_FILE: report } : {}) },
       });

@@ -31,6 +31,7 @@ import { MAC_ONLY_TAG } from "../tests/e2e/tags.ts";
  */
 
 const REPO_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
+const PLAYWRIGHT_CLI = join(REPO_ROOT, "node_modules", "@playwright", "test", "cli.js");
 const E2E_DIR = "tests/e2e";
 
 /** The pass's result, in its directory: every test it ran, how each ended, and the first error. */
@@ -182,9 +183,9 @@ function childEnv(json?: string): NodeJS.ProcessEnv {
 function listLater(files: string[]): AloneTest[] {
   if (files.length === 0) return [];
   const listed = spawnSync(
-    "pnpm",
+    process.execPath,
     // --no-deps: a teardown lane ignores the file filter (tests/e2e/lanes.ts).
-    ["exec", "playwright", "test", "--list", "--no-deps", "--reporter=json", ...files],
+    [PLAYWRIGHT_CLI, "test", "--list", "--no-deps", "--reporter=json", ...files],
     { cwd: REPO_ROOT, env: childEnv(), encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
   );
   if (listed.status !== 0) {
@@ -239,8 +240,6 @@ function firstError(json: string): string | undefined {
  */
 export function aloneRunArguments(test: AloneTest, dir: string, tag?: string): string[] {
   return [
-    "exec",
-    "playwright",
     "test",
     `${E2E_DIR}/${test.file}:${test.line}`,
     `--project=${test.lane}`,
@@ -250,13 +249,19 @@ export function aloneRunArguments(test: AloneTest, dir: string, tag?: string): s
   ];
 }
 
-function runAlone(test: AloneTest, out: string, tag: string | undefined): Promise<AloneResult> {
+export function runAlone(test: AloneTest, out: string, tag: string | undefined): Promise<AloneResult> {
   const dir = join(out, `${basename(test.file, ".spec.ts")}-${test.line}-${test.lane}`);
   const json = join(dir, "e2e-results.json");
   const args = aloneRunArguments(test, dir, tag);
   const started = Date.now();
   return new Promise((done) => {
-    const child = spawn("pnpm", args, { cwd: REPO_ROOT, env: childEnv(json) });
+    // Run Playwright through Node directly rather than `pnpm exec`: without a
+    // controlling terminal (such as a detached session), pnpm spawns its child
+    // in a new process group, so the load line refuses its nested journeys hold.
+    const child = spawn(process.execPath, [PLAYWRIGHT_CLI, ...args], {
+      cwd: REPO_ROOT,
+      env: childEnv(json),
+    });
     let output = "";
     child.stdout.on("data", (chunk) => {
       output += chunk;

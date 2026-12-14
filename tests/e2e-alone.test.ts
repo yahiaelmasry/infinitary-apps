@@ -208,8 +208,6 @@ describe("the run-alone pass on Linux and the Mac", () => {
     for (const lane of ["application", "renderer", "desktop"]) {
       const args = aloneRunArguments({ ...macOnly, lane }, "out/alone", MAC_ONLY_TAG);
       expect(args).toEqual([
-        "exec",
-        "playwright",
         "test",
         `tests/e2e/${macOnly.file}:${macOnly.line}`,
         `--project=${lane}`,
