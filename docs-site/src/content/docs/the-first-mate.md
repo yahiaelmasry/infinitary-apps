@@ -61,7 +61,7 @@ Pictures go with your message up to 25 MB together, 5 MB each, and text files up
 The first mate sees the first four pictures; a crewmate it starts or steers from your message gets every one.
 For other kinds of file, such as a PDF, or a text file over 5 MB, the box adds a file chip (up to 25 MB together) and keeps a copy with your message; a crewmate started or steered from the message gets that copy on whichever computer it runs. On your first mate's computer or another computer that runs work, a file over 25 MB up to 1 GB (or one that does not fit the 25 MB kept budget) becomes a chip that stays on its computer with nothing copied at send, and the crewmate copies it on demand from where it lies; on a computer that only controls your first mate, it is refused with a 25 MB notice.
 A video (MP4, MOV, WebM, M4V or MKV) also reaches a crewmate started from your message as pictures: frames spread over the video, four to a picture, each with the second it was taken, in the places your own pictures leave.
-This needs FFmpeg installed on your first mate's computer; without it, the crewmate gets the video file alone.
+This needs FFmpeg installed on your first mate's computer, and a video over 25 MB must stay on that computer; otherwise the crewmate gets the video file alone.
 
 ### Talk instead of typing
 

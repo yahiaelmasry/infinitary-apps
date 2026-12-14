@@ -1,12 +1,13 @@
 import { execFileSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
+import { appendFileSync, existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { attachmentPath, initAttachmentsDir, keepFiles, keepImages } from "../attachments";
 import { hostEnv } from "../hostEnv";
 import { hostPlatform } from "../platform";
+import { LOCAL_MACHINE_ID } from "../session/session";
 import { programOnSearchPath } from "../userBin";
 import { briefCarriesPictures, CrewBrief } from "./crewBrief";
 
@@ -102,6 +103,32 @@ function tileColours(sheetJpeg: Buffer, dir: string): string[] {
   });
 }
 
+/**
+ * A video too large to keep a copy of, as a message records it: a reference
+ * to where it stays, on the first mate's computer or another one.
+ */
+function referencedMovie(
+  movie: string,
+  name: string,
+  computer = { computer: "home", computerId: LOCAL_MACHINE_ID },
+) {
+  const [kept] = keepFiles(
+    randomUUID(),
+    [
+      {
+        kind: "reference",
+        name,
+        path: movie,
+        bytes: statSync(movie).size,
+        sha256: createHash("sha256").update(readFileSync(movie)).digest("hex"),
+      },
+    ],
+    computer,
+  );
+  if (!kept) throw new Error("the movie was not referenced");
+  return kept;
+}
+
 function briefFor(dir: string) {
   return new CrewBrief(
     {
@@ -192,7 +219,7 @@ describe.skipIf(!ffmpeg)("a video attached to a crewmate's brief", () => {
 
     expect(full.images?.map((image) => image.mimeType)).toEqual(Array(4).fill("image/png"));
     expect(full.section).toContain(
-      "No frames of screen.mov ride with this brief: the captain's pictures fill its turn. The video itself is in your hand-over folder.",
+      "No frames of screen.mov ride with this brief: earlier pictures fill its turn. The video itself is in your hand-over folder.",
     );
     expect(oneLeft.images?.map((image) => image.mimeType)).toEqual([
       "image/png",
@@ -201,6 +228,37 @@ describe.skipIf(!ffmpeg)("a video attached to a crewmate's brief", () => {
       "image/jpeg",
     ]);
     expect(oneLeft.riding.slice(0, 3)).toEqual(pictures.slice(0, 3));
+  });
+
+  it("frames a video too large to keep where it stays on the first mate's computer, and says one elsewhere gets none", async () => {
+    const dir = scratchDir("infinitary-brief-video-big-");
+    initAttachmentsDir(join(dir, "attachments"));
+    const here = referencedMovie(redThenBlueMovie(dir), "big.mov");
+    const far = referencedMovie(redThenBlueMovie(dir, 1, 1), "far.mov", {
+      computer: "studio-pc",
+      computerId: "device-studio",
+    });
+    const changedMovie = redThenBlueMovie(dir, 3, 1);
+    const changed = referencedMovie(changedMovie, "changed.mov");
+    appendFileSync(changedMovie, Buffer.alloc(16));
+
+    const result = await briefFor(dir).briefPictures("t1", [], [here, far, changed]);
+
+    expect(result.section).toContain(
+      "Frames of big.mov (4.0 s long): 1 picture rides with this brief, 4 frames to a picture, read left to right then top to bottom, taken at 0.5, 1.5, 2.5, 3.5 seconds. They sample the video; the video itself, every moment at full size, stays on the first mate's computer, as its own line here says.",
+    );
+    expect(result.section).toContain("Attached file big.mov (");
+    expect(result.section).toContain(
+      "No frames of far.mov ride with this brief: it stays on studio-pc, and frames are made only from a video on the first mate's computer.",
+    );
+    expect(result.section).not.toContain("Frames of changed.mov");
+    expect(result.images).toHaveLength(1);
+    expect(tileColours(Buffer.from(result.images?.[0]?.data ?? "", "base64"), dir)).toEqual([
+      "red",
+      "red",
+      "blue",
+      "blue",
+    ]);
   });
 
   it("asks routing for a model that takes pictures when only a video is attached", () => {
@@ -221,5 +279,13 @@ describe.skipIf(!ffmpeg)("a video attached to a crewmate's brief", () => {
 
     expect(briefCarriesPictures(tasks, "t1", undefined, [], [])).toBe(false);
     expect(briefCarriesPictures(tasks, "t1", undefined, [], [file])).toBe(true);
+    initAttachmentsDir(join(dir, "attachments"));
+    const here = referencedMovie(movie, "big.mov");
+    const far = referencedMovie(movie, "far.mov", {
+      computer: "studio-pc",
+      computerId: "device-studio",
+    });
+    expect(briefCarriesPictures(tasks, "t1", undefined, [], [far])).toBe(false);
+    expect(briefCarriesPictures(tasks, "t1", undefined, [], [here])).toBe(true);
   });
 });

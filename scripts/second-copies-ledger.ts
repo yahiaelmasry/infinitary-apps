@@ -48,6 +48,9 @@ export const LEDGER: Ledger = {
     "src/core/observe/transcriptSource.ts": [
       stands("link", "a conversation on another computer is read from the copy the home keeps of it", 1),
     ],
+    "src/core/orchestrator/briefVideoFrames.ts": [
+      stands("owns", "a large attached file stays on its own computer; the home writes the brief and frames only a video that stays at the home", 2),
+    ],
     "src/core/orchestrator/cardBrowserActions.ts": [stands("owns", FILES_THERE, 1)],
     "src/core/orchestrator/changeContext.ts": [stands("one record", BRANCH_HOME, 1)],
     "src/core/orchestrator/changePresentations.ts": [stands("owns", FILES_THERE, 1)],

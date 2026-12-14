@@ -5,7 +5,7 @@
       "kind": "improvement",
       "area": "crewmates",
       "title": "A crewmate sees the video you attach",
-      "body": "When you attach a video (MP4, MOV, WebM, M4V or MKV) to a message, the crewmate it starts gets frames spread over the video as pictures, with the second each was taken. A model that reads pictures but not video, such as GPT-6.3 Astra on your Codex plan, can then say what happens in it. Your first mate's computer needs FFmpeg installed; without it, the crewmate gets the video file alone.",
+      "body": "When you attach a video (MP4, MOV, WebM, M4V or MKV) to a message, the crewmate it starts gets frames spread over the video as pictures, with the second each was taken. A model that reads pictures but not video, such as GPT-6.3 Astra on your Codex plan, can then say what happens in it. Your first mate's computer needs FFmpeg installed, and a video over 25 MB must stay on that computer; otherwise the crewmate gets the video file alone.",
       "noPicture": "Nothing on screen changes; the result is in what the crewmate says about the video.",
       "docsSite": [
         "the-first-mate"
