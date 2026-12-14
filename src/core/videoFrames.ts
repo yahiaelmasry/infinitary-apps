@@ -27,8 +27,6 @@ export const FRAMES_PER_SHEET = 4;
 const TILE_COLUMNS = 2;
 /** A frame's longest side on its sheet, so a 2x2 sheet stays within the 2048 px a provider keeps. */
 const TILE_LONG_SIDE = 960;
-/** One video's sheets at most: every later request of the session sends them again. */
-export const MAX_SHEETS_PER_VIDEO = 2;
 const DECODE_DEADLINE_MS = 60_000;
 
 export type FrameSheet = {
@@ -88,8 +86,9 @@ async function durationOf(ffmpeg: string, path: string): Promise<number | undefi
 }
 
 /**
- * Up to `sheetsAllowed` sheets (at most `MAX_SHEETS_PER_VIDEO`) of frames
- * spread evenly over the video, about one a second for a short one. Never
+ * Up to `sheetsAllowed` sheets of frames spread evenly over the video, one
+ * sheet for every four seconds of it, so a short video gets about a frame a
+ * second and a long one is sampled more thinly. Never
  * throws: a missing FFmpeg or a file it cannot read is a reason.
  */
 export async function videoFrameSheets(
@@ -103,10 +102,7 @@ export async function videoFrameSheets(
   if (durationSeconds === undefined) return { ok: false, reason: "unreadable" };
   const sheetCount = Math.max(
     1,
-    Math.min(
-      Math.min(sheetsAllowed, MAX_SHEETS_PER_VIDEO),
-      Math.ceil(durationSeconds / FRAMES_PER_SHEET),
-    ),
+    Math.min(sheetsAllowed, Math.ceil(durationSeconds / FRAMES_PER_SHEET)),
   );
   const frames = sheetCount * FRAMES_PER_SHEET;
   const step = durationSeconds / frames;
