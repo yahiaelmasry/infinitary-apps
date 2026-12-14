@@ -978,73 +978,70 @@ process.stdin.once("data", () => console.log("runner went on"));
   // the load line refuses Playwright's nested journeys hold. Calling
   // Playwright's CLI directly through Node keeps rounds and run-alone in the
   // outer hold's group.
-  it(
-    "journey rounds stay in an outer load hold's group under a detached session",
-    NESTED_JOURNEY_BUDGET_MS,
-    async () => {
-      const { line, shell, runs } = await computerLine();
-      line.observe(reading, null);
-      const { processors, memoryMib } = HEAVY_RUN_NEEDS.journeys;
-      const rounds = start(
-        join(axiBin, LOAD_COMMAND),
-        [
-          "run",
-          "--processors",
-          `${processors}`,
-          "--memory-mib",
-          `${memoryMib}`,
-          "--",
-          process.execPath,
-          join(repoRoot, "scripts", "journey-runs.ts"),
-          "--base",
-          "HEAD",
-          "--files",
-          "tests/e2e/macos-privacy.spec.ts",
-          "--",
-          "--grep",
-          "__no_such_test__",
-          "--pass-with-no-tests",
-          "--workers",
-          "2",
-        ],
-        nestedJourneyEnv(shell),
-        true,
-      );
-      try {
-        expect(await rounds.exited).toBe(0);
-        expect(rounds.output()).toContain(heavyRunWords.admitted("journeys"));
-        expect(rounds.output()).not.toContain("The inherited hold does not belong");
-        await expect.poll(runs).toEqual([]);
-      } finally {
-        await stopDetached(rounds);
-        cleanupJourneyEvidence(rounds.output());
-      }
-    },
-  );
+  it("journey rounds stay in an outer load hold's group under a detached session", {
+    timeout: NESTED_JOURNEY_BUDGET_MS,
+  }, async () => {
+    const { line, shell, runs } = await computerLine();
+    line.observe(reading, null);
+    const { processors, memoryMib } = HEAVY_RUN_NEEDS.journeys;
+    const rounds = start(
+      join(axiBin, LOAD_COMMAND),
+      [
+        "run",
+        "--processors",
+        `${processors}`,
+        "--memory-mib",
+        `${memoryMib}`,
+        "--",
+        process.execPath,
+        join(repoRoot, "scripts", "journey-runs.ts"),
+        "--base",
+        "HEAD",
+        "--files",
+        "tests/e2e/macos-privacy.spec.ts",
+        "--",
+        "--grep",
+        "__no_such_test__",
+        "--pass-with-no-tests",
+        "--workers",
+        "2",
+      ],
+      nestedJourneyEnv(shell),
+      true,
+    );
+    try {
+      expect(await rounds.exited).toBe(0);
+      expect(rounds.output()).toContain(heavyRunWords.admitted("journeys"));
+      expect(rounds.output()).not.toContain("The inherited hold does not belong");
+      await expect.poll(runs).toEqual([]);
+    } finally {
+      await stopDetached(rounds);
+      cleanupJourneyEvidence(rounds.output());
+    }
+  });
 
-  it(
-    "run-alone stays in an outer load hold's group under a detached session",
-    NESTED_JOURNEY_BUDGET_MS,
-    async () => {
-      const { line, shell, runs } = await computerLine();
-      line.observe(reading, null);
-      const { processors, memoryMib } = HEAVY_RUN_NEEDS.journeys;
-      const aloneOut = scratchDir("infinitary-nested-alone-");
-      const aloneLogPath = join(aloneOut, "macos-privacy-24-application", "output.log");
-      const e2eAloneModule = pathToFileURL(join(repoRoot, "scripts", "e2e-alone.ts")).href;
-      const alone = start(
-        join(axiBin, LOAD_COMMAND),
-        [
-          "run",
-          "--processors",
-          `${processors}`,
-          "--memory-mib",
-          `${memoryMib}`,
-          "--",
-          process.execPath,
-          "--input-type=module",
-          "-e",
-          `
+  it("run-alone stays in an outer load hold's group under a detached session", {
+    timeout: NESTED_JOURNEY_BUDGET_MS,
+  }, async () => {
+    const { line, shell, runs } = await computerLine();
+    line.observe(reading, null);
+    const { processors, memoryMib } = HEAVY_RUN_NEEDS.journeys;
+    const aloneOut = scratchDir("infinitary-nested-alone-");
+    const aloneLogPath = join(aloneOut, "macos-privacy-24-application", "output.log");
+    const e2eAloneModule = pathToFileURL(join(repoRoot, "scripts", "e2e-alone.ts")).href;
+    const alone = start(
+      join(axiBin, LOAD_COMMAND),
+      [
+        "run",
+        "--processors",
+        `${processors}`,
+        "--memory-mib",
+        `${memoryMib}`,
+        "--",
+        process.execPath,
+        "--input-type=module",
+        "-e",
+        `
 import { runAlone } from ${JSON.stringify(e2eAloneModule)};
 const result = await runAlone(
   { file: "macos-privacy.spec.ts", line: 24, lane: "application", title: "nested hold", tags: ["@mac-only"] },
@@ -1053,20 +1050,19 @@ const result = await runAlone(
 );
 console.log(JSON.stringify(result));
 `,
-        ],
-        nestedJourneyEnv(shell),
-        true,
-      );
-      try {
-        expect(await alone.exited).toBe(0);
-        const aloneLog = readFileSync(aloneLogPath, "utf8");
-        expect(aloneLog).toContain(heavyRunWords.admitted("journeys"));
-        expect(aloneLog).not.toContain("The inherited hold does not belong");
-        await expect.poll(runs).toEqual([]);
-      } finally {
-        await stopDetached(alone);
-        if (existsSync(aloneLogPath)) cleanupJourneyEvidence(readFileSync(aloneLogPath, "utf8"));
-      }
-    },
-  );
+      ],
+      nestedJourneyEnv(shell),
+      true,
+    );
+    try {
+      expect(await alone.exited).toBe(0);
+      const aloneLog = readFileSync(aloneLogPath, "utf8");
+      expect(aloneLog).toContain(heavyRunWords.admitted("journeys"));
+      expect(aloneLog).not.toContain("The inherited hold does not belong");
+      await expect.poll(runs).toEqual([]);
+    } finally {
+      await stopDetached(alone);
+      if (existsSync(aloneLogPath)) cleanupJourneyEvidence(readFileSync(aloneLogPath, "utf8"));
+    }
+  });
 });
