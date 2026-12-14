@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "linux-actions-test-stand-in-shebang",
+      "reason": "Internal: the Linux package workflow test's stand-in apt helper now begins with #!/bin/sh so bash on macOS does not hit its ENOEXEC fallback and segfault; nothing a person sees changes."
+    }
+  ]
+}

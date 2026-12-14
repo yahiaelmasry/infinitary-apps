@@ -85,7 +85,10 @@ describe("linux-packages.yml's virtual screen", () => {
   const named = (system: string, ref: string) => {
     const workspace = scratchDir("linux-packages-screen-");
     mkdirSync(join(workspace, "scripts"));
-    writeFileSync(join(workspace, "scripts/apt-install.sh"), 'printf "%s\\n" "$@"\n', {
+    // A #! line lets the kernel exec the interpreter directly; without one,
+    // execve returns ENOEXEC and bash 5.3 on macOS intermittently crashes
+    // (SIGSEGV, exit 139) in its subshell fallback.
+    writeFileSync(join(workspace, "scripts/apt-install.sh"), '#!/bin/sh\nprintf "%s\\n" "$@"\n', {
       mode: 0o755,
     });
     const env = Object.fromEntries(
