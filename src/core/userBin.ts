@@ -66,6 +66,22 @@ export function programOnSearchPath(
   return undefined;
 }
 
+/** `programOnSearchPath` without holding the thread while each folder is checked. */
+export async function programOnSearchPathLater(
+  name: string,
+  env: NodeJS.ProcessEnv,
+  platform: string,
+): Promise<string | undefined> {
+  for (const dir of (env.PATH ?? "")
+    .split(platform === "win32" ? win32.delimiter : posix.delimiter)
+    .filter(Boolean)) {
+    for (const file of programFiles(dir, name, env, platform)) {
+      if (await isExecutableLater(file)) return file;
+    }
+  }
+  return undefined;
+}
+
 /** Whether program `name` is on the search path, as `programFiles` names its files. */
 export function onSearchPath(name: string, env: NodeJS.ProcessEnv, platform: string): boolean {
   return programOnSearchPath(name, env, platform) !== undefined;

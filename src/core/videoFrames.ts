@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
 import { hostEnv } from "./hostEnv";
 import { hostPlatform } from "./platform";
-import { programOnSearchPath } from "./userBin";
+import { programOnSearchPathLater } from "./userBin";
 
 /**
  * Frames of a video the captain attached, for a model that takes pictures
@@ -94,7 +94,7 @@ async function durationOf(ffmpeg: string, path: string): Promise<number | undefi
  */
 export async function videoFrameSheets(path: string, sheetsAllowed: number): Promise<VideoFrames> {
   const env = hostEnv();
-  const ffmpeg = programOnSearchPath("ffmpeg", env, hostPlatform());
+  const ffmpeg = await programOnSearchPathLater("ffmpeg", env, hostPlatform());
   if (!ffmpeg) return { ok: false, reason: "no-ffmpeg" };
   const durationSeconds = await durationOf(ffmpeg, path);
   if (durationSeconds === undefined) return { ok: false, reason: "unreadable" };
@@ -109,11 +109,16 @@ export async function videoFrameSheets(path: string, sheetsAllowed: number): Pro
     // video, so the last slot falls inside the video, never at its end where
     // no frame may be left. `showinfo` says when each kept frame was taken;
     // `tile` lays each four onto one sheet and flushes a short last one.
+    // `setpts` numbers the sheets one frame apart: they keep the time of
+    // their last frame, and the image writer's constant frame rate would
+    // otherwise repeat a sheet to fill the gaps, which `-fps_mode
+    // passthrough` prevents only on FFmpeg 5.1 and later.
     const filter = [
       `select='gte(t\\,(selected_n+0.5)*${step})'`,
       "showinfo",
       `scale='min(${TILE_LONG_SIDE},iw)':'min(${TILE_LONG_SIDE},ih)':force_original_aspect_ratio=decrease`,
       `tile=${TILE_COLUMNS}x${FRAMES_PER_SHEET / TILE_COLUMNS}:padding=8:color=white`,
+      "setpts=N/FRAME_RATE/TB",
     ].join(",");
     const made = await run(ffmpeg, [
       "-hide_banner",
@@ -124,8 +129,6 @@ export async function videoFrameSheets(path: string, sheetsAllowed: number): Pro
       "0:v:0",
       "-vf",
       filter,
-      "-fps_mode",
-      "passthrough",
       "-frames:v",
       String(sheetCount),
       "-q:v",
