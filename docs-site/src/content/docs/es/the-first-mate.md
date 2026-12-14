@@ -11,7 +11,7 @@ source:
   "#take-back-a-message":
     "582900af3a0f234f"
   "#add-pictures-and-files":
-    "db34374a8b8bda8c"
+    "4f2062d5952d3e10"
   "#talk-instead-of-typing":
     "3adc744187b46873"
   "#answer-it-on-a-card":
@@ -83,6 +83,8 @@ Arrastra archivos al cuadro de mensaje, o presiona **Agregar archivos**.
 Las imágenes van con tu mensaje hasta 25 MB en total, 5 MB cada una, y los archivos de texto hasta cuatro.
 El primer oficial ve las primeras cuatro imágenes; un tripulante que inicie o dirija desde tu mensaje las recibe todas.
 Para otros tipos de archivo, como un PDF o un archivo de texto de más de 5 MB, el cuadro agrega una ficha de archivo (hasta 25 MB en total) y guarda una copia con tu mensaje; un tripulante iniciado o dirigido desde el mensaje recibe esa copia en la computadora donde trabaja. En la computadora de tu primer oficial o en otra computadora que ejecuta trabajo, un archivo de más de 25 MB y hasta 1 GB (o uno que no cabe en el límite de 25 MB) se convierte en una ficha que se queda en su computadora sin copiarse al enviar, y el tripulante lo copia bajo demanda desde donde está; en una computadora que solo controla a tu primer oficial, se rechaza con un aviso de 25 MB.
+Un video (MP4, MOV, WebM, M4V o MKV) también llega como imágenes a un tripulante iniciado desde tu mensaje: fotogramas repartidos por el video, cuatro por imagen, cada uno con el segundo en que se tomó, en los lugares que dejan tus propias imágenes.
+Para esto, FFmpeg debe estar instalado en la computadora de tu primer oficial; sin él, el tripulante recibe solo el archivo de video.
 
 ### Hablar en lugar de escribir {#talk-instead-of-typing}
 

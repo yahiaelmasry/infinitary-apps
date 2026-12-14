@@ -3,7 +3,8 @@ import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
 import { hostEnv } from "./hostEnv";
-import { findOnPathLater } from "./userBin";
+import { hostPlatform } from "./platform";
+import { programOnSearchPath } from "./userBin";
 
 /**
  * Frames of a video the captain attached, for a model that takes pictures
@@ -88,15 +89,12 @@ async function durationOf(ffmpeg: string, path: string): Promise<number | undefi
 /**
  * Up to `sheetsAllowed` sheets of frames spread evenly over the video, one
  * sheet for every four seconds of it, so a short video gets about a frame a
- * second and a long one is sampled more thinly. Never
- * throws: a missing FFmpeg or a file it cannot read is a reason.
+ * second and a long one is sampled more thinly. A missing FFmpeg or a file
+ * it cannot read is a reason, not an error.
  */
-export async function videoFrameSheets(
-  path: string,
-  sheetsAllowed: number,
-  options: { ffmpeg?: string } = {},
-): Promise<VideoFrames> {
-  const ffmpeg = options.ffmpeg ?? (await findOnPathLater("ffmpeg", hostEnv()));
+export async function videoFrameSheets(path: string, sheetsAllowed: number): Promise<VideoFrames> {
+  const env = hostEnv();
+  const ffmpeg = programOnSearchPath("ffmpeg", env, hostPlatform());
   if (!ffmpeg) return { ok: false, reason: "no-ffmpeg" };
   const durationSeconds = await durationOf(ffmpeg, path);
   if (durationSeconds === undefined) return { ok: false, reason: "unreadable" };
@@ -104,14 +102,16 @@ export async function videoFrameSheets(
     1,
     Math.min(sheetsAllowed, Math.ceil(durationSeconds / FRAMES_PER_SHEET)),
   );
-  const frames = sheetCount * FRAMES_PER_SHEET;
-  const step = durationSeconds / frames;
+  const step = durationSeconds / (sheetCount * FRAMES_PER_SHEET);
   const dir = await mkdtemp(join(tmpdir(), "infinitary-frames-"));
   try {
-    // The fps filter keeps the frame showing at each multiple of `step`,
-    // starting from the first; `tile` lays each four onto one sheet.
+    // Slot n keeps the first frame at or past the middle of its share of the
+    // video, so the last slot falls inside the video, never at its end where
+    // no frame may be left. `showinfo` says when each kept frame was taken;
+    // `tile` lays each four onto one sheet and flushes a short last one.
     const filter = [
-      `fps=fps=${frames}/${durationSeconds}:round=down`,
+      `select='gte(t\\,(selected_n+0.5)*${step})'`,
+      "showinfo",
       `scale='min(${TILE_LONG_SIDE},iw)':'min(${TILE_LONG_SIDE},ih)':force_original_aspect_ratio=decrease`,
       `tile=${TILE_COLUMNS}x${FRAMES_PER_SHEET / TILE_COLUMNS}:padding=8:color=white`,
     ].join(",");
@@ -124,23 +124,26 @@ export async function videoFrameSheets(
       "0:v:0",
       "-vf",
       filter,
+      "-fps_mode",
+      "passthrough",
       "-frames:v",
       String(sheetCount),
       "-q:v",
       "3",
       join(dir, "sheet-%02d.jpg"),
     ]);
+    const taken = [...made.stderr.matchAll(/Parsed_showinfo.*\bpts_time:\s*(-?[\d.]+)/g)].map(
+      (match) => Math.round(Number(match[1]) * 10) / 10,
+    );
     const files = (await readdir(dir)).filter((file) => file.endsWith(".jpg")).sort();
-    if (made.code !== 0 || files.length === 0) return { ok: false, reason: "unreadable" };
+    if (made.code !== 0 || files.length === 0 || taken.length === 0)
+      return { ok: false, reason: "unreadable" };
     const sheets: FrameSheet[] = [];
     for (const [index, file] of files.slice(0, sheetCount).entries()) {
       const data = (await readFile(join(dir, file))).toString("base64");
       sheets.push({
         image: { mimeType: "image/jpeg", data },
-        seconds: Array.from(
-          { length: FRAMES_PER_SHEET },
-          (_, frame) => Math.round((index * FRAMES_PER_SHEET + frame) * step * 10) / 10,
-        ),
+        seconds: taken.slice(index * FRAMES_PER_SHEET, (index + 1) * FRAMES_PER_SHEET),
       });
     }
     return { ok: true, durationSeconds, sheets };

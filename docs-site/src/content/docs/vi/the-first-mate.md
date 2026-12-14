@@ -11,7 +11,7 @@ source:
   "#take-back-a-message":
     "582900af3a0f234f"
   "#add-pictures-and-files":
-    "db34374a8b8bda8c"
+    "4f2062d5952d3e10"
   "#talk-instead-of-typing":
     "3adc744187b46873"
   "#answer-it-on-a-card":
@@ -83,6 +83,8 @@ Kéo tệp vào ô tin nhắn, hoặc nhấn **Thêm tệp**.
 Ảnh được gửi cùng tin nhắn của bạn với tổng dung lượng tối đa 25 MB, mỗi ảnh 5 MB, và tối đa bốn tệp văn bản.
 Thuyền phó xem bốn ảnh đầu tiên; một thủy thủ được thuyền phó khởi động hoặc điều hướng từ tin nhắn của bạn sẽ nhận mọi ảnh.
 Với các loại tệp khác, chẳng hạn PDF, hoặc một tệp văn bản lớn hơn 5 MB, ô sẽ thêm một chip tệp (tổng cộng tối đa 25 MB) và giữ một bản sao cùng tin nhắn của bạn; một thủy thủ được khởi động hoặc điều hướng từ tin nhắn sẽ nhận bản sao đó trên bất kỳ máy tính nào thủy thủ chạy. Trên máy tính của thuyền phó hoặc một máy tính khác chạy công việc, một tệp lớn hơn 25 MB đến 1 GB (hoặc một tệp không vừa ngân sách lưu giữ 25 MB) sẽ thành một chip nằm lại trên máy tính của nó mà không sao chép gì khi gửi, và thủy thủ sẽ sao chép tệp đó khi cần từ nơi tệp nằm; trên một máy tính chỉ điều khiển thuyền phó, tệp đó bị từ chối kèm thông báo về giới hạn 25 MB.
+Một video (MP4, MOV, WebM, M4V hoặc MKV) cũng đến với thủy thủ được khởi động từ tin nhắn của bạn dưới dạng ảnh: các khung hình trải đều trên video, bốn khung mỗi ảnh, mỗi khung kèm giây nó được chụp, ở những chỗ mà ảnh của bạn để lại.
+Việc này cần cài FFmpeg trên máy tính của thuyền phó; nếu không có, thủy thủ chỉ nhận tệp video.
 
 ### Nói thay vì gõ {#talk-instead-of-typing}
 

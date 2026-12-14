@@ -11,7 +11,7 @@ source:
   "#take-back-a-message":
     "582900af3a0f234f"
   "#add-pictures-and-files":
-    "db34374a8b8bda8c"
+    "4f2062d5952d3e10"
   "#talk-instead-of-typing":
     "3adc744187b46873"
   "#answer-it-on-a-card":
@@ -83,6 +83,8 @@ Arraste arquivos para a caixa de mensagem ou pressione **Adicionar arquivos**.
 Imagens vão com a sua mensagem até 25 MB no total, 5 MB cada, e arquivos de texto até quatro.
 O imediato vê as primeiras quatro imagens; um tripulante que ele inicia ou orienta a partir da sua mensagem recebe todas.
 Para outros tipos de arquivo, como um PDF ou um arquivo de texto acima de 5 MB, a caixa adiciona um chip de arquivo (até 25 MB no total) e guarda uma cópia com a sua mensagem; um tripulante iniciado ou orientado a partir da mensagem recebe essa cópia no computador em que estiver rodando. No computador do seu imediato ou em outro computador que executa trabalho, um arquivo acima de 25 MB até 1 GB (ou que não caiba no limite de 25 MB) vira um chip que fica no computador de origem sem copiar nada no envio, e o tripulante o copia sob demanda de onde ele está; em um computador que apenas controla o seu imediato, ele é recusado com um aviso de 25 MB.
+Um vídeo (MP4, MOV, WebM, M4V ou MKV) também chega como imagens a um tripulante iniciado a partir da sua mensagem: quadros espalhados pelo vídeo, quatro por imagem, cada um com o segundo em que foi tirado, nos lugares que as suas próprias imagens deixam.
+Para isso, o FFmpeg precisa estar instalado no computador do seu imediato; sem ele, o tripulante recebe só o arquivo de vídeo.
 
 ### Falar em vez de digitar {#talk-instead-of-typing}
 

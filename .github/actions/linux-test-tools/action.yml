@@ -1,5 +1,5 @@
 name: Prepare Linux integration test tools
-description: Provide the real file utility used by the universal packaging test.
+description: Provide the real file utility used by the universal packaging test and the FFmpeg the video frame test decodes with.
 inputs:
   working-directory:
     description: Checkout containing the package installation helper.
@@ -11,3 +11,7 @@ runs:
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       run: command -v file || timeout 600 scripts/apt-install.sh --no-install-recommends file
+    - name: Ensure FFmpeg is available
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: command -v ffmpeg || timeout 600 scripts/apt-install.sh --no-install-recommends ffmpeg

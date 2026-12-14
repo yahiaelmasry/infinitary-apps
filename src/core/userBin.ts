@@ -51,12 +51,24 @@ export function programFiles(
   return [bare, ...endings.map((ending) => `${bare}${ending.toLowerCase()}`)];
 }
 
+/** Where program `name` is on the search path, as `programFiles` names its files. */
+export function programOnSearchPath(
+  name: string,
+  env: NodeJS.ProcessEnv,
+  platform: string,
+): string | undefined {
+  for (const dir of (env.PATH ?? "")
+    .split(platform === "win32" ? win32.delimiter : posix.delimiter)
+    .filter(Boolean)) {
+    const found = programFiles(dir, name, env, platform).find(isExecutable);
+    if (found) return found;
+  }
+  return undefined;
+}
+
 /** Whether program `name` is on the search path, as `programFiles` names its files. */
 export function onSearchPath(name: string, env: NodeJS.ProcessEnv, platform: string): boolean {
-  return (env.PATH ?? "")
-    .split(platform === "win32" ? win32.delimiter : posix.delimiter)
-    .filter(Boolean)
-    .some((dir) => programFiles(dir, name, env, platform).some(isExecutable));
+  return programOnSearchPath(name, env, platform) !== undefined;
 }
 
 export function findOnPath(name: string, env: NodeJS.ProcessEnv): string | undefined {

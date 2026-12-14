@@ -11,7 +11,7 @@ source:
   "#take-back-a-message":
     "582900af3a0f234f"
   "#add-pictures-and-files":
-    "db34374a8b8bda8c"
+    "4f2062d5952d3e10"
   "#talk-instead-of-typing":
     "3adc744187b46873"
   "#answer-it-on-a-card":
@@ -83,6 +83,8 @@ Faites glisser des fichiers sur la zone de message, ou appuyez sur **Ajouter des
 Les images partent avec votre message jusqu’à 25 Mo au total, 5 Mo chacune, et les fichiers texte jusqu’à quatre.
 Le second voit les quatre premières images ; un équipier qu’il lance ou oriente depuis votre message les reçoit toutes.
 Pour les autres types de fichiers, comme un PDF ou un fichier texte de plus de 5 Mo, la zone ajoute une pastille de fichier (jusqu’à 25 Mo au total) et garde une copie avec votre message ; un équipier lancé ou orienté depuis le message reçoit cette copie sur l’ordinateur où il tourne. Sur l’ordinateur de votre second ou sur un autre ordinateur qui exécute le travail, un fichier de plus de 25 Mo jusqu’à 1 Go (ou qui dépasse le budget de 25 Mo) devient une pastille qui reste sur son ordinateur sans rien copier à l’envoi, et l’équipier le copie à la demande depuis son emplacement ; sur un ordinateur qui contrôle seulement votre second, il est refusé avec un avis indiquant la limite de 25 Mo.
+Une vidéo (MP4, MOV, WebM, M4V ou MKV) parvient aussi sous forme d’images à un équipier lancé depuis votre message : des captures réparties sur la vidéo, quatre par image, chacune avec la seconde où elle a été prise, aux places que vos propres images laissent libres.
+Il faut pour cela que FFmpeg soit installé sur l’ordinateur de votre second ; sans lui, l’équipier reçoit le fichier vidéo seul.
 
 ### Parler au lieu de taper {#talk-instead-of-typing}
 
