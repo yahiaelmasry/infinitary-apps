@@ -1,0 +1,167 @@
+import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { attachmentPath, initAttachmentsDir, keepFiles } from "../attachments";
+import { hostEnv } from "../hostEnv";
+import { findOnPath } from "../userBin";
+import { briefVideoFrames } from "./briefVideoFrames";
+import { briefCarriesPictures, CrewBrief } from "./crewBrief";
+
+// The goal this covers: a video the captain attaches reaches a crewmate's
+// model, which on Codex cannot take video (the backend refuses video_read),
+// as frames it can see.
+const ffmpeg = findOnPath("ffmpeg", hostEnv());
+
+/**
+ * A 4-second QuickTime movie, the container a Mac's screen recording comes
+ * in: red for its first 2 seconds, then blue, 320x240 at 10 frames a second.
+ */
+function redThenBlueMovie(dir: string): string {
+  const path = join(dir, "screen.mov");
+  execFileSync(ffmpeg as string, [
+    "-v",
+    "error",
+    "-f",
+    "lavfi",
+    "-i",
+    "color=red:s=320x240:d=2:r=10",
+    "-f",
+    "lavfi",
+    "-i",
+    "color=blue:s=320x240:d=2:r=10",
+    "-filter_complex",
+    "[0:v][1:v]concat=n=2:v=1:a=0",
+    "-c:v",
+    "mpeg4",
+    "-q:v",
+    "2",
+    path,
+  ]);
+  return path;
+}
+
+/** The colour at the middle of each frame on a 2x2 sheet of 320x240 frames with 8 px between them. */
+function tileColours(sheetJpeg: Buffer, dir: string): string[] {
+  const file = join(dir, `${randomUUID()}.jpg`);
+  writeFileSync(file, sheetJpeg);
+  const width = 320 * 2 + 8;
+  const rgb = execFileSync(ffmpeg as string, [
+    "-v",
+    "error",
+    "-i",
+    file,
+    "-f",
+    "rawvideo",
+    "-pix_fmt",
+    "rgb24",
+    "-",
+  ]);
+  const centres = [
+    [160, 120],
+    [160 + 328, 120],
+    [160, 120 + 248],
+    [160 + 328, 120 + 248],
+  ];
+  return centres.map(([x = 0, y = 0]) => {
+    const at = (y * width + x) * 3;
+    const [r = 0, g = 0, b = 0] = [rgb[at], rgb[at + 1], rgb[at + 2]];
+    if (r > 180 && g < 70 && b < 70) return "red";
+    if (b > 180 && r < 70 && g < 70) return "blue";
+    return `rgb(${r},${g},${b})`;
+  });
+}
+
+function briefFor(dir: string) {
+  return new CrewBrief(
+    {
+      tasks: {
+        get: () => undefined,
+        graph: { discoveredOrigins: () => [], replacedPredecessors: () => [] },
+        capture: { pictures: () => [], messageFiles: () => [] },
+      } as unknown as ConstructorParameters<typeof CrewBrief>[0]["tasks"],
+      machines: {
+        sourceFile: true,
+        takesHandover: () => true,
+      } as unknown as ConstructorParameters<typeof CrewBrief>[0]["machines"],
+    } as ConstructorParameters<typeof CrewBrief>[0],
+    {
+      cards: {} as never,
+      machineOf: () => "local",
+      deliverHandover: async (_taskId, _path, name) => ({
+        file: name,
+        path: join(dir, "handover", name),
+      }),
+      knowledgeFor: () => undefined,
+      backendOf: () => undefined,
+    },
+  );
+}
+
+describe.skipIf(!ffmpeg)("a video attached to a crewmate's brief", () => {
+  it("rides as a sheet of frames in time order, named with when each was taken, beside the video's own path", async () => {
+    const dir = scratchDir("infinitary-brief-video-");
+    initAttachmentsDir(join(dir, "attachments"));
+    const movie = redThenBlueMovie(dir);
+    const [kept] = keepFiles(randomUUID(), [
+      { name: "screen.mov", data: readFileSync(movie).toString("base64") },
+    ]);
+    if (!kept) throw new Error("the movie was not kept");
+
+    const result = await briefFor(dir).briefPictures("t1", [], [kept]);
+
+    expect(result.section).toContain("Attached file screen.mov (");
+    expect(result.section).toContain("handover/screen.mov (copy in your hand-over folder).");
+    expect(result.section).toContain(
+      "Frames of screen.mov (4.0 s long): 1 picture rides with this brief, 4 frames to a picture, read left to right then top to bottom, taken at 0, 1, 2, 3 seconds.",
+    );
+    expect(result.images).toHaveLength(1);
+    const sheet = result.images?.[0];
+    expect(sheet?.mimeType).toBe("image/jpeg");
+    expect(tileColours(Buffer.from(sheet?.data ?? "", "base64"), dir)).toEqual([
+      "red",
+      "red",
+      "blue",
+      "blue",
+    ]);
+    // The app keeps its own copy, so a retried first turn carries the sheet too.
+    expect(result.riding).toHaveLength(1);
+    const [ref] = result.riding;
+    expect(ref && existsSync(attachmentPath(ref))).toBe(true);
+  });
+
+  it("takes only the picture places the captain's pictures leave", async () => {
+    const dir = scratchDir("infinitary-brief-video-full-");
+    initAttachmentsDir(join(dir, "attachments"));
+    const movie = redThenBlueMovie(dir);
+
+    const full = await briefVideoFrames([{ name: "screen.mov", path: movie }], 0);
+
+    expect(full.images).toEqual([]);
+    expect(full.lines).toEqual([
+      "No frames of screen.mov ride with this brief: the captain's pictures fill its turn. The video itself is in your hand-over folder.",
+    ]);
+  });
+
+  it("asks routing for a model that takes pictures when only a video is attached", () => {
+    const dir = scratchDir("infinitary-brief-video-route-");
+    const movie = redThenBlueMovie(dir);
+    const tasks = {
+      get: () => undefined,
+      graph: { discoveredOrigins: () => [], replacedPredecessors: () => [] },
+      capture: { pictures: () => [], messageFiles: () => [] },
+    } as unknown as Parameters<typeof briefCarriesPictures>[0];
+    const file = {
+      kind: "file" as const,
+      name: "screen.mov",
+      path: movie,
+      bytes: 1,
+      sha256: "0".repeat(64),
+    };
+
+    expect(briefCarriesPictures(tasks, "t1", undefined, [], [])).toBe(false);
+    expect(briefCarriesPictures(tasks, "t1", undefined, [], [file])).toBe(true);
+  });
+});

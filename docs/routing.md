@@ -30,6 +30,7 @@ Unstarted tasks with their own or inherited Automatic request stay at home; exis
 
 A crewmate's first turn carries the captain's pictures its brief draws on (`docs/task-capture.md`, "Pictures stay with the task"): the task's own, those of the work its brief carries forward, and those of the message that started it.
 Routing reads the same sources (`briefCarriesPictures` in `src/core/orchestrator/crewBrief.ts`) and sets the turn's `needs.images` when any of those pictures still has its saved copy.
+A video among those sources' files counts as a picture, since its frames ride the brief as pictures (`docs/task-capture.md`, "Videos ride as frames").
 Every start routes with it: a queued or spawned task's dispatch, Automatic's comparison of computers, and a review or repair assessment, whose basis is the builder whose pictures ride its brief.
 A candidate whose def takes text only is then skipped with its reason on the routing record (`src/core/routing/capability.ts`), so the task starts on a model that reads pictures instead of failing when its first prompt refuses them.
 When that skip drops the task below the level it asked for, or finds nothing there, and every model placed at that level reads text only, whatever its allowance, the route says so (`RouteResult.picturesUnread`, set by the engine beside `emptyBucket`, also a line in the routing reasons).
