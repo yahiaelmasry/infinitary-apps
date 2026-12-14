@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { LOAD_COMMAND } from "../src/shared/load.ts";
 import { needsMac } from "../tests/lint/e2eMacTag.ts";
@@ -12,13 +12,16 @@ const REPO_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 // Avoid `pnpm build` inside the hold: without a controlling terminal (such as a
 // detached session), pnpm starts its child in a new process group, outside this
 // hold's group, hiding build memory from the line and putting it out of cancel's reach.
-export function buildInHold(hold: string): number {
+function buildInHold(hold: string): number {
   const pkg = JSON.parse(readFileSync(join(REPO_ROOT, "package.json"), "utf8")) as {
     scripts?: { prebuild?: string };
   };
   const prebuild = pkg.scripts?.prebuild;
   if (!prebuild) throw new Error("package.json is missing scripts.prebuild.");
-  const env = { ...process.env, ...passHold(hold) };
+  const path = [dirname(process.execPath), join(REPO_ROOT, "node_modules", ".bin"), process.env.PATH]
+    .filter(Boolean)
+    .join(delimiter);
+  const env = { ...process.env, ...passHold(hold), PATH: path };
   const pre = spawnSync("/bin/sh", ["-c", prebuild], { cwd: REPO_ROOT, stdio: "inherit", env });
   if (pre.status !== 0) return pre.status ?? 1;
   const built = spawnSync(process.execPath, [join(REPO_ROOT, "scripts", "build.ts")], {
