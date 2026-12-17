@@ -434,9 +434,9 @@ describe("retained Teams notice recovery", () => {
       );
       expect(h.cards()[0]?.body).toContain("Quarterly review");
       const receipts = h.inbox.door.receipts(0).receipts;
-      expect(
-        receipts.filter((row) => row.event === unknown.event).map((row) => row.state),
-      ).toEqual(["recorded", "handled"]);
+      expect(receipts.filter((row) => row.event === unknown.event).map((row) => row.state)).toEqual(
+        ["recorded", "handled"],
+      );
       expect(
         receipts.filter((row) => row.event === mismatchedHeld.event).map((row) => row.state),
       ).toEqual(["recorded"]);
