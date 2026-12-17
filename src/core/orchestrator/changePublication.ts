@@ -24,6 +24,7 @@ import {
   forkStoryForge,
   isForkReview,
   isSignInForgeFailure,
+  OpenPullRequestLimitError,
   PresentationAroundError,
   presentationLines,
   whichIs,
@@ -1270,6 +1271,14 @@ export class ChangePublication {
     if (caught instanceof AttachmentUploadError && caught.failure !== "permission") return message;
     // INF-497: nothing was sent, or what the host shows; the words carry the current text.
     if (caught instanceof PresentationAroundError) return message;
+    if (caught instanceof OpenPullRequestLimitError) {
+      const which =
+        caught.details.openPullRequests.length > 0
+          ? "one of them"
+          : "an existing open pull request";
+      // i18n-exempt: a tool refusal served to the crewmate
+      return `${message} Wait for a maintainer to merge or close ${which}, or ask the captain whether to close ${which}, then call ${appTool("open_change")} again.`;
+    }
     const place = forge.place ?? "the project's host";
     if (caught instanceof ForgeError && caught.failure === "permission") {
       this.options.onNote?.(

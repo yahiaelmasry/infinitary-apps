@@ -45,6 +45,7 @@ import { readCommitFiles, readOwnComments, readPullComments } from "./comments";
 import { GitHubContributions } from "./contributions";
 import { GitHubDownloads } from "./downloads";
 import { failureOf } from "./failures";
+import { detectOpenPullRequestLimit } from "./openLimit";
 import { checksReadRecord } from "./recordChecks";
 import { GitHubReleaseUploads, githubUploadOrigin } from "./releaseUploads";
 import { REVIEW_QUERY, reviewOfAnswer } from "./reviews";
@@ -412,8 +413,24 @@ export class GitHubForge implements Forge {
         ...(input.draft ? { draft: true } : {}),
       }),
     );
-    if (answer.status !== 201)
+    if (answer.status !== 201) {
+      const limited = await detectOpenPullRequestLimit({
+        place: this.place,
+        repository: `${this.owner()}/${this.location.name as string}`,
+        repoPath: this.repoPath(),
+        ...(this.location.source
+          ? { source: { fullName: this.location.source.fullName, path: this.sourcePath() } }
+          : {}),
+        branch: input.branch,
+        base,
+        status: answer.status,
+        body: answer.body,
+        read: (path) => this.request("GET", path),
+        viewerLogin: () => this.viewerLogin(),
+      });
+      if (limited) throw limited;
       throw changeWriteError(answer.status, "opening the pull request", answer.body);
+    }
     return changeOf(JSON.parse(answer.body) as PullJson, input.branch);
   }
 

@@ -77,6 +77,7 @@ export type {
   ForgeRuleset,
   ForgeSkipMerge,
   MergeAnswer,
+  OpenPullRequestSummary,
 } from "./forge";
 export {
   allowanceResetOf,
@@ -94,6 +95,7 @@ export {
   isRedCheckState,
   isSignInForgeFailure,
   isTransientForgeFailure,
+  OpenPullRequestLimitError,
   type TeamQueueLeftovers,
   type WhichChange,
   whichIs,

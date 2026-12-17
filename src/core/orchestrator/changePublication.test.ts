@@ -22,6 +22,7 @@ import {
   ForgeError,
   ForgeWriteError,
   GITLAB_PRIVATE_MEDIA_REFUSAL,
+  OpenPullRequestLimitError,
 } from "../forge";
 import type { MergeAuthorization } from "../storage/taskRecords";
 import { readChangeReading } from "../workspace/changeReading";
@@ -1239,6 +1240,49 @@ describe("the change delivery and the sign-in where the project lives", () => {
     expect(notes).toEqual([
       "GitHub did not allow the change on pr-ab12cd34 - ask its owner for write access.",
     ]);
+  });
+
+  // Intent: when GitHub refuses upstream PR opening at the open pull request limit, open_change
+  // reports that limit and names the open PRs instead of telling the crewmate to push the branch.
+  it("reports GitHub's open pull request limit without telling the crewmate to push or ask for write access", async () => {
+    const forge = new FakeForge();
+    forge.change = null;
+    forge.fail.openChange = new OpenPullRequestLimitError(
+      'GitHub refused to open the pull request on octocat/Hello-World (404). Nothing was written. Open pull requests by contributor on octocat/Hello-World (2): #438 "fix: first" (https://github.com/octocat/Hello-World/pull/438); #1300 "fix: second" (https://github.com/octocat/Hello-World/pull/1300).',
+      {
+        repository: "octocat/Hello-World",
+        author: "contributor",
+        openPullRequests: [
+          {
+            number: 438,
+            title: "fix: first",
+            url: "https://github.com/octocat/Hello-World/pull/438",
+            draft: false,
+          },
+          {
+            number: 1300,
+            title: "fix: second",
+            url: "https://github.com/octocat/Hello-World/pull/1300",
+            draft: false,
+          },
+        ],
+        totalCount: 2,
+        confirmed: false,
+      },
+    );
+    const notes: string[] = [];
+    const { tasks, repos, service } = setup({ forge, onNote: (text) => notes.push(text) });
+    await insertDirectPrTask(tasks, repos);
+    const text = await service.publication.open("ab12cd34", {
+      title: "fix: third",
+      body: "b",
+    });
+    expect(text).toContain("#438");
+    expect(text).toContain("#1300");
+    expect(text).toContain("Wait for a maintainer to merge or close one of them");
+    expect(text).not.toContain("Push your branch first");
+    expect(text).not.toContain("write access to the project");
+    expect(notes).toEqual([]);
   });
 
   it("opens nothing for a task whose work goes straight into the project", async () => {

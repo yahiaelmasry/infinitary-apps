@@ -337,6 +337,40 @@ export class ForgeWriteError extends ForgeError {
   }
 }
 
+/** One open pull request the contributor already holds on an upstream repository. */
+export type OpenPullRequestSummary = {
+  number: number;
+  title: string;
+  url: string;
+  draft: boolean;
+};
+
+/**
+ * The host refused to open a pull request because the contributor has already
+ * reached the repository's open pull request limit (or answered 404 while the
+ * fork and base branches exist and the sign-in has no write access and already
+ * holds open pull requests there). Extends `ForgeWriteError` with outcome
+ * `"failed"` so saved-story publication restores its prior state rather than
+ * turning uncertain, and carries the open pull requests so `open_change` names
+ * them instead of telling the crewmate to push the branch.
+ */
+export class OpenPullRequestLimitError extends ForgeWriteError {
+  constructor(
+    message: string,
+    readonly details: {
+      repository: string;
+      author?: string;
+      openPullRequests: readonly OpenPullRequestSummary[];
+      totalCount?: number;
+      incomplete?: boolean;
+      confirmed: boolean;
+    },
+  ) {
+    super("failed", "refused", message);
+    this.name = "OpenPullRequestLimitError";
+  }
+}
+
 /**
  * The host refused because the sign-in's hourly allowance is spent (a 403
  * or 429 with no calls left), with the time the host said it resets: a wait

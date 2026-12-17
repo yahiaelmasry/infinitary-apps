@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ForgeError, ForgeWriteError, OpenPullRequestLimitError } from "../../forge";
 import { GitHubForge } from "./githubForge";
 
 /** Approved change D: host fork facts and source identity determine where a contribution opens. */
@@ -194,5 +195,263 @@ describe("approved fork contribution route on GitHub", () => {
       failure: "permission",
     });
     expect(calls).toEqual([]);
+  });
+
+  // Intent: when GitHub answers 404 at a repository's open PR limit for a pull-only contributor,
+  // openChange names the open PRs (separating ready from drafts) instead of a bare 404.
+  it("names open upstream pull requests when a fork contribution hits GitHub's 404 open PR limit", async () => {
+    const { forge, response } = fixture(true);
+    const branch = "contribute/fix";
+    const searchPath = `/search/issues?q=${encodeURIComponent("repo:octocat/Hello-World is:pr is:open author:contributor")}&per_page=100`;
+    response.set(
+      "POST /repos/octocat/Hello-World/pulls",
+      new Response(JSON.stringify({ message: "Not Found" }), { status: 404 }),
+    );
+    response.set(`/repos/contributor/renamed-fork/git/ref/heads/${encodeURIComponent(branch)}`, {
+      object: { type: "commit", sha: head },
+    });
+    response.set("/repos/octocat/Hello-World/git/ref/heads/main", {
+      object: { type: "commit", sha: "1111111111111111111111111111111111111111" },
+    });
+    response.set(searchPath, {
+      total_count: 5,
+      incomplete_results: false,
+      items: [
+        {
+          number: 1352,
+          title: "fix: third open PR",
+          html_url: "https://github.com/octocat/Hello-World/pull/1352",
+          draft: false,
+        },
+        {
+          number: 438,
+          title: "fix: first open PR",
+          html_url: "https://github.com/octocat/Hello-World/pull/438",
+          draft: false,
+        },
+        {
+          number: 1300,
+          title: "fix: second open PR",
+          html_url: "https://github.com/octocat/Hello-World/pull/1300",
+          draft: false,
+        },
+        {
+          number: 1461,
+          title: "feat: draft one",
+          html_url: "https://github.com/octocat/Hello-World/pull/1461",
+          draft: true,
+        },
+        {
+          number: 1462,
+          title: "feat: draft two",
+          html_url: "https://github.com/octocat/Hello-World/pull/1462",
+          draft: true,
+        },
+      ],
+    });
+
+    const caught = await forge
+      .openChange({ branch, title: "feat: fourth PR", body: "Story" })
+      .catch((error: unknown) => error);
+    expect(caught).toBeInstanceOf(OpenPullRequestLimitError);
+    expect(caught).toBeInstanceOf(ForgeWriteError);
+    const limit = caught as OpenPullRequestLimitError;
+    expect(limit.outcome).toBe("failed");
+    expect(limit.failure).toBe("refused");
+    expect(limit.details.confirmed).toBe(false);
+    expect(limit.details.repository).toBe("octocat/Hello-World");
+    expect(limit.details.author).toBe("contributor");
+    expect(limit.details.openPullRequests.map((item) => item.number)).toEqual([
+      438, 1300, 1352, 1461, 1462,
+    ]);
+    expect(limit.message).toContain("open pull request limit");
+    expect(limit.message).toContain(
+      'Open pull requests by contributor on octocat/Hello-World (3 ready): #438 "fix: first open PR" (https://github.com/octocat/Hello-World/pull/438); #1300 "fix: second open PR" (https://github.com/octocat/Hello-World/pull/1300); #1352 "fix: third open PR" (https://github.com/octocat/Hello-World/pull/1352).',
+    );
+    expect(limit.message).toContain(
+      'Also open as drafts (2, which repositories may exclude from the limit): #1461 "feat: draft one" (https://github.com/octocat/Hello-World/pull/1461); #1462 "feat: draft two" (https://github.com/octocat/Hello-World/pull/1462).',
+    );
+  });
+
+  // Intent: when GitHub Search is rate-limited or lags behind a newly opened PR, fall back to the
+  // repository issues endpoint filtered by creator so the open PRs are still named.
+  it("falls back to repository issues when search is rate-limited on a 404 fork refusal", async () => {
+    const { forge, response } = fixture(true);
+    const branch = "contribute/fix";
+    const searchPath = `/search/issues?q=${encodeURIComponent("repo:octocat/Hello-World is:pr is:open author:contributor")}&per_page=100`;
+    response.set(
+      "POST /repos/octocat/Hello-World/pulls",
+      new Response(JSON.stringify({ message: "Not Found" }), { status: 404 }),
+    );
+    response.set(`/repos/contributor/renamed-fork/git/ref/heads/${encodeURIComponent(branch)}`, {
+      object: { type: "commit", sha: head },
+    });
+    response.set("/repos/octocat/Hello-World/git/ref/heads/main", {
+      object: { type: "commit", sha: "1111111111111111111111111111111111111111" },
+    });
+    response.set(
+      searchPath,
+      new Response(JSON.stringify({ message: "API rate limit exceeded" }), { status: 403 }),
+    );
+    response.set("/repos/octocat/Hello-World/issues?state=open&creator=contributor&per_page=100", [
+      {
+        number: 99,
+        title: "A plain issue, not a PR",
+        html_url: "https://github.com/octocat/Hello-World/issues/99",
+      },
+      {
+        number: 120,
+        title: "fix: open pull request",
+        html_url: "https://github.com/octocat/Hello-World/pull/120",
+        draft: false,
+        pull_request: { url: "https://api.github.com/repos/octocat/Hello-World/pulls/120" },
+      },
+    ]);
+
+    const caught = await forge
+      .openChange({ branch, title: "feat: next", body: "Story" })
+      .catch((error: unknown) => error);
+    expect(caught).toBeInstanceOf(OpenPullRequestLimitError);
+    const limit = caught as OpenPullRequestLimitError;
+    expect(limit.details.openPullRequests).toEqual([
+      {
+        number: 120,
+        title: "fix: open pull request",
+        url: "https://github.com/octocat/Hello-World/pull/120",
+        draft: false,
+      },
+    ]);
+    expect(limit.message).not.toContain("#99");
+    expect(limit.message).toContain('#120 "fix: open pull request"');
+  });
+
+  // Intent: keep the ordinary 404 refusal whenever the branch is not pushed, the base branch is
+  // missing, the sign-in has write access, or the contributor has no open PRs upstream.
+  it.each([
+    "unpushed-fork-branch",
+    "prefix-match-array-fork-ref",
+    "missing-base-branch",
+    "has-push-access",
+    "no-open-pulls",
+  ] as const)("keeps the ordinary 404 refusal when %s", async (scenario) => {
+    const { forge, response } = fixture(true);
+    const branch = "contribute/fix";
+    const searchPath = `/search/issues?q=${encodeURIComponent("repo:octocat/Hello-World is:pr is:open author:contributor")}&per_page=100`;
+    response.set(
+      "POST /repos/octocat/Hello-World/pulls",
+      new Response(JSON.stringify({ message: "Not Found" }), { status: 404 }),
+    );
+    response.set("/repos/octocat/Hello-World", {
+      ...upstream,
+      permissions: { push: scenario === "has-push-access" },
+    });
+    response.set(
+      `/repos/contributor/renamed-fork/git/ref/heads/${encodeURIComponent(branch)}`,
+      scenario === "unpushed-fork-branch"
+        ? null
+        : scenario === "prefix-match-array-fork-ref"
+          ? [{ ref: "refs/heads/contribute/fix-other", object: { sha: head } }]
+          : { object: { type: "commit", sha: head } },
+    );
+    response.set(
+      "/repos/octocat/Hello-World/git/ref/heads/main",
+      scenario === "missing-base-branch"
+        ? null
+        : { object: { type: "commit", sha: "1111111111111111111111111111111111111111" } },
+    );
+    response.set(searchPath, {
+      total_count: scenario === "no-open-pulls" ? 0 : 1,
+      items:
+        scenario === "no-open-pulls"
+          ? []
+          : [
+              {
+                number: 42,
+                title: "Existing PR",
+                html_url: "https://github.com/octocat/Hello-World/pull/42",
+                draft: false,
+              },
+            ],
+    });
+    response.set(
+      "/repos/octocat/Hello-World/issues?state=open&creator=contributor&per_page=100",
+      [],
+    );
+
+    const caught = await forge
+      .openChange({ branch, title: "feat: fix", body: "Story" })
+      .catch((error: unknown) => error);
+    expect(caught).toBeInstanceOf(ForgeWriteError);
+    expect(caught).not.toBeInstanceOf(OpenPullRequestLimitError);
+    expect((caught as ForgeWriteError).message).toContain(
+      "GitHub answered 404 when opening the pull request",
+    );
+  });
+
+  // Intent: recognize an explicit GitHub open pull request limit message on 422/403 as well and
+  // still name the contributor's open pull requests.
+  it("recognizes an explicit pull request limit refusal on 422 and names the open pull requests", async () => {
+    const { forge, response } = fixture(true);
+    const branch = "contribute/fix";
+    const searchPath = `/search/issues?q=${encodeURIComponent("repo:octocat/Hello-World is:pr is:open author:contributor")}&per_page=100`;
+    response.set(
+      "POST /repos/octocat/Hello-World/pulls",
+      new Response(
+        JSON.stringify({
+          message: "Validation Failed",
+          errors: [{ message: "You've reached the open pull request limit for this repository." }],
+        }),
+        { status: 422 },
+      ),
+    );
+    response.set(searchPath, {
+      total_count: 1,
+      items: [
+        {
+          number: 77,
+          title: "fix: open draft",
+          html_url: "https://github.com/octocat/Hello-World/pull/77",
+          draft: true,
+        },
+      ],
+    });
+
+    const caught = await forge
+      .openChange({ branch, title: "feat: fix", body: "Story" })
+      .catch((error: unknown) => error);
+    expect(caught).toBeInstanceOf(OpenPullRequestLimitError);
+    const limit = caught as OpenPullRequestLimitError;
+    expect(limit.details.confirmed).toBe(true);
+    expect(limit.message).toContain(
+      "You've reached the open pull request limit for this repository.",
+    );
+    expect(limit.message).toContain('#77 "fix: open draft"');
+  });
+
+  // Intent: if a diagnostic read during 404 inspection gets 401, propagate the sign-in failure so
+  // the app surfaces re-authentication instead of hiding it behind a 404.
+  it("propagates a 401 sign-in failure during 404 limit inspection", async () => {
+    const { forge, response } = fixture(true);
+    const branch = "contribute/fix";
+    response.set(
+      "POST /repos/octocat/Hello-World/pulls",
+      new Response(JSON.stringify({ message: "Not Found" }), { status: 404 }),
+    );
+    response.set(`/repos/contributor/renamed-fork/git/ref/heads/${encodeURIComponent(branch)}`, {
+      object: { type: "commit", sha: head },
+    });
+    response.set("/repos/octocat/Hello-World/git/ref/heads/main", {
+      object: { type: "commit", sha: "1111111111111111111111111111111111111111" },
+    });
+    response.set(
+      "/user",
+      new Response(JSON.stringify({ message: "Bad credentials" }), { status: 401 }),
+    );
+
+    const caught = await forge
+      .openChange({ branch, title: "feat: fix", body: "Story", base: "main" })
+      .catch((error: unknown) => error);
+    expect(caught).toBeInstanceOf(ForgeError);
+    expect((caught as ForgeError).failure).toBe("sign-in");
   });
 });

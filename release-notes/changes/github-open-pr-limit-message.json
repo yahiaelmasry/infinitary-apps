@@ -1,0 +1,16 @@
+{
+  "entries": [
+    {
+      "id": "github-open-pr-limit-message",
+      "kind": "fix",
+      "area": "projects",
+      "title": "Upstream GitHub pull request openings name your open pull requests when a repository limit stops them",
+      "body": "When contributing to a GitHub repository through a fork and GitHub refuses to open a pull request because you already have the most open pull requests the repository allows, the crewmate now hears that cause and the list of your open pull requests there instead of a bare 404 asking it to push the branch again.",
+      "noPicture": "This changes the error returned to a crewmate when GitHub refuses to open an upstream pull request, with no screen of its own.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}
