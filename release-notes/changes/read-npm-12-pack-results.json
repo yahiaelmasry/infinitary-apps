@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "read-npm-12-pack-results",
+      "kind": "fix",
+      "area": "firstmate",
+      "title": "Adding panels and runbooks from packages works on newer package tools",
+      "body": "Adding a panel or runbook from a package could fail before the consent card on computers with a newer package tool format. The installer now reads both the older and newer pack results while keeping its package, script, and integrity checks.",
+      "noPicture": "This fixes reading package metadata during installation; no app screen or card changes.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

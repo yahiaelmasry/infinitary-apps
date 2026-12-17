@@ -170,6 +170,105 @@ async function fetchGit(spec: string, workDir: string, dest: string): Promise<Fe
   };
 }
 
+export type NpmPackEntry = {
+  name: string;
+  version: string;
+  filename: string;
+  integrity?: string;
+};
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Extracts the JSON payload from `npm pack --json` stdout. Direct parsing
+ * handles clean output; when npm prints notices or warnings first, only
+ * column-0 `[` or `{` lines that parse cleanly to the end of stdout qualify,
+ * so indented interior blocks of truncated output cannot slip through.
+ */
+function parseTrailingJson(stdout: string): unknown {
+  const trimmed = stdout.trim();
+  if (!trimmed) return undefined;
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    for (let at = 0; at < stdout.length; ) {
+      const next = stdout.indexOf("\n", at);
+      const lineStart = at;
+      at = next < 0 ? stdout.length : next + 1;
+      const first = stdout[lineStart];
+      if (first !== "[" && first !== "{") continue;
+      try {
+        return JSON.parse(stdout.slice(lineStart));
+      } catch {}
+    }
+    return undefined;
+  }
+}
+
+/**
+ * Extracts the single tarball record from npm 11's one-element array or
+ * npm 12's single-key package-named object, refusing empty, multi-package,
+ * bare-record and mismatched-key payloads.
+ */
+function singlePackRecord(parsed: unknown): Record<string, unknown> | undefined {
+  if (Array.isArray(parsed)) {
+    if (parsed.length !== 1) return undefined;
+    return isPlainRecord(parsed[0]) ? parsed[0] : undefined;
+  }
+  if (!isPlainRecord(parsed)) return undefined;
+  const entries = Object.entries(parsed);
+  if (entries.length !== 1 || !entries[0]) return undefined;
+  const [key, value] = entries[0];
+  if (!isPlainRecord(value) || value.name !== key) return undefined;
+  return value;
+}
+
+/**
+ * Parses and validates the single tarball record from `npm pack --json`
+ * stdout across npm 11 (array) and npm 12 (package-keyed object), enforcing
+ * filename safety, integrity shape and the policy's package-name check.
+ */
+export function parseNpmPackOutput(stdout: string, spec: string, registry?: string): NpmPackEntry {
+  const trimmedSpec = spec.trim();
+  const parsed = parseTrailingJson(stdout);
+  const raw = parsed === undefined ? undefined : singlePackRecord(parsed);
+  if (!raw) {
+    throw new PluginSourceError(`Could not read what npm fetched for ${trimmedSpec}.`);
+  }
+  const { name, version, filename, integrity } = raw;
+  if (
+    typeof name !== "string" ||
+    !name ||
+    /\s/.test(name) ||
+    typeof version !== "string" ||
+    !version ||
+    /\s/.test(version) ||
+    typeof filename !== "string" ||
+    !filename ||
+    filename === "." ||
+    filename === ".." ||
+    /[/\\\0]/.test(filename) ||
+    (integrity !== undefined && (typeof integrity !== "string" || !integrity.trim()))
+  ) {
+    throw new PluginSourceError(`Could not read what npm fetched for ${trimmedSpec}.`);
+  }
+  // Under a policy the spec named one registry package: npm packing any other is refused.
+  const at = trimmedSpec.indexOf("@", 1);
+  if (registry && name !== (at > 0 ? trimmedSpec.slice(0, at) : trimmedSpec)) {
+    throw new PluginSourceError(
+      `npm fetched ${name} for ${trimmedSpec}, which is not the package named.`,
+    );
+  }
+  return {
+    name,
+    version,
+    filename,
+    ...(typeof integrity === "string" ? { integrity: integrity.trim() } : {}),
+  };
+}
+
 async function fetchNpm(
   spec: string,
   workDir: string,
@@ -204,24 +303,7 @@ async function fetchNpm(
   } catch (error) {
     throw new PluginSourceError(`Could not fetch ${spec}: ${firstLine(error)}`);
   }
-  const json = stdout.slice(stdout.indexOf("["));
-  let entry:
-    | { name?: unknown; version?: unknown; filename?: unknown; integrity?: unknown }
-    | undefined;
-  try {
-    [entry] = JSON.parse(json) as NonNullable<typeof entry>[];
-  } catch {
-    throw new PluginSourceError(`Could not read what npm fetched for ${spec}.`);
-  }
-  const { name, version, filename, integrity } = entry ?? {};
-  if (typeof name !== "string" || typeof version !== "string" || typeof filename !== "string") {
-    throw new PluginSourceError(`Could not read what npm fetched for ${spec}.`);
-  }
-  // Under a policy the spec named one registry package: npm packing any other is refused.
-  const at = spec.indexOf("@", 1);
-  if (registry && name !== (at > 0 ? spec.slice(0, at) : spec)) {
-    throw new PluginSourceError(`npm fetched ${name} for ${spec}, which is not the package named.`);
-  }
+  const { name, version, filename, integrity } = parseNpmPackOutput(stdout, spec, registry);
   const unpacked = join(workDir, "unpacked");
   await mkdir(unpacked, { recursive: true });
   try {
@@ -232,7 +314,7 @@ async function fetchNpm(
   await copyPlainTree(join(unpacked, "package"), dest);
   return {
     dir: dest,
-    pinned: `${name}@${version}${typeof integrity === "string" ? ` ${integrity}` : ""}`,
+    pinned: `${name}@${version}${integrity ? ` ${integrity}` : ""}`,
     suggestedId: name.replace(/^@[^/]+\//, ""),
     identity: name,
   };
