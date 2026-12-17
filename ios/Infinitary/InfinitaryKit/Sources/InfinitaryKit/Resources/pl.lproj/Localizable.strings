@@ -1062,6 +1062,13 @@
 "cardStandingStripNote" = "Późniejsze zapisy, które obejmuje, będą wysyłane bez pytania cię o zgodę. Aby ją cofnąć, poproś pierwszego oficera.";
 "cardStandingYes" = "Tak, i ustaw jako stałą";
 "cardTabStripLabel" = "Karta zadania";
+"cardTeamsDeliveryUnknown" = "Nieznany status dostarczenia w Teams";
+"cardTeamsDestination" = "Miejsce docelowe";
+"cardTeamsDue" = "Pierwotnie zaplanowano na";
+"cardTeamsMeta" = "Teams";
+"cardTeamsNotSent" = "Nie wysłano wiadomości w Teams";
+"cardTeamsPostUnconfirmed" = "Teams nie potwierdził, czy wiadomość została wysłana. Nie ponowiono próby.";
+"cardTeamsRenewalPaused" = "Odnowienie logowania do Teams zostało wstrzymane przed wysłaniem. Nie ponowiono próby.";
 "cardThreadAddFiles" = "Dodaj pliki do tej odpowiedzi";
 "cardThreadCard" = "karta";
 "cardThreadCardUpdated" = "zaktualizowana";

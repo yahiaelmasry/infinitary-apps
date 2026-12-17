@@ -43157,6 +43157,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `Teams の配信状況は不明です`;
       case "ko":
         return `Teams 전송 여부를 확인할 수 없음`;
+      case "pl":
+        return `Nieznany status dostarczenia w Teams`;
       case "pt-BR":
         return `Entrega no Teams não confirmada`;
       case "ru":
@@ -43188,6 +43190,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `送信先`;
       case "ko":
         return `대상`;
+      case "pl":
+        return `Miejsce docelowe`;
       case "pt-BR":
         return `Destino`;
       case "ru":
@@ -43219,6 +43223,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `当初の送信予定`;
       case "ko":
         return `원래 예약 시간`;
+      case "pl":
+        return `Pierwotnie zaplanowano na`;
       case "pt-BR":
         return `Agendado originalmente para`;
       case "ru":
@@ -43249,6 +43255,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ja":
         return `Teams`;
       case "ko":
+        return `Teams`;
+      case "pl":
         return `Teams`;
       case "pt-BR":
         return `Teams`;
@@ -43281,6 +43289,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `Teams メッセージは送信されませんでした`;
       case "ko":
         return `Teams 메시지를 보내지 못함`;
+      case "pl":
+        return `Nie wysłano wiadomości w Teams`;
       case "pt-BR":
         return `Mensagem do Teams não enviada`;
       case "ru":
@@ -43312,6 +43322,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `Teams はメッセージが送信されたかどうかを確認できませんでした。再送信は試みていません。`;
       case "ko":
         return `Teams에서 메시지 전송 여부를 확인하지 못했습니다. 다시 전송하지 않았습니다.`;
+      case "pl":
+        return `Teams nie potwierdził, czy wiadomość została wysłana. Nie ponowiono próby.`;
       case "pt-BR":
         return `O Teams não confirmou se a mensagem foi enviada. Não houve uma nova tentativa.`;
       case "ru":
@@ -43343,6 +43355,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `送信前に Teams のサインイン更新が一時停止しました。メッセージの再送信は試みていません。`;
       case "ko":
         return `전송 전에 Teams 로그인 갱신이 일시 중지되었습니다. 메시지를 다시 전송하지 않았습니다.`;
+      case "pl":
+        return `Odnowienie logowania do Teams zostało wstrzymane przed wysłaniem. Nie ponowiono próby.`;
       case "pt-BR":
         return `A renovação do acesso ao Teams foi pausada antes do envio. Não houve uma nova tentativa.`;
       case "ru":
