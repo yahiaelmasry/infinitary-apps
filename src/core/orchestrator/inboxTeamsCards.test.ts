@@ -14,7 +14,15 @@ import {
 import { Scheduler } from "./scheduler";
 import { renderWake } from "./wakes";
 
-const notice = (jobId: string, revision = "", destination = "Budget planning") => {
+const notice = (
+  jobId: string,
+  revision = "",
+  destination = "Budget planning",
+  outcome: "not_sent" | "unknown" = "not_sent",
+  reason: "renewal_paused" | "post_unconfirmed" = outcome === "not_sent"
+    ? "renewal_paused"
+    : "post_unconfirmed",
+) => {
   const requestId = `teams-local:${jobId}${revision}`;
   const body = {
     type: "teams.scheduled-notice",
@@ -23,8 +31,8 @@ const notice = (jobId: string, revision = "", destination = "Budget planning") =
     requestId,
     destination,
     scheduledAt: "2026-12-11T07:00:00.000Z",
-    outcome: "not_sent",
-    reason: "renewal_paused",
+    outcome,
+    reason,
   };
   return {
     source: "teams-local",
@@ -78,7 +86,7 @@ function harness() {
     },
   });
   inbox.turnOn();
-  const rule = scheduler.create(
+  let rule = scheduler.create(
     { kind: "event", integration: INBOX_ID, event: INBOX_EVENT.name },
     "Read new notes",
     true,
@@ -179,6 +187,16 @@ function harness() {
       connection = "replacement-inbox";
     },
     tearLog: () => appendFileSync(join(dir, "events.jsonl"), '{"seq":'),
+    pauseRule: () => scheduler.pause(rule.id),
+    resumeRule: () => scheduler.resume(rule.id),
+    deleteRule: () => scheduler.cancel(rule.id),
+    createRule: () => {
+      rule = scheduler.create(
+        { kind: "event", integration: INBOX_ID, event: INBOX_EVENT.name },
+        "Read new notes",
+        true,
+      );
+    },
     history: () => scheduler.history(rule.id),
     close: () => {
       cards.dispose();
@@ -391,6 +409,99 @@ describe("retained Teams notice recovery", () => {
       h.recover();
       expect(h.cards()).toHaveLength(0);
       expect(h.cardStore.get(before.id)).toBeUndefined();
+    } finally {
+      h.close();
+    }
+  });
+
+  it("renders unknown delivery copy and rejects mismatched outcome and reason pairs", async () => {
+    const h = harness();
+    try {
+      const unknown = h.inbox.door.note(
+        notice("sch_7e44a101", "", "Quarterly review", "unknown", "post_unconfirmed"),
+      );
+      const mismatchedHeld = h.inbox.door.note(
+        notice("sch_7e44a102", "", "Quarterly review", "not_sent", "post_unconfirmed"),
+      );
+      const mismatchedUnknown = h.inbox.door.note(
+        notice("sch_7e44a103", "", "Quarterly review", "unknown", "renewal_paused"),
+      );
+      h.recover();
+      expect(h.cards()).toHaveLength(1);
+      expect(h.cards()[0]).toMatchObject({ title: "Teams delivery unknown" });
+      expect(h.cards()[0]?.body).toContain(
+        "Teams did not confirm whether the message was sent. It was not retried.",
+      );
+      expect(h.cards()[0]?.body).toContain("Quarterly review");
+      const receipts = h.inbox.door.receipts(0).receipts;
+      expect(
+        receipts.filter((row) => row.event === unknown.event).map((row) => row.state),
+      ).toEqual(["recorded", "handled"]);
+      expect(
+        receipts.filter((row) => row.event === mismatchedHeld.event).map((row) => row.state),
+      ).toEqual(["recorded"]);
+      expect(
+        receipts.filter((row) => row.event === mismatchedUnknown.event).map((row) => row.state),
+      ).toEqual(["recorded"]);
+      const ordinary = await h.inbox.binding().look?.(INBOX_ID, INBOX_EVENT.name, "0");
+      expect(ordinary?.items).toEqual([]);
+    } finally {
+      h.close();
+    }
+  });
+
+  it("gates recovery on Automation listener rule pause, deletion and replacement", () => {
+    const h = harness();
+    try {
+      h.pauseRule();
+      const whilePaused = h.inbox.door.note(notice("sch_8b21c401", "", "Paused channel"));
+      h.recover();
+      expect(h.cards()).toHaveLength(0);
+      expect(
+        h.inbox.door
+          .receipts(0)
+          .receipts.filter((row) => row.event === whilePaused.event)
+          .map((row) => row.state),
+      ).toEqual(["recorded"]);
+
+      h.resumeRule();
+      h.recover();
+      expect(h.cards()).toHaveLength(1);
+      expect(h.cards()[0]).toMatchObject({ title: "Teams message not sent" });
+      expect(
+        h.inbox.door
+          .receipts(0)
+          .receipts.filter((row) => row.event === whilePaused.event)
+          .map((row) => row.state),
+      ).toEqual(["recorded", "handled"]);
+
+      h.deleteRule();
+      const whileDeleted = h.inbox.door.note(
+        notice("sch_8b21c402", "", "Restored channel", "unknown", "post_unconfirmed"),
+      );
+      h.recover();
+      expect(h.cards()).toHaveLength(1);
+      expect(
+        h.inbox.door
+          .receipts(0)
+          .receipts.filter((row) => row.event === whileDeleted.event)
+          .map((row) => row.state),
+      ).toEqual(["recorded"]);
+
+      h.createRule();
+      h.recover();
+      expect(h.cards()).toHaveLength(2);
+      const restored = h.cards().find((card) => card.title === "Teams delivery unknown");
+      expect(restored?.body).toContain(
+        "Teams did not confirm whether the message was sent. It was not retried.",
+      );
+      expect(restored?.body).toContain("Restored channel");
+      expect(
+        h.inbox.door
+          .receipts(0)
+          .receipts.filter((row) => row.event === whileDeleted.event)
+          .map((row) => row.state),
+      ).toEqual(["recorded", "handled"]);
     } finally {
       h.close();
     }
