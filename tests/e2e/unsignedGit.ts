@@ -30,15 +30,17 @@ function readPreservedEntries(env: NodeJS.ProcessEnv): Array<readonly [string, s
   if (!raw || !/^\d+$/.test(raw)) return [];
   const count = Number(raw);
   if (!Number.isSafeInteger(count) || count === 0) return [];
-  // Bound iteration to the highest key actually present so a bogus huge count never stalls.
-  let maxPresent = -1;
+  // Collect present indices below count so sparse huge indices stay O(env keys).
+  const indices: number[] = [];
   for (const name of Object.keys(env)) {
     const match = GIT_CONFIG_KEY_VAR.exec(name);
-    if (match) maxPresent = Math.max(maxPresent, Number(match[1]));
+    if (!match) continue;
+    const index = Number(match[1]);
+    if (index < count) indices.push(index);
   }
-  const limit = Math.min(count, maxPresent + 1);
+  indices.sort((a, b) => a - b);
   const entries: Array<readonly [string, string]> = [];
-  for (let index = 0; index < limit; index += 1) {
+  for (const index of indices) {
     const key = env[`GIT_CONFIG_KEY_${index}`];
     const value = env[`GIT_CONFIG_VALUE_${index}`];
     if (!key || typeof value !== "string") continue;

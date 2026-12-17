@@ -80,6 +80,8 @@ const INHERITED_STATES: readonly InheritedState[] = [
       GIT_CONFIG_COUNT: "999999999999",
       GIT_CONFIG_KEY_0: "core.abbrev",
       GIT_CONFIG_VALUE_0: "12",
+      GIT_CONFIG_KEY_999999999: "core.autocrlf",
+      GIT_CONFIG_VALUE_999999999: "false",
     },
     expectsAbbrev: true,
   },
@@ -226,15 +228,22 @@ describe("e2e unsigned git environment (bounded check)", () => {
   it("applies unsigned git settings in hermeticEnv, survives hostEnv, and still respects explicit -c commit.gpgsign=true", () => {
     const dir = scratchDir("infinitary-unsigned-git-hermetic-");
     const { gitconfig, trapLog } = createSigningTrap(dir, "all-signing");
-    const saved = {
-      GIT_CONFIG_GLOBAL: process.env.GIT_CONFIG_GLOBAL,
-      GIT_CONFIG_NOSYSTEM: process.env.GIT_CONFIG_NOSYSTEM,
-      GIT_CONFIG_COUNT: process.env.GIT_CONFIG_COUNT,
-      GIT_CONFIG_KEY_0: process.env.GIT_CONFIG_KEY_0,
-      GIT_CONFIG_VALUE_0: process.env.GIT_CONFIG_VALUE_0,
-      GIT_CONFIG_KEY_1: process.env.GIT_CONFIG_KEY_1,
-      GIT_CONFIG_VALUE_1: process.env.GIT_CONFIG_VALUE_1,
+    const saved = new Map<string, string | undefined>();
+    const snapshotGitConfig = () => {
+      for (const key of Object.keys(process.env)) {
+        if (key.startsWith("GIT_CONFIG_") && !saved.has(key)) saved.set(key, process.env[key]);
+      }
     };
+    const clearGitConfig = () => {
+      for (const key of Object.keys(process.env)) {
+        if (key.startsWith("GIT_CONFIG_")) {
+          if (!saved.has(key)) saved.set(key, process.env[key]);
+          delete process.env[key];
+        }
+      }
+    };
+    snapshotGitConfig();
+    clearGitConfig();
     Object.assign(process.env, {
       GIT_CONFIG_GLOBAL: gitconfig,
       GIT_CONFIG_NOSYSTEM: "1",
@@ -252,8 +261,15 @@ describe("e2e unsigned git environment (bounded check)", () => {
       });
       assertCleanConfigIndices(env);
 
-      // Simulate a crewmate shell built from hostEnv() inside the launched app.
-      const crewEnv = hostEnv(env);
+      // Simulate the launched app's process.env so hostEnv() inherits GIT_CONFIG_* with no extra.
+      clearGitConfig();
+      for (const [key, value] of Object.entries(env)) {
+        if (key.startsWith("GIT_CONFIG_")) {
+          if (!saved.has(key)) saved.set(key, undefined);
+          process.env[key] = value;
+        }
+      }
+      const crewEnv = hostEnv();
       const repo = initRepo(dir, true, crewEnv);
       const runGit = (...args: string[]) =>
         execFileSync("git", ["-C", repo, ...args], {
@@ -280,7 +296,10 @@ describe("e2e unsigned git environment (bounded check)", () => {
       expect(explicitSign.status).not.toBe(0);
       expect(existsSync(trapLog)).toBe(true);
     } finally {
-      for (const [key, value] of Object.entries(saved)) {
+      for (const key of Object.keys(process.env)) {
+        if (key.startsWith("GIT_CONFIG_") && !saved.has(key)) delete process.env[key];
+      }
+      for (const [key, value] of saved.entries()) {
         if (value === undefined) delete process.env[key];
         else process.env[key] = value;
       }
@@ -302,6 +321,16 @@ describe("e2e unsigned git environment (bounded check)", () => {
       INFINITARY_FIXTURE_OUTPUT: outputDir,
       PLAYWRIGHT_LAST_RUN_OUTPUT_FILE: join(dir, ".last-run.json"),
     };
+    // Clear any inherited GIT_CONFIG_COUNT/PARAMETERS so only globalSetup disables signing.
+    for (const key of Object.keys(childEnv)) {
+      if (
+        key === "GIT_CONFIG_COUNT" ||
+        key === "GIT_CONFIG_PARAMETERS" ||
+        /^GIT_CONFIG_(?:KEY|VALUE)_\d+$/.test(key)
+      ) {
+        delete childEnv[key];
+      }
+    }
     delete childEnv.INFINITARY_UNIT_TEMP_ROOT_OWNED;
     delete childEnv.INFINITARY_E2E_RUN;
 
