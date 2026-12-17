@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "computer-move-fixture-fetch-prune",
+      "reason": "Test harness fix: isolate the computer-move test fixture's local branch fetch from Git fetch.prune=true; nothing in the shipped app changes."
+    }
+  ]
+}

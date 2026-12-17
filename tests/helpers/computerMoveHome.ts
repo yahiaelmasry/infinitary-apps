@@ -145,6 +145,18 @@ export function computerMoveHome() {
         return { cwd: work, branch: input.branch };
       },
     );
+    // Full source refspec plus --no-prune: a shorthand branch name with
+    // fetch.prune=true prunes refs/heads/<branch> before updating it.
+    const bringBranchHome = (machine: string) =>
+      git(h.repo.path, [
+        "fetch",
+        "--quiet",
+        "--no-tags",
+        "--no-prune",
+        "--no-prune-tags",
+        join(thereOf(machine), "work"),
+        `refs/heads/${h.branch}:refs/heads/${h.branch}`,
+      ]);
     // A computer's own side of packing: its copy and folders, as it holds them.
     const moveOut = vi.fn(
       async (machine: string, _taskId: string, _attempt: string, pack: string) => {
@@ -155,12 +167,7 @@ export function computerMoveHome() {
           pack,
         );
         // Its branch comes home first, as the real one's bundle brings it.
-        await git(h.repo.path, [
-          "fetch",
-          "--quiet",
-          join(thereOf(machine), "work"),
-          `${h.branch}:refs/heads/${h.branch}`,
-        ]);
+        await bringBranchHome(machine);
         return { head: manifest.head, branch: manifest.branch, repoDir: h.repo.path };
       },
     );
@@ -246,6 +253,9 @@ export function computerMoveHome() {
       tasks: h0.tasks,
     });
     const { repo } = await h0.repos.setup({ kind: "init", name: "meter" });
+    // Pin fetch.prune=true on the fixture repo so returning-computer fetches
+    // stay covered on hosts whose global git config leaves pruning off.
+    await git(repo.path, ["config", "fetch.prune", "true"]);
     writeFileSync(join(repo.path, "meter.ts"), "export const unit = 'kWh';\n");
     await git(repo.path, ["add", "meter.ts"]);
     await git(repo.path, [...author, "commit", "--quiet", "-m", "chore: start"]);
@@ -260,6 +270,7 @@ export function computerMoveHome() {
       opened,
       moveIn,
       moveOut,
+      bringBranchHome,
       retireMoved,
       install,
       arrive,
