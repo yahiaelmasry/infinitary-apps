@@ -45,7 +45,7 @@ import { readCommitFiles, readOwnComments, readPullComments } from "./comments";
 import { GitHubContributions } from "./contributions";
 import { GitHubDownloads } from "./downloads";
 import { failureOf } from "./failures";
-import { detectOpenPullRequestLimit } from "./openLimit";
+import { detectOpenPullRequestLimit, githubErrorMessages } from "./openLimit";
 import { checksReadRecord } from "./recordChecks";
 import { GitHubReleaseUploads, githubUploadOrigin } from "./releaseUploads";
 import { REVIEW_QUERY, reviewOfAnswer } from "./reviews";
@@ -1535,20 +1535,7 @@ function numbered(change: ForgeChange): number {
 
 function changeWriteError(status: number, operation: string, body: string): ForgeWriteError {
   const refused = [400, 401, 403, 404, 409, 413, 415, 422, 429].includes(status);
-  const messages: string[] = [];
-  try {
-    const answer: unknown = JSON.parse(body);
-    if (answer && typeof answer === "object") {
-      if ("message" in answer && typeof answer.message === "string") messages.push(answer.message);
-      if ("errors" in answer && Array.isArray(answer.errors)) {
-        for (const error of answer.errors) {
-          if (error && typeof error.message === "string") messages.push(error.message);
-        }
-      }
-    }
-  } catch {
-    // An unreadable answer does not change whether the write could have happened.
-  }
+  const messages = githubErrorMessages(body);
   return new ForgeWriteError(
     refused ? "failed" : "uncertain",
     status === 401 ? "sign-in" : status === 403 ? "permission" : "refused",

@@ -13,6 +13,7 @@ import {
   insertTask,
   setup,
 } from "../../../tests/helpers/prCiHarness";
+import { saved } from "../../../tests/helpers/savedStory";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import type { Batches } from "../batches/batches";
@@ -1283,6 +1284,87 @@ describe("the change delivery and the sign-in where the project lives", () => {
     expect(text).not.toContain("Push your branch first");
     expect(text).not.toContain("write access to the project");
     expect(notes).toEqual([]);
+  });
+
+  // Intent: OpenPullRequestLimitError and a 401 wrapped as a failed ForgeWriteError both keep
+  // saved-story publication clean rather than uncertain so a later retry needs no recovery.
+  it("keeps saved-story publication clean after an open pull request limit or diagnostic sign-in refusal", async () => {
+    const at = await saved();
+    const story = at.tasks.delivery.changePresentation("ab12cd34")
+      ?.revisions[0] as ChangePresentation;
+    at.tasks.delivery.updateChangePresentation("ab12cd34", () => ({
+      revisions: [story],
+      receipts: [],
+    }));
+    at.forge.change = null;
+    at.bringBranchHome.mockResolvedValue("");
+    at.readHead.mockResolvedValue(story.head);
+    Object.assign(at.forge, {
+      branchHead: async () => story.head,
+      openChange: async () => {
+        throw new ForgeWriteError("failed", "sign-in", "GitHub answered 401 to GET /user");
+      },
+    });
+    const signInText = await at.service.publication.open("ab12cd34", {
+      title: story.title,
+      presentation: 1,
+    });
+    expect(signInText).toContain("Not signed in");
+    expect(at.tasks.delivery.changePresentation("ab12cd34")?.publication).toBeUndefined();
+
+    Object.assign(at.forge, {
+      openChange: async () => {
+        throw new OpenPullRequestLimitError(
+          'GitHub refused to open the pull request on octocat/Hello-World (404). Nothing was written. Open pull requests by contributor on octocat/Hello-World (1): #438 "fix: first" (https://github.com/octocat/Hello-World/pull/438).',
+          {
+            repository: "octocat/Hello-World",
+            author: "contributor",
+            openPullRequests: [
+              {
+                number: 438,
+                title: "fix: first",
+                url: "https://github.com/octocat/Hello-World/pull/438",
+                draft: false,
+              },
+            ],
+            totalCount: 1,
+            confirmed: false,
+          },
+        );
+      },
+    });
+    const refused = await at.service.publication.open("ab12cd34", {
+      title: story.title,
+      presentation: 1,
+    });
+    expect(refused).toContain("#438");
+    expect(refused).not.toContain("Push your branch first");
+    expect(at.tasks.delivery.changePresentation("ab12cd34")?.publication).toBeUndefined();
+
+    // Once a slot frees, calling open_change again without recovery opens cleanly.
+    let opened = false;
+    Object.assign(at.forge, {
+      openChange: async (input: { branch: string; title: string; body: string }) => {
+        opened = true;
+        at.forge.change = {
+          number: 99,
+          url: "https://github.com/octocat/Hello-World/pull/99",
+          branch: input.branch,
+          headSha: story.head,
+          title: input.title,
+          body: input.body,
+          base: "main",
+        };
+        return at.forge.change;
+      },
+    });
+    const retried = await at.service.publication.open("ab12cd34", {
+      title: story.title,
+      presentation: 1,
+    });
+    expect(opened).toBe(true);
+    expect(retried).toContain("Opened pull request #99");
+    expect(at.tasks.delivery.changePresentation("ab12cd34")?.publication?.state).toBe("confirmed");
   });
 
   it("opens nothing for a task whose work goes straight into the project", async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ForgeError, ForgeWriteError, OpenPullRequestLimitError } from "../../forge";
+import { ForgeWriteError, OpenPullRequestLimitError } from "../../forge";
 import { GitHubForge } from "./githubForge";
 
 /** Approved change D: host fork facts and source identity determine where a contribution opens. */
@@ -428,9 +428,9 @@ describe("approved fork contribution route on GitHub", () => {
     expect(limit.message).toContain('#77 "fix: open draft"');
   });
 
-  // Intent: if a diagnostic read during 404 inspection gets 401, propagate the sign-in failure so
-  // the app surfaces re-authentication instead of hiding it behind a 404.
-  it("propagates a 401 sign-in failure during 404 limit inspection", async () => {
+  // Intent: if a diagnostic read during 404 inspection gets 401, propagate the sign-in failure as
+  // a failed ForgeWriteError so re-authentication surfaces without marking publication uncertain.
+  it("propagates a 401 sign-in failure during 404 limit inspection as a failed write error", async () => {
     const { forge, response } = fixture(true);
     const branch = "contribute/fix";
     response.set(
@@ -451,7 +451,8 @@ describe("approved fork contribution route on GitHub", () => {
     const caught = await forge
       .openChange({ branch, title: "feat: fix", body: "Story", base: "main" })
       .catch((error: unknown) => error);
-    expect(caught).toBeInstanceOf(ForgeError);
-    expect((caught as ForgeError).failure).toBe("sign-in");
+    expect(caught).toBeInstanceOf(ForgeWriteError);
+    expect((caught as ForgeWriteError).outcome).toBe("failed");
+    expect((caught as ForgeWriteError).failure).toBe("sign-in");
   });
 });

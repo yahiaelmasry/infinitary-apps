@@ -25,7 +25,6 @@ import {
   type ForgeChange,
   ForgeError,
   type ForgePull,
-  OpenPullRequestLimitError,
   parseApiRequest,
   presentationCommitMessage,
   presentationContentHash,
@@ -1500,77 +1499,6 @@ describe("shared story delivery boundaries", () => {
       const walk = await at.service.mergeCard.walk("ab12cd34", story);
       expect(walk.stop).toMatchObject({ step: "pull", by: "app" });
       expect(walk.stop?.missing).toContain("GitHub refused the pull request");
-    });
-
-    // Intent: OpenPullRequestLimitError is a confirmed failed write, so saved-story publication
-    // restores its prior state rather than marking it uncertain and blocking a clean retry later.
-    it("keeps saved-story publication clean after an open pull request limit refusal so a later retry needs no recovery", async () => {
-      const at = await saved();
-      const story = at.tasks.delivery.changePresentation("ab12cd34")
-        ?.revisions[0] as ChangePresentation;
-      at.tasks.delivery.updateChangePresentation("ab12cd34", () => ({
-        revisions: [story],
-        receipts: [],
-      }));
-      at.forge.change = null;
-      at.bringBranchHome.mockResolvedValue("");
-      at.readHead.mockResolvedValue(story.head);
-      Object.assign(at.forge, {
-        branchHead: async () => story.head,
-        openChange: async () => {
-          throw new OpenPullRequestLimitError(
-            'GitHub refused to open the pull request on octocat/Hello-World (404). Nothing was written. Open pull requests by contributor on octocat/Hello-World (1): #438 "fix: first" (https://github.com/octocat/Hello-World/pull/438).',
-            {
-              repository: "octocat/Hello-World",
-              author: "contributor",
-              openPullRequests: [
-                {
-                  number: 438,
-                  title: "fix: first",
-                  url: "https://github.com/octocat/Hello-World/pull/438",
-                  draft: false,
-                },
-              ],
-              totalCount: 1,
-              confirmed: false,
-            },
-          );
-        },
-      });
-      const refused = await at.service.publication.open("ab12cd34", {
-        title: story.title,
-        presentation: 1,
-      });
-      expect(refused).toContain("#438");
-      expect(refused).not.toContain("Push your branch first");
-      expect(at.tasks.delivery.changePresentation("ab12cd34")?.publication).toBeUndefined();
-
-      // Once a slot frees, calling open_change again without recovery opens cleanly.
-      let opened = false;
-      Object.assign(at.forge, {
-        openChange: async (input: { branch: string; title: string; body: string }) => {
-          opened = true;
-          at.forge.change = {
-            number: 99,
-            url: "https://github.com/octocat/Hello-World/pull/99",
-            branch: input.branch,
-            headSha: story.head,
-            title: input.title,
-            body: input.body,
-            base: "main",
-          };
-          return at.forge.change;
-        },
-      });
-      const retried = await at.service.publication.open("ab12cd34", {
-        title: story.title,
-        presentation: 1,
-      });
-      expect(opened).toBe(true);
-      expect(retried).toContain("Opened pull request #99");
-      expect(at.tasks.delivery.changePresentation("ab12cd34")?.publication?.state).toBe(
-        "confirmed",
-      );
     });
   });
 

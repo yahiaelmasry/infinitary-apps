@@ -1,5 +1,6 @@
 import { cutText } from "@shared/textCut";
 import {
+  ForgeWriteError,
   isSignInForgeFailure,
   OpenPullRequestLimitError,
   type OpenPullRequestSummary,
@@ -54,7 +55,8 @@ export type OpenPullRefusalInput = {
 const EXPLICIT_REFUSAL_RE =
   /\bopen pull request limit\b|\bpull request (?:creation )?(?:limit|cap)\b/i;
 
-function errorMessages(body: string): string[] {
+/** Pull out structured `message` and `errors[].message` lines from a GitHub REST error body. */
+export function githubErrorMessages(body: string): string[] {
   const messages: string[] = [];
   try {
     const answer: unknown = JSON.parse(body);
@@ -70,6 +72,21 @@ function errorMessages(body: string): string[] {
     // Non-JSON bodies carry no structured message to classify.
   }
   return messages;
+}
+
+/**
+ * POST /pulls already returned a definite 403, 404 or 422 refusal before
+ * diagnostic reads ran, so a 401 from any diagnostic read must stay a failed
+ * `ForgeWriteError` rather than a bare `ForgeError` that turns saved-story
+ * publication uncertain.
+ */
+function rethrowIfSignIn(caught: unknown): void {
+  if (!isSignInForgeFailure(caught)) return;
+  throw new ForgeWriteError(
+    "failed",
+    "sign-in",
+    caught instanceof Error ? caught.message : String(caught),
+  );
 }
 
 function cleanTitle(raw: string | undefined): string {
@@ -133,7 +150,7 @@ async function readAuthorOpenPulls(
       }
     }
   } catch (caught) {
-    if (isSignInForgeFailure(caught)) throw caught;
+    rethrowIfSignIn(caught);
   }
   // Fall back to the repository issues endpoint when search is rate-limited or
   // has not indexed a newly opened pull request yet.
@@ -161,7 +178,7 @@ async function readAuthorOpenPulls(
       incomplete: listed.length >= 100,
     };
   } catch (caught) {
-    if (isSignInForgeFailure(caught)) throw caught;
+    rethrowIfSignIn(caught);
     return undefined;
   }
 }
@@ -174,6 +191,7 @@ function listOpenPullsSentence(
   const ready = reading.pulls.filter((pull) => !pull.draft);
   const drafts = reading.pulls.filter((pull) => pull.draft);
   const by = author ? ` by ${author}` : "";
+  // i18n-exempt: served to the crewmate in open_change's refusal, never shown to a person
   const more =
     reading.incomplete &&
     reading.totalCount !== undefined &&
@@ -183,12 +201,15 @@ function listOpenPullsSentence(
         ? " More open pull requests may not be listed."
         : "";
   if (ready.length > 0 && drafts.length > 0) {
+    // i18n-exempt: served to the crewmate in open_change's refusal, never shown to a person
     return `Open pull requests${by} on ${repository} (${ready.length} ready): ${ready.map(formatPull).join("; ")}. Also open as drafts (${drafts.length}, which repositories may exclude from the limit): ${drafts.map(formatPull).join("; ")}.${more}`;
   }
   if (ready.length > 0) {
+    // i18n-exempt: served to the crewmate in open_change's refusal, never shown to a person
     return `Open pull requests${by} on ${repository} (${ready.length}): ${ready.map(formatPull).join("; ")}.${more}`;
   }
   if (drafts.length > 0) {
+    // i18n-exempt: served to the crewmate in open_change's refusal, never shown to a person
     return `Open draft pull requests${by} on ${repository} (${drafts.length}, which a repository's limit may count): ${drafts.map(formatPull).join("; ")}.${more}`;
   }
   return "";
@@ -205,7 +226,7 @@ function listOpenPullsSentence(
 export async function detectOpenPullRequestLimit(
   input: OpenPullRefusalInput,
 ): Promise<OpenPullRequestLimitError | undefined> {
-  const messages = errorMessages(input.body);
+  const messages = githubErrorMessages(input.body);
   const explicit =
     [403, 404, 422].includes(input.status) &&
     messages.some((text) => EXPLICIT_REFUSAL_RE.test(text));
@@ -226,7 +247,7 @@ export async function detectOpenPullRequestLimit(
       );
       if (!isExactRef(baseRef)) return undefined;
     } catch (caught) {
-      if (isSignInForgeFailure(caught)) throw caught;
+      rethrowIfSignIn(caught);
       return undefined;
     }
   }
@@ -235,7 +256,7 @@ export async function detectOpenPullRequestLimit(
   try {
     author = (await input.viewerLogin()).trim();
   } catch (caught) {
-    if (isSignInForgeFailure(caught)) throw caught;
+    rethrowIfSignIn(caught);
     if (!explicit) return undefined;
   }
 
@@ -243,6 +264,7 @@ export async function detectOpenPullRequestLimit(
   if (!explicit && (!reading || reading.pulls.length === 0)) return undefined;
 
   const openPullRequests = reading?.pulls ?? [];
+  // i18n-exempt: served to the crewmate in open_change's refusal, never shown to a person
   const lead = explicit
     ? `${input.place} refused to open the pull request on ${input.repository} (${input.status}): ${messages.join(" ")}. Nothing was written.`
     : `${input.place} refused to open the pull request on ${input.repository} (404). Nothing was written. Both ${source?.fullName ?? input.repository}:${input.branch} and ${input.base} exist, and ${author} has no write access to ${input.repository}: ${input.place} answers 404 here when an account without write access has reached the repository's open pull request limit (which its API does not expose).`;

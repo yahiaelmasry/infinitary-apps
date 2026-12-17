@@ -1272,6 +1272,7 @@ export class ChangePublication {
     // INF-497: nothing was sent, or what the host shows; the words carry the current text.
     if (caught instanceof PresentationAroundError) return message;
     if (caught instanceof OpenPullRequestLimitError) {
+      // i18n-exempt: a tool refusal served to the crewmate
       const which =
         caught.details.openPullRequests.length > 0
           ? "one of them"
