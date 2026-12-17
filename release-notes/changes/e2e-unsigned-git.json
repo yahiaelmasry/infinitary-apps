@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "e2e-unsigned-git",
+      "reason": "Test-only: disables git commit and tag signing via GIT_CONFIG_COUNT in the e2e global setup and hermetic launcher so developer signing setups are never invoked by journey throwaway repositories."
+    }
+  ]
+}

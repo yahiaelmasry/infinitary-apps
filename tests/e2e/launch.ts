@@ -26,6 +26,7 @@ import { type MockClaudeTurns, writeMockClaudeClient } from "./mockClaudeClient"
 import { mockModelsJson } from "./mockModels";
 import { type MockProviderServer, type Scenario, startMockProvider } from "./mockProvider";
 import { startOwnScreen } from "./ownScreen";
+import { withUnsignedGit } from "./unsignedGit";
 import { virtualMacSwitches } from "./virtualMac";
 import { writeVoiceHelperStandIn } from "./voiceHelperStandIn";
 import { pickKeyPreset, untilWindowCommands } from "./windowKeys";
@@ -502,8 +503,12 @@ export function hermeticEnv(input: {
   const { userDataDir, homeDir, loopbackPort } = input;
   return {
     // Nothing of the session that ran the tests (tests/helpers/runnerSession.ts),
-    // even when this launch runs outside the e2e global setup.
-    ...(withoutAwsEnvironment(withoutRunnerSession(process.env)) as Record<string, string>),
+    // and git commit/tag signing off (tests/e2e/unsignedGit.ts), even when this
+    // launch runs outside the e2e global setup.
+    ...(withUnsignedGit(withoutAwsEnvironment(withoutRunnerSession(process.env))) as Record<
+      string,
+      string
+    >),
     // Never inherit a leftover Vite dev server: e2e must load the bundle.
     ELECTRON_RENDERER_URL: "",
     INFINITARY_USER_DATA_DIR: userDataDir,
