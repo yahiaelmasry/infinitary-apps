@@ -1577,6 +1577,13 @@
     <string name="cardStandingStripNote">تُرسَل الكتابات اللاحقة التي يشملها دون سؤالك. اطلب من نائب القبطان التراجع عنه.</string>
     <string name="cardStandingYes">نعم، واجعلها دائمة</string>
     <string name="cardTabStripLabel">بطاقة المهمة</string>
+    <string name="cardTeamsDeliveryUnknown">تعذّر التحقق من التسليم في Teams</string>
+    <string name="cardTeamsDestination">الوجهة</string>
+    <string name="cardTeamsDue">الموعد الأصلي</string>
+    <string name="cardTeamsMeta">Teams</string>
+    <string name="cardTeamsNotSent">لم تُرسل رسالة Teams</string>
+    <string name="cardTeamsPostUnconfirmed">لم يؤكد Teams ما إذا كانت الرسالة قد أُرسلت. لم تُعَد محاولة الإرسال.</string>
+    <string name="cardTeamsRenewalPaused">توقف تجديد تسجيل الدخول إلى Teams قبل النشر. لم تُعَد محاولة إرسال الرسالة.</string>
     <string name="cardThreadAddFiles">إضافة ملفات إلى هذا الرد</string>
     <string name="cardThreadCard">بطاقة</string>
     <string name="cardThreadCardUpdated">حُدّثت</string>

@@ -559,6 +559,40 @@ export class ScheduleStore {
     })();
   }
 
+  /** A host-delivered event is settled without advancing the rule's ordinary cursor. */
+  recordHostDelivery(rule: ScheduleRecord, eventId: string, card: string, at: number): void {
+    this.db.transaction(() => {
+      // The receipt log can lag this transaction across a crash; do not record another run.
+      const already = this.db
+        .prepare(`
+        SELECT 1 FROM schedule_runs AS run, json_each(run.events) AS event
+        WHERE run.schedule_id = ? AND run.delivery = 'handled'
+          AND json_extract(event.value, '$.id') = ? LIMIT 1
+      `)
+        .get(rule.id, eventId);
+      if (already) return;
+      const { planned } = this.db
+        .prepare(`
+        SELECT max(?, coalesce(max(planned_at) + 1, ?)) AS planned FROM schedule_runs
+        WHERE schedule_id = ? AND revision = ?
+      `)
+        .get(at, at, rule.id, rule.revision) as { planned: number };
+      const run = this.db
+        .prepare(`
+        INSERT INTO schedule_runs (schedule_id, revision, planned_at, fired_at, catch_up, missed, prompt, events, delivery)
+        VALUES (?, ?, ?, ?, 0, 0, '', ?, 'waiting')
+      `)
+        .run(rule.id, rule.revision, planned, at, JSON.stringify([{ id: eventId, summary: "" }]));
+      this.settle(Number(run.lastInsertRowid), {
+        delivery: "handled",
+        at,
+        tasks: [],
+        cards: [card],
+      });
+      this.trim(rule.id, at);
+    })();
+  }
+
   settle(
     runId: number,
     outcome:

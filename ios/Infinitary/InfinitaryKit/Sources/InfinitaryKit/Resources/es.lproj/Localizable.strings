@@ -1062,6 +1062,13 @@
 "cardStandingStripNote" = "Las escrituras posteriores que cubra se envían sin preguntarte. Pide a tu primer oficial que lo retire.";
 "cardStandingYes" = "Sí, y que sea permanente";
 "cardTabStripLabel" = "Tarjeta de la tarea";
+"cardTeamsDeliveryUnknown" = "Entrega en Teams sin confirmar";
+"cardTeamsDestination" = "Destino";
+"cardTeamsDue" = "Programado originalmente para";
+"cardTeamsMeta" = "Teams";
+"cardTeamsNotSent" = "Mensaje de Teams no enviado";
+"cardTeamsPostUnconfirmed" = "Teams no confirmó si se envió el mensaje. No se volvió a intentar el envío.";
+"cardTeamsRenewalPaused" = "La renovación de la sesión de Teams se pausó antes del envío. No se volvió a intentar el envío.";
 "cardThreadAddFiles" = "Agregar archivos a esta respuesta";
 "cardThreadCard" = "tarjeta";
 "cardThreadCardUpdated" = "actualizada";

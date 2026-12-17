@@ -1257,6 +1257,13 @@
     <string name="cardStandingStripNote">Những thao tác ghi sau này thuộc phạm vi đó sẽ chạy mà không cần hỏi bạn. Hãy bảo thuyền phó nếu bạn muốn rút lại.</string>
     <string name="cardStandingYes">Có, và đặt làm chỉ dẫn cố định</string>
     <string name="cardTabStripLabel">Thẻ tác vụ</string>
+    <string name="cardTeamsDeliveryUnknown">Chưa rõ trạng thái gửi qua Teams</string>
+    <string name="cardTeamsDestination">Nơi nhận</string>
+    <string name="cardTeamsDue">Lịch gửi ban đầu</string>
+    <string name="cardTeamsMeta">Teams</string>
+    <string name="cardTeamsNotSent">Tin nhắn Teams chưa được gửi</string>
+    <string name="cardTeamsPostUnconfirmed">Teams không xác nhận tin nhắn đã được gửi hay chưa. Không có lần gửi lại.</string>
+    <string name="cardTeamsRenewalPaused">Việc gia hạn đăng nhập Teams đã tạm dừng trước khi gửi. Không có lần gửi lại.</string>
     <string name="cardThreadAddFiles">Thêm tệp vào phản hồi này</string>
     <string name="cardThreadCard">thẻ</string>
     <string name="cardThreadCardUpdated">đã cập nhật</string>

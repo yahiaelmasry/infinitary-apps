@@ -197,6 +197,8 @@ export type SchedulerOptions = {
    * offered.
    */
   enabled?: (record: ScheduleRecord) => void;
+  /** Local deliveries that own recovery independently of ordinary event cursors. */
+  recoverLocalEvents?: () => void;
   /**
    * The automation run a task's work came from, and when it was saved
    * (`TaskCapture.automationStart`, INF-2326): a turn that handled several
@@ -362,6 +364,7 @@ export class Scheduler {
    * while one does folds the occurrence into it instead.
    */
   tick(now: number, options: { catchUp?: boolean } = {}): void {
+    this.options.recoverLocalEvents?.();
     this.reconcile(now);
     this.retire();
     this.ticks += 1;
@@ -724,6 +727,29 @@ export class Scheduler {
     const row = this.failedLooks.get(record.id);
     if (record.state !== "enabled" || !row || row.revision !== record.revision) return undefined;
     return this.failingByLooks(row) ? { since: row.since, reason: row.reason } : undefined;
+  }
+
+  listenerForLocalDelivery(integration: string, event: string): ScheduleRecord | undefined {
+    const found = this.options.events?.find(integration, event);
+    return this.options.store
+      .list()
+      .find(
+        (rule) =>
+          rule.state === "enabled" &&
+          !rule.card &&
+          !rule.task &&
+          rule.spec.kind === "event" &&
+          rule.spec.integration === integration &&
+          rule.spec.event === event &&
+          looksAt(rule, found),
+      );
+  }
+
+  completeLocalDelivery(rule: ScheduleRecord, pending: readonly string[], cardId: string): void {
+    if (rule.spec.kind !== "event" || pending.length === 0) return;
+    const at = this.now();
+    for (const event of pending) this.options.store.recordHostDelivery(rule, event, cardId, at);
+    this.options.handled?.(rule.spec.integration, [...pending], at);
   }
 
   listeners(integration: string): number {

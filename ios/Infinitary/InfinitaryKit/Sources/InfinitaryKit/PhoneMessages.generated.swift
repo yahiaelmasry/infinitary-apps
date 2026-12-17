@@ -1131,6 +1131,13 @@ public enum PhoneMessages {
     public static func `cardStandingStripNote`() -> String { PhoneWords.format("cardStandingStripNote", []) }
     public static func `cardStandingYes`() -> String { PhoneWords.format("cardStandingYes", []) }
     public static func `cardTabStripLabel`() -> String { PhoneWords.format("cardTabStripLabel", []) }
+    public static func `cardTeamsDeliveryUnknown`() -> String { PhoneWords.format("cardTeamsDeliveryUnknown", []) }
+    public static func `cardTeamsDestination`() -> String { PhoneWords.format("cardTeamsDestination", []) }
+    public static func `cardTeamsDue`() -> String { PhoneWords.format("cardTeamsDue", []) }
+    public static func `cardTeamsMeta`() -> String { PhoneWords.format("cardTeamsMeta", []) }
+    public static func `cardTeamsNotSent`() -> String { PhoneWords.format("cardTeamsNotSent", []) }
+    public static func `cardTeamsPostUnconfirmed`() -> String { PhoneWords.format("cardTeamsPostUnconfirmed", []) }
+    public static func `cardTeamsRenewalPaused`() -> String { PhoneWords.format("cardTeamsRenewalPaused", []) }
     public static func `cardThreadAddFiles`() -> String { PhoneWords.format("cardThreadAddFiles", []) }
     public static func `cardThreadCard`() -> String { PhoneWords.format("cardThreadCard", []) }
     public static func `cardThreadCardUpdated`() -> String { PhoneWords.format("cardThreadCardUpdated", []) }
@@ -8900,6 +8907,13 @@ extension PhoneWords {
         "cardStandingStripNote": [],
         "cardStandingYes": [],
         "cardTabStripLabel": [],
+        "cardTeamsDeliveryUnknown": [],
+        "cardTeamsDestination": [],
+        "cardTeamsDue": [],
+        "cardTeamsMeta": [],
+        "cardTeamsNotSent": [],
+        "cardTeamsPostUnconfirmed": [],
+        "cardTeamsRenewalPaused": [],
         "cardThreadAddFiles": [],
         "cardThreadCard": [],
         "cardThreadCardUpdated": [],

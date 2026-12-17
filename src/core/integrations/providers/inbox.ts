@@ -3,12 +3,16 @@ import {
   accessSync,
   appendFileSync,
   chmodSync,
+  closeSync,
   constants,
   existsSync,
+  fstatSync,
   lstatSync,
   mkdirSync,
+  openSync,
   readFileSync,
   readlinkSync,
+  readSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -21,6 +25,7 @@ import { INBOX_WORDS, type IntegrationDoorView } from "@shared/integrations";
 import { AXI_KEY_HEADER } from "../../axi/protocol";
 import type { IntegrationBinding, IntegrationEventItem, IntegrationEventSpec } from "../binding";
 import { INFINITARY_COMMAND } from "../commandWords";
+import { type TeamsScheduledNotice, teamsScheduledNotice } from "./teamsScheduledNotice";
 
 /**
  * The inbox (docs/integrations.md, "The inbox"; INF-1214, direction A): a
@@ -196,6 +201,10 @@ export class Inbox {
   private paused: () => boolean = () => false;
   /** Late-bound: raise the old name's warning card; its folder is kept once that returns. */
   private warn?: (card: OldNameWarning) => void;
+  private noticeWake?: () => void;
+  private noticesRemoved?: () => void;
+  private wasOn = false;
+  private noticesBusy = false;
 
   constructor(private readonly options: InboxOptions) {
     this.now = options.now ?? Date.now;
@@ -232,6 +241,83 @@ export class Inbox {
     this.wake = wake;
   }
 
+  recoverNoticesThrough(wake: () => void, removed: () => void): void {
+    this.noticeWake = wake;
+    this.noticesRemoved = removed;
+    this.wasOn = this.on;
+  }
+
+  noticeGeneration(): string | undefined {
+    const key = this.key();
+    return key === undefined ? undefined : createHash("sha256").update(key).digest("hex");
+  }
+
+  availabilityChanged(): void {
+    const on = this.on;
+    const resumed = on && !this.wasOn;
+    this.wasOn = on;
+    if (resumed) this.noticesMayBeReady();
+  }
+
+  noticesMayBeReady(): void {
+    try {
+      this.noticeWake?.();
+    } catch {
+      // The log is the retry queue; the next scheduler tick reads it again.
+      console.warn("[inbox] Could not recover a scheduled Teams notice; will check again.");
+    }
+  }
+
+  /** Scan the retained records without moving an Automation cursor. */
+  reconcileTeamsNotices(
+    deliver: (notice: TeamsScheduledNotice, seq: number, pending: readonly string[]) => void,
+  ): void {
+    if (!this.on || this.noticesBusy) return;
+    this.noticesBusy = true;
+    try {
+      const lines = this.lines();
+      const handled = new Set(lines.flatMap((line) => (line.type === "handled" ? [line.id] : [])));
+      const jobs = new Map<
+        string,
+        { notice: TeamsScheduledNotice; seq: number; pending: string[] }
+      >();
+      const requests = new Map<string, string>();
+      const conflicts = new Set<string>();
+      for (const line of lines) {
+        if (line.type !== "event") continue;
+        const notice = teamsScheduledNotice(line);
+        if (!notice) continue;
+        const original = requests.get(notice.requestId);
+        if (original !== undefined && original !== line.id) {
+          conflicts.add(notice.jobId);
+          continue;
+        }
+        requests.set(notice.requestId, line.id);
+        const job = jobs.get(notice.jobId) ?? { notice, seq: line.seq, pending: [] };
+        if (line.seq > job.seq) {
+          job.notice = notice;
+          job.seq = line.seq;
+        }
+        if (!handled.has(line.id)) job.pending.push(line.id);
+        jobs.set(notice.jobId, job);
+      }
+      for (const [id, job] of jobs) {
+        if (conflicts.has(id)) {
+          console.warn("[inbox] Conflicting scheduled Teams notice identities remain pending.");
+          continue;
+        }
+        try {
+          deliver(job.notice, job.seq, job.pending);
+        } catch {
+          // One failed write must not starve other jobs. The next tick retries this job.
+          console.warn("[inbox] Could not recover a scheduled Teams notice; will check again.");
+        }
+      }
+    } finally {
+      this.noticesBusy = false;
+    }
+  }
+
   /**
    * The captain turned the inbox on from Settings: its rule is added and
    * turned on with it, unless a rule on the inbox is already there.
@@ -254,6 +340,8 @@ export class Inbox {
   /** Delete it: the mark and the log go, so the command is off. */
   delete(): void {
     rmSync(this.options.dir, { recursive: true, force: true });
+    this.wasOn = false;
+    this.noticesRemoved?.();
   }
 
   /**
@@ -365,7 +453,9 @@ export class Inbox {
     return {
       cursor: last,
       items: lines.flatMap((line) =>
-        line.type === "event" && line.seq > from ? [{ id: line.id, summary: summaryOf(line) }] : [],
+        line.type === "event" && line.seq > from && teamsScheduledNotice(line) === undefined
+          ? [{ id: line.id, summary: summaryOf(line) }]
+          : [],
       ),
     };
   }
@@ -401,7 +491,8 @@ export class Inbox {
     };
     this.append(event);
     // A bridge expects its answer in seconds: the rules look now, not at the next minute.
-    this.wake.dropped();
+    if (teamsScheduledNotice(event) === undefined) this.wake.dropped();
+    else this.noticesMayBeReady();
     return { event: event.id, recorded: true, listening };
   }
 
@@ -521,7 +612,17 @@ export class Inbox {
 
   private append(line: Line): void {
     this.folder();
-    appendFileSync(this.path("events.jsonl"), `${JSON.stringify(line)}\n`, { mode: 0o600 });
+    const fd = openSync(this.path("events.jsonl"), "a+", 0o600);
+    try {
+      const size = fstatSync(fd).size;
+      const tail = Buffer.alloc(1);
+      if (size > 0) readSync(fd, tail, 0, 1, size - 1);
+      // A torn last line is ignored by the reader; keep the next append on its own line.
+      const separator = size > 0 && tail[0] !== 10 ? "\n" : "";
+      appendFileSync(fd, `${separator}${JSON.stringify(line)}\n`);
+    } finally {
+      closeSync(fd);
+    }
   }
 
   private folder(): void {

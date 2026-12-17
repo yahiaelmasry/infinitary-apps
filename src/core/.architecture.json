@@ -996,7 +996,7 @@
     {
       "from": "orchestrator",
       "to": "integrations",
-      "why": "carries integration outcomes"
+      "why": "carries integration outcomes and recovers retained Inbox notices"
     },
     {
       "from": "orchestrator",

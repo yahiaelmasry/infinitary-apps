@@ -1062,6 +1062,13 @@
 "cardStandingStripNote" = "Những thao tác ghi sau này thuộc phạm vi đó sẽ chạy mà không cần hỏi bạn. Hãy bảo thuyền phó nếu bạn muốn rút lại.";
 "cardStandingYes" = "Có, và đặt làm chỉ dẫn cố định";
 "cardTabStripLabel" = "Thẻ tác vụ";
+"cardTeamsDeliveryUnknown" = "Chưa rõ trạng thái gửi qua Teams";
+"cardTeamsDestination" = "Nơi nhận";
+"cardTeamsDue" = "Lịch gửi ban đầu";
+"cardTeamsMeta" = "Teams";
+"cardTeamsNotSent" = "Tin nhắn Teams chưa được gửi";
+"cardTeamsPostUnconfirmed" = "Teams không xác nhận tin nhắn đã được gửi hay chưa. Không có lần gửi lại.";
+"cardTeamsRenewalPaused" = "Việc gia hạn đăng nhập Teams đã tạm dừng trước khi gửi. Không có lần gửi lại.";
 "cardThreadAddFiles" = "Thêm tệp vào phản hồi này";
 "cardThreadCard" = "thẻ";
 "cardThreadCardUpdated" = "đã cập nhật";

@@ -1321,6 +1321,13 @@
     <string name="cardStandingStripNote">Spätere Schreibvorgänge, die es abdeckt, gehen ohne Rückfrage raus. Bitte deinen ersten Offizier, es zurückzunehmen.</string>
     <string name="cardStandingYes">Ja, und dauerhaft erlauben</string>
     <string name="cardTabStripLabel">Aufgabenkarte</string>
+    <string name="cardTeamsDeliveryUnknown">Teams-Zustellung unklar</string>
+    <string name="cardTeamsDestination">Ziel</string>
+    <string name="cardTeamsDue">Ursprünglich geplant für</string>
+    <string name="cardTeamsMeta">Teams</string>
+    <string name="cardTeamsNotSent">Teams-Nachricht nicht gesendet</string>
+    <string name="cardTeamsPostUnconfirmed">Teams hat nicht bestätigt, ob die Nachricht gesendet wurde. Der Versand wurde nicht erneut versucht.</string>
+    <string name="cardTeamsRenewalPaused">Die Erneuerung der Teams-Anmeldung wurde vor dem Senden angehalten. Der Versand wurde nicht erneut versucht.</string>
     <string name="cardThreadAddFiles">Dateien zu dieser Antwort hinzufügen</string>
     <string name="cardThreadCard">Karte</string>
     <string name="cardThreadCardUpdated">aktualisiert</string>

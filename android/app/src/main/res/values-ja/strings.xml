@@ -1257,6 +1257,13 @@
     <string name="cardStandingStripNote">これに該当する今後の書き込みは確認なしで送信されます。取り消すには一等航海士に伝えてください。</string>
     <string name="cardStandingYes">はい、今後も許可する</string>
     <string name="cardTabStripLabel">タスクカード</string>
+    <string name="cardTeamsDeliveryUnknown">Teams の配信状況は不明です</string>
+    <string name="cardTeamsDestination">送信先</string>
+    <string name="cardTeamsDue">当初の送信予定</string>
+    <string name="cardTeamsMeta">Teams</string>
+    <string name="cardTeamsNotSent">Teams メッセージは送信されませんでした</string>
+    <string name="cardTeamsPostUnconfirmed">Teams はメッセージが送信されたかどうかを確認できませんでした。再送信は試みていません。</string>
+    <string name="cardTeamsRenewalPaused">送信前に Teams のサインイン更新が一時停止しました。メッセージの再送信は試みていません。</string>
     <string name="cardThreadAddFiles">この返信にファイルを追加</string>
     <string name="cardThreadCard">カード</string>
     <string name="cardThreadCardUpdated">更新</string>

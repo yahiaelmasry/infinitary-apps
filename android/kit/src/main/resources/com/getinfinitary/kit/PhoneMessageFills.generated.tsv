@@ -1125,6 +1125,13 @@ cardStandingStripLead	button
 cardStandingStripNote		
 cardStandingYes		
 cardTabStripLabel		
+cardTeamsDeliveryUnknown		
+cardTeamsDestination		
+cardTeamsDue		
+cardTeamsMeta		
+cardTeamsNotSent		
+cardTeamsPostUnconfirmed		
+cardTeamsRenewalPaused		
 cardThreadAddFiles		
 cardThreadCard		
 cardThreadCardUpdated		

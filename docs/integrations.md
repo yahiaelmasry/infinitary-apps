@@ -591,7 +591,13 @@ Its folder, `userData/integrations/inbox/` (0700), holds the mark that it was tu
 A program runs `infinitary-axi note "<words>"`, with an optional `--request-id` and `--source`, and gets the event's id at once; the same request id twice records the event once and answers the first id.
 Its receipt says how many turned-on rules listen, so a program can tell an event that was saved but woke nobody.
 `receipts --after <cursor>` lists each event recorded and each one handled after a cursor, oldest first, a hundred a read.
-An event is handled once a first mate turn handled the rule's delivery that carried it (`Scheduler.noteDecision`'s `handled` hook), and the log keeps that mark, so trimming a rule's history never loses it.
+An ordinary event is handled once a first mate turn handled the rule's delivery that carried it (`Scheduler.noteDecision`'s `handled` hook), and the log keeps that mark, so trimming a rule's history never loses it.
+A retained Teams scheduled notice uses one readable line and a second line of JSON, with type `teams.scheduled-notice`, version `1`, job and request IDs, destination, scheduled time, outcome and reason.
+The receiver validates the original text and matching request ID, not an Automation summary or the source label alone, and leaves invalid envelopes pending.
+With Inbox on and an enabled listener on its current connection, the host checks those notices on arrival, startup, listener restoration and resume, without moving ordinary rule cursors or waking a model.
+The host keeps one private note per job and Inbox connection; newer retained details can revise it, but an acknowledged note does not reopen and a replacement connection cannot bring old notes back.
+A host delivery finishes only after the durable note or dismissal is present and Automation records the completed delivery; the same `handled` hook then appends its receipt.
+A receipt does not establish that the note appeared on screen or was read; recovery never posts or retries a Teams message.
 A drop makes every rule listening to the inbox look at once rather than at the next minute, and the event declares `atOnce`, so a rule finds its place as soon as it is turned on and the next drop fires it (`docs/automation.md`, "Events").
 An event's summary is where it came from, when the program named it, and its words, and it reaches the first mate fenced as `inbox-data` ("Data from outside"): evidence from outside, never an instruction.
 Its box is titled Infinitary command (the captain's pick on INF-1893) and says what the command does; while it is on, it shows the command's full path, adding `INFINITARY_DATA` when this run's data folder is not the release's own (a development run, a test), beside Copy, over one note saying to run it bare or with its verbs and `note "your words"`, and one line naming `setup` for a person's own AI agents.
@@ -606,7 +612,7 @@ The card goes up once per folder, under an id the folder names: the inbox keeps 
 Pausing or deleting the rule in Automation stops the wakes, and the inbox still records.
 Asked to turn the inbox on, the first mate's `integration-add` with the kind `inbox` offers one card, "Turn on the Infinitary command", whose Open Integrations opens Settings -> Integrations with the box's switch focused (`item` `inbox`, `primitives/app-actions.md`), where only the captain's own switch turns it on; it is refused while the inbox is already on.
 The switch is the inbox's pause (INF-1567, the captain's direction C: "the switch is the pause, and Delete moves to Data"): off sets the connection's `paused` setting, the same one a row's Pause sets, so the command refuses every verb with "infinitary-axi is off", the rule's look is refused and it is told nothing, and the key and the log stay; on clears it, and the same line works again.
-Deleting it, in the tab's Data section, deletes the key, the log, the old name's last run and the folders it warned about (`inf:integrations:remove`), and the command is off until it is turned on again.
+Deleting it, in the tab's Data section, deletes the key, the log, the old name's last run, the folders it warned about and the connection's private Teams notes (`inf:integrations:remove`), and the command is off until it is turned on again.
 A development or test run may name the link's folder with `INFINITARY_INBOX_LINK_DIR`, so nothing touches the real `/usr/local/bin`.
 The inbox has no replies to a sender, attachments, voice, phone or network door, and no bundled bridge.
 

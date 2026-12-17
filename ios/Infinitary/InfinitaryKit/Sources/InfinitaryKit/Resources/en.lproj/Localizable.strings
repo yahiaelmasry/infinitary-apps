@@ -1062,6 +1062,13 @@
 "cardStandingStripNote" = "Later writes it covers go without asking you. Ask your first mate to take it back.";
 "cardStandingYes" = "Yes, and make it standing";
 "cardTabStripLabel" = "Task card";
+"cardTeamsDeliveryUnknown" = "Teams delivery unknown";
+"cardTeamsDestination" = "Destination";
+"cardTeamsDue" = "Originally scheduled for";
+"cardTeamsMeta" = "Teams";
+"cardTeamsNotSent" = "Teams message not sent";
+"cardTeamsPostUnconfirmed" = "Teams did not confirm whether the message was sent. It was not retried.";
+"cardTeamsRenewalPaused" = "Teams sign-in renewal paused before posting. The message was not retried.";
 "cardThreadAddFiles" = "Add files to this reply";
 "cardThreadCard" = "card";
 "cardThreadCardUpdated" = "updated";

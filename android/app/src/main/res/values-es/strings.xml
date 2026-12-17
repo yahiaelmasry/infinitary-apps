@@ -1385,6 +1385,13 @@
     <string name="cardStandingStripNote">Las escrituras posteriores que cubra se envían sin preguntarte. Pide a tu primer oficial que lo retire.</string>
     <string name="cardStandingYes">Sí, y que sea permanente</string>
     <string name="cardTabStripLabel">Tarjeta de la tarea</string>
+    <string name="cardTeamsDeliveryUnknown">Entrega en Teams sin confirmar</string>
+    <string name="cardTeamsDestination">Destino</string>
+    <string name="cardTeamsDue">Programado originalmente para</string>
+    <string name="cardTeamsMeta">Teams</string>
+    <string name="cardTeamsNotSent">Mensaje de Teams no enviado</string>
+    <string name="cardTeamsPostUnconfirmed">Teams no confirmó si se envió el mensaje. No se volvió a intentar el envío.</string>
+    <string name="cardTeamsRenewalPaused">La renovación de la sesión de Teams se pausó antes del envío. No se volvió a intentar el envío.</string>
     <string name="cardThreadAddFiles">Agregar archivos a esta respuesta</string>
     <string name="cardThreadCard">tarjeta</string>
     <string name="cardThreadCardUpdated">actualizada</string>

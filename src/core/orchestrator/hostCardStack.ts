@@ -175,6 +175,26 @@ export class HostCardStack {
     this.put({ ...hostCard(card, options), createdAt: previous?.createdAt ?? this.host.now() });
   }
 
+  /** Keep a recoverable note once; a closed row is a durable dismissal, not a missing card. */
+  keepHostNote(
+    card: Omit<Card, "author" | "priority" | "status" | "createdAt" | "replies" | "actions">,
+    newer: (saved: Card) => boolean,
+  ): boolean {
+    const saved = this.host.cardStore.get(card.id);
+    if (saved && (saved.author !== "host" || saved.taskId !== undefined)) return false;
+    if (!saved || (!this.host.cardStore.past(card.id) && newer(saved))) {
+      this.put(
+        {
+          ...hostCard({ ...card, actions: [] }, { note: true }),
+          createdAt: saved?.createdAt ?? this.host.now(),
+          ...(saved?.minimized ? { minimized: true } : {}),
+        },
+        { revise: saved !== undefined },
+      );
+    }
+    return this.host.cardStore.get(card.id) !== undefined;
+  }
+
   /**
    * Takes a host card down without an answer: the question it asked is gone.
    * A card shown while the first mate was down stays while a reply under it

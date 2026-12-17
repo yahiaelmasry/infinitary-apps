@@ -1385,6 +1385,13 @@
     <string name="cardStandingStripNote">Escritas futuras que ela cobre seguem sem perguntar a você. Peça ao seu imediato para desfazer.</string>
     <string name="cardStandingYes">Sim, e tornar permanente</string>
     <string name="cardTabStripLabel">Cartão da tarefa</string>
+    <string name="cardTeamsDeliveryUnknown">Entrega no Teams não confirmada</string>
+    <string name="cardTeamsDestination">Destino</string>
+    <string name="cardTeamsDue">Agendado originalmente para</string>
+    <string name="cardTeamsMeta">Teams</string>
+    <string name="cardTeamsNotSent">Mensagem do Teams não enviada</string>
+    <string name="cardTeamsPostUnconfirmed">O Teams não confirmou se a mensagem foi enviada. Não houve uma nova tentativa.</string>
+    <string name="cardTeamsRenewalPaused">A renovação do acesso ao Teams foi pausada antes do envio. Não houve uma nova tentativa.</string>
     <string name="cardThreadAddFiles">Adicionar arquivos a esta resposta</string>
     <string name="cardThreadCard">cartão</string>
     <string name="cardThreadCardUpdated">atualizado</string>

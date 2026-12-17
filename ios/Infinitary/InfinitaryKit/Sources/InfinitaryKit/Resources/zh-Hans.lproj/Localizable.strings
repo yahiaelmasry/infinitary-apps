@@ -1062,6 +1062,13 @@
 "cardStandingStripNote" = "之后它涵盖的写入会直接发送，不再问你。要收回，请告诉你的大副。";
 "cardStandingYes" = "同意，并长期有效";
 "cardTabStripLabel" = "任务卡片";
+"cardTeamsDeliveryUnknown" = "Teams 送达状态未知";
+"cardTeamsDestination" = "接收方";
+"cardTeamsDue" = "原定发送时间";
+"cardTeamsMeta" = "Teams";
+"cardTeamsNotSent" = "Teams 消息未发送";
+"cardTeamsPostUnconfirmed" = "Teams 未确认消息是否已发送。未重试。";
+"cardTeamsRenewalPaused" = "发送前，Teams 登录续期已暂停。未重试发送消息。";
 "cardThreadAddFiles" = "向这条回复添加文件";
 "cardThreadCard" = "卡片";
 "cardThreadCardUpdated" = "已更新";

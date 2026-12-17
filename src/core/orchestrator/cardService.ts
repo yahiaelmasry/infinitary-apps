@@ -534,6 +534,19 @@ export class CardService {
     this.host.cardStore.deleteEvidenceFor(cardIds.filter((id) => !this.cards.has(id)));
   }
 
+  /** Delete notes that belong to a removed source, including their saved text and thread. */
+  deleteHostNotes(prefix: string, keepPrefix?: string): void {
+    for (const id of this.host.cardStore.deleteHostNotes(prefix, keepPrefix)) {
+      const card = this.cards.get(id);
+      if (card) {
+        this.drop(id);
+        this.left(card);
+      }
+      this.ended.hold(id, undefined);
+      this.scheduleBroadcast();
+    }
+  }
+
   /** The purge (D-13): a task's card rows and its cards on the stack go. */
   purgeTask(taskId: string): void {
     this.host.cardStore.deleteForTask(taskId);

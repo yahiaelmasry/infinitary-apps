@@ -1449,6 +1449,13 @@
     <string name="cardStandingStripNote">Последующие записи, на которые оно распространяется, будут выполняться без вопросов. Чтобы отменить его, попросите об этом старпома.</string>
     <string name="cardStandingYes">Да, и сделать постоянным</string>
     <string name="cardTabStripLabel">Карточка задачи</string>
+    <string name="cardTeamsDeliveryUnknown">Доставка в Teams не подтверждена</string>
+    <string name="cardTeamsDestination">Получатель</string>
+    <string name="cardTeamsDue">Исходное время отправки</string>
+    <string name="cardTeamsMeta">Teams</string>
+    <string name="cardTeamsNotSent">Сообщение в Teams не отправлено</string>
+    <string name="cardTeamsPostUnconfirmed">Teams не подтвердил отправку сообщения. Повторной попытки не было.</string>
+    <string name="cardTeamsRenewalPaused">Обновление входа в Teams приостановилось до отправки. Повторной попытки отправить сообщение не было.</string>
     <string name="cardThreadAddFiles">Добавить файлы к этому ответу</string>
     <string name="cardThreadCard">карточка</string>
     <string name="cardThreadCardUpdated">обновлена</string>

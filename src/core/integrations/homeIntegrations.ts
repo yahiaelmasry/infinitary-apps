@@ -282,7 +282,10 @@ export function startHomeIntegrations(options: {
           : [];
       }),
     now,
-    push: (view) => options.emit("inf:integrations", view),
+    push: (view) => {
+      options.emit("inf:integrations", view);
+      integrationInbox.availabilityChanged();
+    },
     ruleChanged: () => options.crew().integrationAsks.redrawQuestions(),
   });
   integrationsChanged = () => integrations.changed();

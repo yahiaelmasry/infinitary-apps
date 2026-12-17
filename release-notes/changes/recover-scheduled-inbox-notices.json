@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "id": "recover-scheduled-inbox-notices",
+      "kind": "fix",
+      "area": "firstmate",
+      "title": "Saved scheduled-message notices can arrive after downtime",
+      "body": "When listening resumes, the Inbox can show one note per saved scheduled message. It tells you whether the message was not sent or delivery could not be confirmed. It never retries the message.",
+      "noPicture": "Recovery changes when a standard Inbox note arrives, not the card layout.",
+      "provenance": { "origin": "change" }
+    }
+  ]
+}

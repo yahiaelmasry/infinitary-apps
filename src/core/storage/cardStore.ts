@@ -1072,6 +1072,31 @@ export class CardStore {
     })();
   }
 
+  deleteHostNotes(prefix: string, keepPrefix?: string): string[] {
+    return this.db.transaction(() => {
+      const rows = this.db
+        .prepare(`
+        SELECT id FROM cards
+        WHERE substr(id, 1, ?) = ? AND author = 'host' AND task_id IS NULL
+      `)
+        .all(prefix.length, prefix) as { id: string }[];
+      const ids = rows
+        .map(({ id }) => id)
+        .filter((id) => !keepPrefix || !id.startsWith(keepPrefix));
+      for (const id of ids) {
+        for (const table of [
+          "card_messages",
+          "card_revisions",
+          "card_observations",
+          "card_contributions",
+        ])
+          this.db.prepare(`DELETE FROM ${table} WHERE card_id = ?`).run(id);
+        this.db.prepare("DELETE FROM cards WHERE id = ?").run(id);
+      }
+      return ids;
+    })();
+  }
+
   deleteEvidenceFor(cardIds: readonly string[]): void {
     this.evidence.deleteEvidenceFor(cardIds);
   }

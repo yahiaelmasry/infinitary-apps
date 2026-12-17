@@ -1385,6 +1385,13 @@
     <string name="cardStandingStripNote">Les écritures suivantes qu’elle couvre partent sans vous demander. Demandez à votre second de la retirer.</string>
     <string name="cardStandingYes">Oui, et de façon permanente</string>
     <string name="cardTabStripLabel">Carte de la tâche</string>
+    <string name="cardTeamsDeliveryUnknown">Remise dans Teams non confirmée</string>
+    <string name="cardTeamsDestination">Destination</string>
+    <string name="cardTeamsDue">Prévu à l’origine pour le</string>
+    <string name="cardTeamsMeta">Teams</string>
+    <string name="cardTeamsNotSent">Message Teams non envoyé</string>
+    <string name="cardTeamsPostUnconfirmed">Teams n’a pas confirmé l’envoi du message. Aucun nouvel envoi n’a été tenté.</string>
+    <string name="cardTeamsRenewalPaused">Le renouvellement de la connexion à Teams a été mis en pause avant l’envoi. Aucun nouvel envoi n’a été tenté.</string>
     <string name="cardThreadAddFiles">Ajouter des fichiers à cette réponse</string>
     <string name="cardThreadCard">carte</string>
     <string name="cardThreadCardUpdated">mise à jour</string>

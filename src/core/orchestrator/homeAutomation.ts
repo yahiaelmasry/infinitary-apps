@@ -20,6 +20,11 @@ import type { RepoRegistry } from "../workspace/repoRegistry";
 import { localTimeZone } from "./calendar";
 import type { CrewSupervisor } from "./crewSupervisor";
 import { heartbeatBeat } from "./heartbeat";
+import {
+  INBOX_TEAMS_CARD_PREFIX,
+  inboxTeamsCardPrefix,
+  keepInboxTeamsCard,
+} from "./inboxTeamsCards";
 import type { OfferAnswers } from "./offerAnswers";
 import { waitThroughAutomation } from "./putOffs";
 import { Scheduler, type SchedulerOptions } from "./scheduler";
@@ -102,7 +107,12 @@ export function startHomeAutomation({
         { schedules: scheduleStore, usage, tasks, inbox, waits: supervisor.waits, repos },
         at,
       ),
-    enabled: (record) => void eventScreenOffer.offer(record),
+    enabled: (record) => {
+      void eventScreenOffer.offer(record);
+      if (record.spec.kind === "event" && record.spec.integration === INBOX_ID)
+        integrationInbox.noticesMayBeReady();
+    },
+    recoverLocalEvents: () => integrationInbox.noticesMayBeReady(),
     // A turn that handled several runs links each to its own rule's tasks (docs/automation.md, "Deliveries").
     startedBy: (taskId) => tasks.capture.automationStart(taskId),
     // The inbox's receipts say an event was handled once its delivery was.
@@ -144,6 +154,24 @@ export function startHomeAutomation({
   // A crewmate a rule's run started is handed the rule's notes as a file (docs/automation.md, "A rule's notes").
   supervisor.bindRuleNotes(scheduler);
   supervisor.cards.runs.bindFiredAt((runId) => scheduleStore.runFiredAt(runId));
+  const generation = integrationInbox.noticeGeneration();
+  supervisor.cards.deleteHostNotes(
+    INBOX_TEAMS_CARD_PREFIX,
+    generation && inboxTeamsCardPrefix(generation),
+  );
+  integrationInbox.recoverNoticesThrough(
+    () => {
+      if (!integrationInbox.on) return;
+      const connection = integrationInbox.noticeGeneration();
+      const listener = scheduler.listenerForLocalDelivery(INBOX_ID, INBOX_EVENT.name);
+      if (!connection || !listener) return;
+      integrationInbox.reconcileTeamsNotices((notice, seq, pending) => {
+        const card = keepInboxTeamsCard(supervisor.cards.hostCards, connection, seq, notice);
+        if (card) scheduler.completeLocalDelivery(listener, pending, card);
+      });
+    },
+    () => supervisor.cards.deleteHostNotes(INBOX_TEAMS_CARD_PREFIX),
+  );
   // A drop is looked at once, not at the next minute (docs/integrations.md, "The inbox").
   integrationInbox.wakeThrough({
     dropped: () => scheduler.lookNow(INBOX_ID),

@@ -1321,6 +1321,13 @@
     <string name="cardStandingStripNote">Later writes it covers go without asking you. Ask your first mate to take it back.</string>
     <string name="cardStandingYes">Yes, and make it standing</string>
     <string name="cardTabStripLabel">Task card</string>
+    <string name="cardTeamsDeliveryUnknown">Teams delivery unknown</string>
+    <string name="cardTeamsDestination">Destination</string>
+    <string name="cardTeamsDue">Originally scheduled for</string>
+    <string name="cardTeamsMeta">Teams</string>
+    <string name="cardTeamsNotSent">Teams message not sent</string>
+    <string name="cardTeamsPostUnconfirmed">Teams did not confirm whether the message was sent. It was not retried.</string>
+    <string name="cardTeamsRenewalPaused">Teams sign-in renewal paused before posting. The message was not retried.</string>
     <string name="cardThreadAddFiles">Add files to this reply</string>
     <string name="cardThreadCard">card</string>
     <string name="cardThreadCardUpdated">updated</string>

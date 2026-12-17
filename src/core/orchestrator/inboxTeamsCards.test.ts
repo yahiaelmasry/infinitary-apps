@@ -1,0 +1,257 @@
+import { appendFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { setup } from "../../../tests/helpers/cardServiceHarness";
+import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { INBOX_EVENT, INBOX_ID, Inbox } from "../integrations/providers/inbox";
+import { ScheduleStore } from "../storage/scheduleStore";
+import { INBOX_TEAMS_CARD_PREFIX, keepInboxTeamsCard } from "./inboxTeamsCards";
+import { Scheduler } from "./scheduler";
+
+const notice = (jobId: string, revision = "", destination = "Budget planning") => {
+  const requestId = `teams-local:${jobId}${revision}`;
+  const body = {
+    type: "teams.scheduled-notice",
+    version: 1,
+    jobId,
+    requestId,
+    destination,
+    scheduledAt: "2026-12-11T07:00:00.000Z",
+    outcome: "not_sent",
+    reason: "renewal_paused",
+  };
+  return {
+    source: "teams-local",
+    requestId,
+    text: `Not sent to ${destination}.\n${JSON.stringify(body)}`,
+  };
+};
+
+function harness() {
+  const root = scratchDir("teams-inbox-");
+  const dir = join(root, "inbox");
+  const opts = {
+    dir,
+    dataDir: root,
+    linkDir: root,
+    defaultDataDir: root,
+    command: join(root, "infinitary-axi"),
+  };
+  const now = () => Date.parse("2026-12-11T09:00:00.000Z");
+  const { make, db, cardStore } = setup(undefined, now);
+  let cards = make();
+  let inbox = new Inbox({ ...opts, now });
+  let connection = "first-inbox";
+  let paused = false;
+  let interrupted = false;
+  const store = new ScheduleStore(db);
+  const scheduler = new Scheduler({
+    store,
+    now,
+    notify: () => {
+      throw new Error("A private notice must not wake a model");
+    },
+    broadcastEvent: () => {},
+    events: {
+      find: () => ({
+        integration: INBOX_ID,
+        event: INBOX_EVENT.name,
+        connection,
+        paused,
+        every: 1,
+        name: "Inbox",
+        label: "An event arrives",
+      }),
+      look: async () => ({ cursor: "0", items: [] }),
+    },
+    handled: (_integration, ids, at) => {
+      if (interrupted) throw new Error("Stopped before appending receipts");
+      inbox.handled(ids, at);
+    },
+  });
+  inbox.turnOn();
+  const rule = scheduler.create(
+    { kind: "event", integration: INBOX_ID, event: INBOX_EVENT.name },
+    "Read new notes",
+    true,
+  );
+  function recover(beforeCard = false) {
+    const listener = scheduler.listenerForLocalDelivery(INBOX_ID, INBOX_EVENT.name);
+    const generation = inbox.noticeGeneration();
+    if (!listener || !generation) return;
+    inbox.reconcileTeamsNotices((data, seq, pending) => {
+      if (beforeCard) throw new Error("Stopped before saving a card");
+      const card = keepInboxTeamsCard(cards.hostCards, generation, seq, data);
+      if (card) scheduler.completeLocalDelivery(listener, pending, card);
+    });
+  }
+  const open = () => cards.snapshot().filter((card) => card.id.startsWith(INBOX_TEAMS_CARD_PREFIX));
+  return {
+    get inbox() {
+      return inbox;
+    },
+    cards: open,
+    cardStore,
+    recover,
+    setPaused: (value: boolean) => {
+      paused = value;
+    },
+    setInterrupted: (value: boolean) => {
+      interrupted = value;
+    },
+    restart() {
+      cards.dispose();
+      cards = make();
+      inbox = new Inbox({ ...opts, now });
+      inbox.pausedThrough(() => paused);
+    },
+    dismiss() {
+      const card = open()[0];
+      if (card) expect(cards.pressNote(card)).toBe("got-it");
+    },
+    replace() {
+      inbox.delete();
+      cards.deleteHostNotes(INBOX_TEAMS_CARD_PREFIX);
+      inbox.turnOn();
+      connection = "replacement-inbox";
+    },
+    tearLog: () => appendFileSync(join(dir, "events.jsonl"), '{"seq":'),
+    history: () => scheduler.history(rule.id),
+    close: () => {
+      cards.dispose();
+      db.close();
+    },
+  };
+}
+
+function orders<T>(xs: readonly T[]): T[][] {
+  if (xs.length === 0) return [[]];
+  return xs.flatMap((x, i) => orders(xs.filter((_, j) => i !== j)).map((rest) => [x, ...rest]));
+}
+
+describe("retained Teams notice recovery", () => {
+  it("runs all 24 orderings of recover, dismiss, retry and restart without duplicating or reopening a job", () => {
+    for (const order of orders(["recover", "dismiss", "retry", "restart"] as const)) {
+      const h = harness();
+      try {
+        const drop = notice("sch_25aba937");
+        const receipt = h.inbox.door.note(drop);
+        let visible = false;
+        let dismissed = false;
+        for (const op of order) {
+          if (op === "recover") {
+            h.recover();
+            visible = !dismissed;
+          } else if (op === "dismiss") {
+            h.dismiss();
+            dismissed = visible;
+            visible = false;
+          } else if (op === "retry") {
+            expect(h.inbox.door.note(drop)).toMatchObject({
+              event: receipt.event,
+              duplicate: true,
+            });
+          } else h.restart();
+          expect(h.cards(), order.join(", ")).toHaveLength(visible ? 1 : 0);
+        }
+        h.recover();
+        expect(h.cards()).toHaveLength(dismissed ? 0 : 1);
+        expect(h.history()).toHaveLength(1);
+      } finally {
+        h.close();
+      }
+    }
+  });
+
+  it("recovers across both card writes and receipt writes, without clearing the wrong pair", () => {
+    const h = harness();
+    try {
+      const first = notice("sch_c1fee052");
+      const firstDrop = h.inbox.door.note(first);
+      h.recover(true);
+      expect(h.cards()).toHaveLength(0);
+      expect(h.inbox.door.receipts(0).receipts.map((row) => row.state)).toEqual(["recorded"]);
+      for (let i = 1; i <= 100; i++)
+        h.inbox.door.note({ text: `Deployment audit ${i} completed`, requestId: `ci-audit-${i}` });
+      h.setInterrupted(true);
+      h.restart();
+      h.recover();
+      expect(h.cards()).toHaveLength(1);
+      expect(h.history()).toHaveLength(1);
+      const firstPage = h.inbox.door.receipts(0);
+      expect(firstPage).toMatchObject({ cursor: 100, more: true });
+      expect(firstPage.receipts.some((row) => row.state === "handled")).toBe(false);
+      expect(
+        h.inbox.door.receipts(firstPage.cursor).receipts.some((row) => row.state === "handled"),
+      ).toBe(false);
+      h.tearLog();
+      h.restart();
+      h.setInterrupted(false);
+      h.recover();
+      expect(h.cards()).toHaveLength(1);
+      expect(h.history()).toHaveLength(1);
+      expect(
+        h.inbox.door.receipts(firstPage.cursor).receipts.filter((row) => row.state === "handled"),
+      ).toMatchObject([{ event: firstDrop.event, request_id: first.requestId, state: "handled" }]);
+    } finally {
+      h.close();
+    }
+  });
+
+  it("recovers a card when retained processing already has a handled receipt", () => {
+    const h = harness();
+    try {
+      const drop = notice("sch_6afa15ad");
+      const receipt = h.inbox.door.note(drop);
+      h.inbox.handled([receipt.event], Date.parse("2026-12-11T08:30:00.000Z"));
+      h.restart();
+      expect(h.cards()).toHaveLength(0);
+      h.recover();
+      expect(h.cards()).toHaveLength(1);
+      expect(h.history()).toHaveLength(0);
+      expect(h.inbox.door.receipts(0).receipts.map(({ state }) => state)).toEqual([
+        "recorded",
+        "handled",
+      ]);
+    } finally {
+      h.close();
+    }
+  });
+
+  it("revises an open job only for later details, escapes its destination, and isolates a replacement inbox", () => {
+    const h = harness();
+    try {
+      const first = notice("sch_2d9ad678");
+      h.inbox.door.note(first);
+      h.setPaused(true);
+      h.recover();
+      expect(h.cards()).toHaveLength(0);
+      h.setPaused(false);
+      h.recover();
+      const [before] = h.cards();
+      if (!before) throw new Error("The first notice did not appear");
+      const updated = notice("sch_2d9ad678", ":due-update", "Project <Review> & budget");
+      h.inbox.door.note(updated);
+      h.inbox.door.note(first);
+      h.recover();
+      expect(h.cards()).toHaveLength(1);
+      expect(h.cards()[0]).toMatchObject({ id: before.id, createdAt: before.createdAt });
+      expect(h.cards()[0]?.body).toContain("Project &lt;Review&gt; &amp; budget");
+      const mismatch = notice("sch_663f2557");
+      h.inbox.door.note({ ...mismatch, requestId: "teams-local:sch_5b027938" });
+      h.recover();
+      expect(h.cards()).toHaveLength(1);
+      expect(
+        h.inbox.door.receipts(0).receipts.filter((row) => row.state === "handled"),
+      ).toHaveLength(2);
+      h.replace();
+      h.restart();
+      h.inbox.door.note(first);
+      h.recover();
+      expect(h.cards()).toHaveLength(0);
+      expect(h.cardStore.get(before.id)).toBeUndefined();
+    } finally {
+      h.close();
+    }
+  });
+});

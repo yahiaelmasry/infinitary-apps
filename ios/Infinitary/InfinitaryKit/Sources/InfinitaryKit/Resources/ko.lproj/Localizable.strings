@@ -1062,6 +1062,13 @@
 "cardStandingStripNote" = "이후 여기에 해당하는 쓰기는 묻지 않고 보내요. 되돌리려면 일등항해사에게 말하세요.";
 "cardStandingYes" = "예, 앞으로도 허용";
 "cardTabStripLabel" = "작업 카드";
+"cardTeamsDeliveryUnknown" = "Teams 전송 여부를 확인할 수 없음";
+"cardTeamsDestination" = "대상";
+"cardTeamsDue" = "원래 예약 시간";
+"cardTeamsMeta" = "Teams";
+"cardTeamsNotSent" = "Teams 메시지를 보내지 못함";
+"cardTeamsPostUnconfirmed" = "Teams에서 메시지 전송 여부를 확인하지 못했습니다. 다시 전송하지 않았습니다.";
+"cardTeamsRenewalPaused" = "전송 전에 Teams 로그인 갱신이 일시 중지되었습니다. 메시지를 다시 전송하지 않았습니다.";
 "cardThreadAddFiles" = "이 답장에 파일 추가";
 "cardThreadCard" = "카드";
 "cardThreadCardUpdated" = "업데이트됨";
